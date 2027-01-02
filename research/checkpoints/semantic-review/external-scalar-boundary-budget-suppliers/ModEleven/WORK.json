@@ -1,0 +1,343 @@
+{
+  "schema": "SCALAR_BOUNDARY_BUDGET_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundaryModEleven",
+    "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+    "source": {
+      "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+      "bytes": 6876,
+      "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+    },
+    "driver": {
+      "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+      "bytes": 1901,
+      "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarBoundaryLift\n\n/-! SOURCE_ONLY_UNCOMPILED. Universal modulus-11 filter on every\nlegal scalar cap path after six clocks, WITHOUT assuming safety or\npalindrome avoidance. Two original finite seeds with initial middle\nlengths zero and one share the same cap trajectory. The accepted\nuniform six-step divisibility theorem then forces both cap residues.\nThe condition holds at EVERY phase of a finite legal cycle. -/\nnamespace P196.OriginalMotifScalarBoundaryModEleven\nopen DecimalDigits\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L := by\n  simp only [scalarRepunit,value,Nat.one_mul]\n\nprivate theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    rw [repunit_succ,Nat.pow_succ,Nat.mul_add]\n    omega\n\nprivate theorem packed_positive (S L x y d : Nat)\n    (hy : 10^(S-1)≤y) : 0<scalarPacked S L x y d := by\n  have hp : 0<y := Nat.lt_of_lt_of_le (Nat.pow_pos (by decide)) hy\n  have hq : 0<10^L*y := Nat.mul_pos (Nat.pow_pos (by decide)) hp\n  have hr : 0<d*scalarRepunit L+10^L*y := by omega\n  have hs : 0<10^S*(d*scalarRepunit L+10^L*y) :=\n    Nat.mul_pos (Nat.pow_pos (by decide)) hr\n  unfold scalarPacked\n  omega\n\nprivate theorem grown_succ_initial (g : Nat → Nat) (L t : Nat) :\n    grownMiddle g (L+1) t=grownMiddle g L t+1 := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle,ih]\n    omega\n\nprivate theorem cancel_pow10_mod11 (k a : Nat)\n    (h : (10^k*a)%11=0) : a%11=0 := by\n  induction k with\n  | zero => simpa only [Nat.pow_zero,Nat.one_mul] using h\n  | succ k ih =>\n    rw [Nat.pow_succ,Nat.mul_comm (10^k) 10,Nat.mul_assoc] at h\n    have hz : (10^k*a)%11=0 := by omega\n    exact ih hz\n\n/-- A one-digit change of the uniform middle is an exact integer\ndifference with high coefficient 9y+d. -/\ntheorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d) := by\n  unfold scalarPacked\n  rw [repunit_succ,Nat.pow_succ,Nat.pow_add,Nat.mul_assoc (10^L) 10 y]\n  have hy : 10*y=y+9*y := by omega\n  rw [hy]\n  simp only [Nat.mul_add,Nat.mul_assoc]\n  ac_rfl\n\n/-- Exact two-packet representation, valid at all middle lengths. -/\ntheorem packed_nine_balance (S L x y d : Nat) :\n    9*scalarPacked S L x y d+10^S*d =\n      10^(S+L)*(9*y+d)+9*x := by\n  calc\n    _ = 9*x+10^S*(d*(9*scalarRepunit L+1)+10^L*(9*y)) := by\n      simp only [scalarPacked,Nat.mul_add,Nat.mul_assoc,Nat.mul_one]\n      ac_rfl\n    _ = _ := by\n      rw [repunit_nine,Nat.pow_add]\n      simp only [Nat.mul_add,Nat.mul_assoc]\n      ac_rfl\n\ntheorem packed_adjacent_mod11 (S L x y d : Nat)\n    (h0 : scalarPacked S L x y d %11=0)\n    (h1 : scalarPacked S (L+1) x y d %11=0) :\n    (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11 := by\n  have hdiff := congrArg (fun n : Nat => n%11)\n    (packed_middle_difference S L x y d)\n  have hprod : (10^(S+L)*(9*y+d))%11=0 := by\n    simpa only [h1,Nat.add_mod,h0,Nat.zero_add,Nat.mod_mod] using hdiff.symm\n  have hc := cancel_pow10_mod11 (S+L) (9*y+d) hprod\n  have h9 : (9*scalarPacked S L x y d)%11=0 := by omega\n  have hb := congrArg (fun n : Nat => n%11) (packed_nine_balance S L x y d)\n  exact ⟨hc,by\n    simpa only [Nat.add_mod,h9,hprod,Nat.zero_add,Nat.mod_mod] using hb.symm⟩\n\ntheorem scalar_legal_path_mod11 (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (t : Nat) (ht : 6≤t) :\n    (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11 := by\n  have hy : 10^(S-1)≤y 0 := (h 0).2.1\n  have h0 := AstraModular.orbit_mod11_eq_zero_of_six_le\n    (scalarPacked S 0 (x 0) (y 0) (d 0)) t\n    (packed_positive S 0 _ _ _ hy) ht\n  have h1 := AstraModular.orbit_mod11_eq_zero_of_six_le\n    (scalarPacked S 1 (x 0) (y 0) (d 0)) t\n    (packed_positive S 1 _ _ _ hy) ht\n  rw [scalar_legal_path_orbit S 0 x y d g hS h t] at h0\n  rw [scalar_legal_path_orbit S 1 x y d g hS h t,\n    grown_succ_initial g 0 t] at h1\n  exact packed_adjacent_mod11 S (grownMiddle g 0 t) _ _ _ h0 h1\n\ntheorem scalar_legal_cycle_mod11 (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11 := by\n  let X := fun t => x (t%p)\n  let Y := fun t => y (t%p)\n  let D := fun t => d (t%p)\n  let G := fun t => g (t%p)\n  have he : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n      (X (t+1)) (Y (t+1)) (D (t+1)) (G t) := by\n    intro t\n    have hh := h (t%p) (Nat.mod_lt _ hp)\n    rw [Nat.mod_add_mod] at hh\n    exact hh\n  intro i hi\n  let t := i+p*6\n  have ht : 6≤t := by dsimp [t]; omega\n  have hm : t%p=i := by\n    dsimp [t]\n    rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hi]\n  have hh := scalar_legal_path_mod11 S X Y D G hS he t ht\n  simpa only [X,Y,D,hm] using hh\n\nprivate theorem pow10_mod11 (S : Nat) :\n    10^S%11=if S%2=0 then 1 else 10 := by\n  induction S with\n  | zero => decide\n  | succ S ih =>\n    rw [Nat.pow_succ,Nat.mul_mod,ih]\n    by_cases h : S%2=0\n    · have h' : (S+1)%2≠0 := by omega\n      simp [h,h']\n    · have h' : (S+1)%2=0 := by omega\n      simp [h,h']\n\n/-- Explicit two-block residue filter. For d=3, high block y is\n7 mod 11; for d=6, it is 3 mod 11. The low block has the same\nresidue at odd cap width and the negative residue at even width. -/\ntheorem scalar_legal_cycle_residues (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      y i%11=(if d i=3 then 7 else 3) ∧\n      x i%11=(if S%2=0 then 11-y i%11 else y i%11) := by\n  intro i hi\n  obtain ⟨hy,hx⟩ := scalar_legal_cycle_mod11 S p x y d g hS hp h i hi\n  have hh := h i hi\n  dsimp only [LegalScalarBoundary] at hh\n  obtain ⟨_,_,_,_,_,_,hd,_,_,_,_,_⟩ := hh\n  have hy' : y i%11=(if d i=3 then 7 else 3) := by\n    rcases hd with h3|h6\n    · rw [h3] at hy ⊢\n      simp only [if_true]\n      omega\n    · rw [h6] at hy ⊢\n      simp only [show (6:Nat)≠3 by decide,if_false]\n      omega\n  refine ⟨hy',?_⟩\n  rw [Nat.mul_mod (10^S) (d i) 11,pow10_mod11] at hx\n  rcases hd with h3|h6\n  · by_cases hs : S%2=0 <;> simp [h3,hs] at hx hy' ⊢ <;> omega\n  · by_cases hs : S%2=0 <;> simp [h6,hs] at hx hy' ⊢ <;> omega\n\n#print axioms packed_middle_difference\n#print axioms packed_nine_balance\n#print axioms packed_adjacent_mod11\n#print axioms scalar_legal_path_mod11\n#print axioms scalar_legal_cycle_mod11\n#print axioms scalar_legal_cycle_residues\nend P196.OriginalMotifScalarBoundaryModEleven\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryModEleven\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarBoundaryModEleven\nset_option autoImplicit false\n#check (packed_middle_difference : ∀ (S L x y d : Nat),\n  scalarPacked S (L+1) x y d =\n    scalarPacked S L x y d+10^(S+L)*(9*y+d))\n#check (packed_nine_balance : ∀ (S L x y d : Nat),\n  9*scalarPacked S L x y d+10^S*d =\n    10^(S+L)*(9*y+d)+9*x)\n#check (packed_adjacent_mod11 : ∀ (S L x y d : Nat),\n  scalarPacked S L x y d %11=0 →\n  scalarPacked S (L+1) x y d %11=0 →\n  (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11)\n#check (scalar_legal_path_mod11 : ∀ (S : Nat) (x y d g : Nat → Nat),\n  0<S → (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n    (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n  ∀ t : Nat, 6≤t →\n  (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11)\n#check (scalar_legal_cycle_mod11 : ∀ (S p : Nat) (x y d g : Nat → Nat),\n  0<S → 0<p → (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n    (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) →\n  ∀ i, i<p → (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11)\n#check (scalar_legal_cycle_residues : ∀ (S p : Nat) (x y d g : Nat → Nat),\n  0<S → 0<p → (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n    (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) →\n  ∀ i, i<p → y i%11=(if d i=3 then 7 else 3) ∧\n    x i%11=(if S%2=0 then 11-y i%11 else y i%11))\n#print axioms P196.OriginalMotifScalarBoundaryModEleven.packed_middle_difference\n#print axioms P196.OriginalMotifScalarBoundaryModEleven.packed_nine_balance\n#print axioms P196.OriginalMotifScalarBoundaryModEleven.packed_adjacent_mod11\n#print axioms P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_path_mod11\n#print axioms P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_mod11\n#print axioms P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_residues\n",
+  "authorship": {
+    "mathematical_source": "External owner 8290517137",
+    "packaging": "semantic_review",
+    "source_edits": "None",
+    "driver_edits": "Only namespace prefixes on the ordered #print axioms arguments."
+  },
+  "complete_public_types": [
+    {
+      "index": 0,
+      "name": "packed_middle_difference",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_middle_difference",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "complete_source_type": "theorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d)",
+      "declaration_quantified_type": "∀ (S L x y d : Nat),\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d)",
+      "complete_imported_type": "∀ (S L x y d : Nat),\n  scalarPacked S (L+1) x y d =\n    scalarPacked S L x y d+10^(S+L)*(9*y+d)",
+      "complete_imported_example": "#check (packed_middle_difference : ∀ (S L x y d : Nat),\n  scalarPacked S (L+1) x y d =\n    scalarPacked S L x y d+10^(S+L)*(9*y+d))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 2000,
+      "source_end_utf16": 2131,
+      "source_start_byte": 2004,
+      "source_end_byte": 2135,
+      "driver_start_utf16": 168,
+      "driver_end_utf16": 299,
+      "driver_start_byte": 168,
+      "driver_end_byte": 301,
+      "source_type_identity": {
+        "git_blob": "d3f48bca63b28fd94b3d2cbf842929c5f64ae4ad",
+        "bytes": 131,
+        "sha256": "d584f9d020bc830d0475933bdc2adff4f92172706b6d9ce94dc61f8194d12864"
+      },
+      "type_identity": {
+        "git_blob": "3b553da3347fe74ba90c3c880ad070aa7b4c72cf",
+        "bytes": 97,
+        "sha256": "5bc3bdb39e37c786acfc0e3db90d1b103bfe78d7b832f00fdaeaa984a776d0f7"
+      },
+      "example_identity": {
+        "git_blob": "0fdbfe1e5e848ab74e75964c21ec704862fb83fa",
+        "bytes": 133,
+        "sha256": "cf62f96c2ff4ad4b1e644759c1dc75f9b3307ea3a0c8825a59336bb76f3e3321"
+      },
+      "axiom_audit": "#print axioms packed_middle_difference",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryModEleven.packed_middle_difference"
+    },
+    {
+      "index": 1,
+      "name": "packed_nine_balance",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_nine_balance",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "complete_source_type": "theorem packed_nine_balance (S L x y d : Nat) :\n    9*scalarPacked S L x y d+10^S*d =\n      10^(S+L)*(9*y+d)+9*x",
+      "declaration_quantified_type": "∀ (S L x y d : Nat),\n    9*scalarPacked S L x y d+10^S*d =\n      10^(S+L)*(9*y+d)+9*x",
+      "complete_imported_type": "∀ (S L x y d : Nat),\n  9*scalarPacked S L x y d+10^S*d =\n    10^(S+L)*(9*y+d)+9*x",
+      "complete_imported_example": "#check (packed_nine_balance : ∀ (S L x y d : Nat),\n  9*scalarPacked S L x y d+10^S*d =\n    10^(S+L)*(9*y+d)+9*x)",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 2395,
+      "source_end_utf16": 2507,
+      "source_start_byte": 2399,
+      "source_end_byte": 2511,
+      "driver_start_utf16": 300,
+      "driver_end_utf16": 412,
+      "driver_start_byte": 302,
+      "driver_end_byte": 416,
+      "source_type_identity": {
+        "git_blob": "0967b75967215249b6d1ddafb7ac1825d20d46fd",
+        "bytes": 112,
+        "sha256": "3f5add1f5ab6f5aee0065f1ebde4574ed6bef2f170af34d9627980b9a0bffee8"
+      },
+      "type_identity": {
+        "git_blob": "01b97a57f8b83203628e3d0f6a5dec4c20fb5a91",
+        "bytes": 83,
+        "sha256": "05e55d59cb8e057e55d137092d451eaa449b1d965b0c11c2eb01ab500c00011d"
+      },
+      "example_identity": {
+        "git_blob": "6f32ea57855079baf3aa50cd6a830a84a8e9332a",
+        "bytes": 114,
+        "sha256": "4eae849ecab45cda9b186175b840bba41abdb8613302c8aa0ef3ad16bf2ab120"
+      },
+      "axiom_audit": "#print axioms packed_nine_balance",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryModEleven.packed_nine_balance"
+    },
+    {
+      "index": 2,
+      "name": "packed_adjacent_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_adjacent_mod11",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "complete_source_type": "theorem packed_adjacent_mod11 (S L x y d : Nat)\n    (h0 : scalarPacked S L x y d %11=0)\n    (h1 : scalarPacked S (L+1) x y d %11=0) :\n    (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11",
+      "declaration_quantified_type": "∀ (S L x y d : Nat)\n    (h0 : scalarPacked S L x y d %11=0)\n    (h1 : scalarPacked S (L+1) x y d %11=0),\n    (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11",
+      "complete_imported_type": "∀ (S L x y d : Nat),\n  scalarPacked S L x y d %11=0 →\n  scalarPacked S (L+1) x y d %11=0 →\n  (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11",
+      "complete_imported_example": "#check (packed_adjacent_mod11 : ∀ (S L x y d : Nat),\n  scalarPacked S L x y d %11=0 →\n  scalarPacked S (L+1) x y d %11=0 →\n  (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11)",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 2773,
+      "source_end_utf16": 2946,
+      "source_start_byte": 2777,
+      "source_end_byte": 2952,
+      "driver_start_utf16": 413,
+      "driver_end_utf16": 574,
+      "driver_start_byte": 417,
+      "driver_end_byte": 586,
+      "source_type_identity": {
+        "git_blob": "bb189074b7428e84cc3c7e8701ed2c58b393deb2",
+        "bytes": 175,
+        "sha256": "12a4252a8fdd374ec3ac453f844a4bdfeaa0aa63654644dc623880027258f8ce"
+      },
+      "type_identity": {
+        "git_blob": "3266305ed8d029912fa66bbc1ad2dbc469b400ed",
+        "bytes": 136,
+        "sha256": "14b6948a983c360fc0417af4986cb5d017f5a37072479e81f84cd2aca06866c0"
+      },
+      "example_identity": {
+        "git_blob": "a44a111479c2957250d6c4d78d6921deddb35f12",
+        "bytes": 169,
+        "sha256": "71635d316b71e9c5a8d3d68fe484f6faa579be4846acacd0d05a6da60cea200c"
+      },
+      "axiom_audit": "#print axioms packed_adjacent_mod11",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryModEleven.packed_adjacent_mod11"
+    },
+    {
+      "index": 3,
+      "name": "scalar_legal_path_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_path_mod11",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "complete_source_type": "theorem scalar_legal_path_mod11 (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (t : Nat) (ht : 6≤t) :\n    (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11",
+      "declaration_quantified_type": "∀ (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (t : Nat) (ht : 6≤t),\n    (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11",
+      "complete_imported_type": "∀ (S : Nat) (x y d g : Nat → Nat),\n  0<S → (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n    (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n  ∀ t : Nat, 6≤t →\n  (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11",
+      "complete_imported_example": "#check (scalar_legal_path_mod11 : ∀ (S : Nat) (x y d g : Nat → Nat),\n  0<S → (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n    (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n  ∀ t : Nat, 6≤t →\n  (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11)",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 3441,
+      "source_end_utf16": 3691,
+      "source_start_byte": 3451,
+      "source_end_byte": 3709,
+      "driver_start_utf16": 575,
+      "driver_end_utf16": 806,
+      "driver_start_byte": 587,
+      "driver_end_byte": 836,
+      "source_type_identity": {
+        "git_blob": "c399e49e4153c5846599cd872f66a775b01712ed",
+        "bytes": 258,
+        "sha256": "42efb48e276539fb195d562e3dde4d7079e0f0069ca562f260020b1847032b64"
+      },
+      "type_identity": {
+        "git_blob": "6106b2a33a476c9bdaef7490c4a70ada040d1828",
+        "bytes": 214,
+        "sha256": "ba121aa578f63662fe91e545843566cd88092214ee53887b49dc4190fc1232ce"
+      },
+      "example_identity": {
+        "git_blob": "4a7f7c1f4b77e45a88825b7370432798bc2d4053",
+        "bytes": 249,
+        "sha256": "ee688bc2679be6607ec8a08a371a7f775b56d482534140631b41ee3eb6b62b6d"
+      },
+      "axiom_audit": "#print axioms scalar_legal_path_mod11",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_path_mod11"
+    },
+    {
+      "index": 4,
+      "name": "scalar_legal_cycle_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_mod11",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "complete_source_type": "theorem scalar_legal_cycle_mod11 (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)),\n    ∀ i, i<p →\n      (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n  0<S → 0<p → (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n    (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) →\n  ∀ i, i<p → (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11",
+      "complete_imported_example": "#check (scalar_legal_cycle_mod11 : ∀ (S p : Nat) (x y d g : Nat → Nat),\n  0<S → 0<p → (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n    (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) →\n  ∀ i, i<p → (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11)",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 4217,
+      "source_end_utf16": 4491,
+      "source_start_byte": 4237,
+      "source_end_byte": 4523,
+      "driver_start_utf16": 807,
+      "driver_end_utf16": 1057,
+      "driver_start_byte": 837,
+      "driver_end_byte": 1107,
+      "source_type_identity": {
+        "git_blob": "b4d731cf7d73df0463c92db3608a482eefe014e9",
+        "bytes": 286,
+        "sha256": "4b6b073c2f8fc1f767b4340016e847f8a5b534061189eeca7151136e4422a776"
+      },
+      "type_identity": {
+        "git_blob": "884cc260823bdbc6af2c1f605ee4d4daa0b3e073",
+        "bytes": 234,
+        "sha256": "9acea14acf9c3306f4c5395d0f50f85b36efa7a31cc8990480c480373d7fb85e"
+      },
+      "example_identity": {
+        "git_blob": "d8a88cae39a284e046c49d03089662ee158ef689",
+        "bytes": 270,
+        "sha256": "b967050617a58dcd4fdbb8c93fffaef061662f6252a5d186492e4cff21cc92f2"
+      },
+      "axiom_audit": "#print axioms scalar_legal_cycle_mod11",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_mod11"
+    },
+    {
+      "index": 5,
+      "name": "scalar_legal_cycle_residues",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_residues",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "complete_source_type": "theorem scalar_legal_cycle_residues (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      y i%11=(if d i=3 then 7 else 3) ∧\n      x i%11=(if S%2=0 then 11-y i%11 else y i%11)",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)),\n    ∀ i, i<p →\n      y i%11=(if d i=3 then 7 else 3) ∧\n      x i%11=(if S%2=0 then 11-y i%11 else y i%11)",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n  0<S → 0<p → (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n    (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) →\n  ∀ i, i<p → y i%11=(if d i=3 then 7 else 3) ∧\n    x i%11=(if S%2=0 then 11-y i%11 else y i%11)",
+      "complete_imported_example": "#check (scalar_legal_cycle_residues : ∀ (S p : Nat) (x y d g : Nat → Nat),\n  0<S → 0<p → (∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n    (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) →\n  ∀ i, i<p → y i%11=(if d i=3 then 7 else 3) ∧\n    x i%11=(if S%2=0 then 11-y i%11 else y i%11))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 5570,
+      "source_end_utf16": 5888,
+      "source_start_byte": 5610,
+      "source_end_byte": 5940,
+      "driver_start_utf16": 1058,
+      "driver_end_utf16": 1350,
+      "driver_start_byte": 1108,
+      "driver_end_byte": 1420,
+      "source_type_identity": {
+        "git_blob": "dea81430e2e5fbc2c40639aaec2b95aa3a539408",
+        "bytes": 330,
+        "sha256": "7dbfa4b7fdf7c0eceadaca905e006b3dced6a66bcab34055e5bf2f193265c8a9"
+      },
+      "type_identity": {
+        "git_blob": "a32e79051250397e99e47ff7bc3831e77ca8437f",
+        "bytes": 273,
+        "sha256": "74ccb5a99381bf442ff9cee7a0c77f0c21e91bff9d3007b53f32defa538c9c55"
+      },
+      "example_identity": {
+        "git_blob": "9b9d9bdf59fb9bbfd439fc5fd59418a2d88ee873",
+        "bytes": 312,
+        "sha256": "30c8c86ff7b11b8e15bc53a9f376029b90ae48805b191e91854f306f5aab670c"
+      },
+      "axiom_audit": "#print axioms scalar_legal_cycle_residues",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_residues"
+    }
+  ],
+  "scope": "After six clocks every supplied legal scalar cap path has the exact modulus-11 cap residues; periodic phase extension gives the residue filter at every cyclic phase. No safety or palindrome-avoidance premise.",
+  "original_source": {
+    "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+    "bytes": 6876,
+    "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+  },
+  "original_driver": {
+    "git_blob": "8515b57434926d1cd0aeeae4df39fa5ac238c585",
+    "bytes": 1649,
+    "sha256": "57820215100fdda298574a853eb1f084bf1fad6f8981c8a9c85a8861d6c9ff8b"
+  },
+  "driver_inverse": {
+    "git_blob": "38dd99fe8dacac90613ea54bd9852c872663cd3f",
+    "bytes": 13652,
+    "sha256": "70da00acf72dcccbb65d29ec2d9d54c0395d69a941a7fab91d4eaa6faa46f9b8"
+  },
+  "source_inverse": null,
+  "current_authority": {
+    "providers": {
+      "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+      "bytes": 1119494,
+      "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+    },
+    "current": {
+      "git_blob": "b0c2987f8ec84ba73d45f6ec4b94b457310857be",
+      "bytes": 61643,
+      "sha256": "930f27c22b5d85566ad343b5063e85346fd426d94ae23af00c8ab58288cea3bf"
+    },
+    "adoption": {
+      "git_blob": "3199156fdf5a5cfc6228621722aa9666b9ace10c",
+      "bytes": 314037,
+      "sha256": "92517509e6d3ce80c6653ecfce165be50639b0b0697a8692d73dabbaeab64c65"
+    },
+    "ratification": {
+      "git_blob": "1e31f81e8d46c3083e21602b0462bcaba7f8fda8",
+      "bytes": 7849,
+      "sha256": "08f1e39685f70f9c6dcd6c9f8f60d7a1f78558588bc131e5a4f2134e335e683e"
+    }
+  },
+  "pending_imports": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "driver": {
+        "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+        "bytes": 3569,
+        "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+      },
+      "API": {
+        "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+        "bytes": 198411,
+        "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+      },
+      "closure": {
+        "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+        "bytes": 248892,
+        "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+      },
+      "peer": {
+        "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+        "bytes": 9095,
+        "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+      "selected_route": "Native46",
+      "native_qualification": false
+    }
+  ],
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "native_invocations": 0
+}

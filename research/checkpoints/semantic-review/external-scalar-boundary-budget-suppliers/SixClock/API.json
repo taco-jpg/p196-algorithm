@@ -1,0 +1,1431 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_TYPE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_COMPLETE_API_PENDING_DISTINCT_REVIEW",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundarySixClock",
+    "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+    "source": {
+      "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+      "bytes": 5131,
+      "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+    },
+    "driver": {
+      "git_blob": "569ef799714e596916828a702ca5f05728793012",
+      "bytes": 1135,
+      "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+    },
+    "full_source_utf8": "\nimport P196.OriginalMotifScalarBoundaryReturnBudget\nimport P196.OriginalMotifScalarBoundaryModEleven\n\n/-! SOURCE_ONLY_UNCOMPILED. Original mod9 clock plus exact width\nbudget excludes a six-clock legal cap return at every cap width.\nNo palindrome, ancestry, or finite search premise. -/\nnamespace P196.OriginalMotifScalarBoundarySixClock\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarBoundaryModEleven\nopen P196.OriginalMotifScalarBoundaryReturnBudget\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem pow10_mod9 (k : Nat) : (10:Nat)^k%9=1 := by\n  induction k with\n  | zero => decide\n  | succ k ih =>\n    rw [Nat.pow_succ,Nat.mul_mod,ih] <;> decide\n\nprivate theorem pow2_six_multiple_mod9 (k : Nat) :\n    (2:Nat)^(6*k)%9=1 := by\n  induction k with\n  | zero => decide\n  | succ k ih =>\n    rw [Nat.mul_succ,Nat.pow_add,Nat.mul_mod,ih] <;> decide\n\nprivate theorem orbit_mod9 (n t : Nat) :\n    Lychrel196.orbit n t%9=(2^t*n)%9 := by\n  induction t with\n  | zero => simp [Lychrel196.orbit]\n  | succ t ih =>\n    rw [Lychrel196.orbit,Lychrel196.step_mod9,\n      Nat.mul_mod 2 (Lychrel196.orbit n t) 9,ih,\n      Nat.pow_succ,Nat.mul_comm (2^t) 2,Nat.mul_assoc]\n    exact (Nat.mul_mod 2 (2^t*n) 9).symm\n\n/-- Adding G copies of the same middle digit changes the actual\npacked residue by precisely d*G. Uses the existing exact difference. -/\ntheorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9 := by\n  induction G with\n  | zero => simp\n  | succ G ih =>\n    have h := congrArg (fun n : Nat => n%9)\n      (packed_middle_difference S (L+G) x y d)\n    have hfactor : (10^(S+(L+G))*(9*y+d))%9=d%9 := by\n      rw [Nat.mul_mod,pow10_mod9]\n      omega\n    change scalarPacked S (L+G+1) x y d%9 =\n      (scalarPacked S (L+G) x y d+10^(S+(L+G))*(9*y+d))%9 at h\n    rw [Nat.add_mod,hfactor,ih] at h\n    rw [Nat.add_succ]\n    calc\n      _ = ((scalarPacked S L x y d+d*G)%9+d%9)%9 := h\n      _ = (scalarPacked S L x y d+d*(G+1))%9 := by\n        rw [Nat.mul_succ,←Nat.add_assoc,\n          Nat.add_mod (scalarPacked S L x y d+d*G) d 9]\n\n/-- All positive six-divisible legal return periods have total\nmiddle gain divisible by three. The finite-cap return, exact original\nstep and true middle growth are retained. -/\ntheorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0 := by\n  let M := grownMiddle g 3 p\n  let G := M-3\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  change 2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) at hb\n  have hM : M=3+G := by dsimp [G]; omega\n  have hret : Lychrel196.orbit n p=scalarPacked S (3+G) (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n    change scalarPacked S M (x 0) (y 0) (d 0)=_\n    rw [hM]\n  have hpow : (2:Nat)^p%9=1 := by\n    rw [show p=6*(p/6) by omega]\n    exact pow2_six_multiple_mod9 (p/6)\n  have hm := orbit_mod9 n p\n  rw [hret,packed_middle_growth_mod9,Nat.mul_mod (2^p) n 9,hpow] at hm\n  simp only [Nat.one_mul,Nat.mod_mod] at hm\n  change (n+d 0*G)%9=n%9 at hm\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨_,_,_,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  change G%3=0\n  rcases hd0 with h3|h6\n  · rw [h3] at hm\n    omega\n  · rw [h6] at hm\n    omega\n\n/-- Six is universally excluded; twelve and eighteen force gains\nthree and six respectively. No bound on the cap width is used. -/\ntheorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    have hs := (scalar_legal_short_return_budget S p x y d g\n      hS h hx hy hd).2.2 hp\n    omega\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n\n#print axioms packed_middle_growth_mod9\n#print axioms scalar_legal_six_multiple_gain_mod3\n#print axioms scalar_legal_six_multiple_short_budget\nend P196.OriginalMotifScalarBoundarySixClock\n",
+    "full_driver_utf8": "\nimport P196.OriginalMotifScalarBoundarySixClock\nopen P196.OriginalMotifScalarBoundaryLift P196.OriginalMotifScalarBoundarySixClock\n#check (packed_middle_growth_mod9 : ∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9)\n#check (scalar_legal_six_multiple_gain_mod3 : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0)\n#check (scalar_legal_six_multiple_short_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9))\n#print axioms P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9\n#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3\n#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget\n"
+  },
+  "full_source_utf8": "\nimport P196.OriginalMotifScalarBoundaryReturnBudget\nimport P196.OriginalMotifScalarBoundaryModEleven\n\n/-! SOURCE_ONLY_UNCOMPILED. Original mod9 clock plus exact width\nbudget excludes a six-clock legal cap return at every cap width.\nNo palindrome, ancestry, or finite search premise. -/\nnamespace P196.OriginalMotifScalarBoundarySixClock\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarBoundaryModEleven\nopen P196.OriginalMotifScalarBoundaryReturnBudget\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem pow10_mod9 (k : Nat) : (10:Nat)^k%9=1 := by\n  induction k with\n  | zero => decide\n  | succ k ih =>\n    rw [Nat.pow_succ,Nat.mul_mod,ih] <;> decide\n\nprivate theorem pow2_six_multiple_mod9 (k : Nat) :\n    (2:Nat)^(6*k)%9=1 := by\n  induction k with\n  | zero => decide\n  | succ k ih =>\n    rw [Nat.mul_succ,Nat.pow_add,Nat.mul_mod,ih] <;> decide\n\nprivate theorem orbit_mod9 (n t : Nat) :\n    Lychrel196.orbit n t%9=(2^t*n)%9 := by\n  induction t with\n  | zero => simp [Lychrel196.orbit]\n  | succ t ih =>\n    rw [Lychrel196.orbit,Lychrel196.step_mod9,\n      Nat.mul_mod 2 (Lychrel196.orbit n t) 9,ih,\n      Nat.pow_succ,Nat.mul_comm (2^t) 2,Nat.mul_assoc]\n    exact (Nat.mul_mod 2 (2^t*n) 9).symm\n\n/-- Adding G copies of the same middle digit changes the actual\npacked residue by precisely d*G. Uses the existing exact difference. -/\ntheorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9 := by\n  induction G with\n  | zero => simp\n  | succ G ih =>\n    have h := congrArg (fun n : Nat => n%9)\n      (packed_middle_difference S (L+G) x y d)\n    have hfactor : (10^(S+(L+G))*(9*y+d))%9=d%9 := by\n      rw [Nat.mul_mod,pow10_mod9]\n      omega\n    change scalarPacked S (L+G+1) x y d%9 =\n      (scalarPacked S (L+G) x y d+10^(S+(L+G))*(9*y+d))%9 at h\n    rw [Nat.add_mod,hfactor,ih] at h\n    rw [Nat.add_succ]\n    calc\n      _ = ((scalarPacked S L x y d+d*G)%9+d%9)%9 := h\n      _ = (scalarPacked S L x y d+d*(G+1))%9 := by\n        rw [Nat.mul_succ,←Nat.add_assoc,\n          Nat.add_mod (scalarPacked S L x y d+d*G) d 9]\n\n/-- All positive six-divisible legal return periods have total\nmiddle gain divisible by three. The finite-cap return, exact original\nstep and true middle growth are retained. -/\ntheorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0 := by\n  let M := grownMiddle g 3 p\n  let G := M-3\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  change 2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) at hb\n  have hM : M=3+G := by dsimp [G]; omega\n  have hret : Lychrel196.orbit n p=scalarPacked S (3+G) (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n    change scalarPacked S M (x 0) (y 0) (d 0)=_\n    rw [hM]\n  have hpow : (2:Nat)^p%9=1 := by\n    rw [show p=6*(p/6) by omega]\n    exact pow2_six_multiple_mod9 (p/6)\n  have hm := orbit_mod9 n p\n  rw [hret,packed_middle_growth_mod9,Nat.mul_mod (2^p) n 9,hpow] at hm\n  simp only [Nat.one_mul,Nat.mod_mod] at hm\n  change (n+d 0*G)%9=n%9 at hm\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨_,_,_,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  change G%3=0\n  rcases hd0 with h3|h6\n  · rw [h3] at hm\n    omega\n  · rw [h6] at hm\n    omega\n\n/-- Six is universally excluded; twelve and eighteen force gains\nthree and six respectively. No bound on the cap width is used. -/\ntheorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    have hs := (scalar_legal_short_return_budget S p x y d g\n      hS h hx hy hd).2.2 hp\n    omega\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n\n#print axioms packed_middle_growth_mod9\n#print axioms scalar_legal_six_multiple_gain_mod3\n#print axioms scalar_legal_six_multiple_short_budget\nend P196.OriginalMotifScalarBoundarySixClock\n",
+  "complete_declarations": {
+    "git_blob": "54f334da6dfb8505836fb2fe40a1ad04430eaf95",
+    "bytes": 21147,
+    "sha256": "44fd532ee278242ef8df73c43da8f7e69459ac259c53809555099af65ec578f7"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundarySixClock",
+      "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+      "name": "pow10_mod9",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.pow10_mod9",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "source_start_utf16": 569,
+      "source_end_utf16": 731,
+      "source_start_byte": 569,
+      "source_end_byte": 731,
+      "full_header": "private theorem pow10_mod9 (k : Nat) : (10:Nat)^k%9=1",
+      "full_declaration": "private theorem pow10_mod9 (k : Nat) : (10:Nat)^k%9=1 := by\n  induction k with\n  | zero => decide\n  | succ k ih =>\n    rw [Nat.pow_succ,Nat.mul_mod,ih] <;> decide",
+      "header_identity": {
+        "git_blob": "36cc46812486f71648d26f9416e1c9601424aa1a",
+        "bytes": 53,
+        "sha256": "9aaf751ec5e94f2147f51c439076f445ffcc6d3daea08ace4cf1ebe2501cc76e"
+      },
+      "declaration_identity": {
+        "git_blob": "cb9cbe297b2f02714fc2ab3acd36b891ce82776c",
+        "bytes": 162,
+        "sha256": "9cfda5fc4b74ef213171fa8bd9a8e3a3ca5ef39a7cac98a2703ac7928b223e39"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "driver": {
+          "git_blob": "569ef799714e596916828a702ca5f05728793012",
+          "bytes": 1135,
+          "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundarySixClock",
+      "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+      "name": "pow2_six_multiple_mod9",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.pow2_six_multiple_mod9",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "source_start_utf16": 733,
+      "source_end_utf16": 926,
+      "source_start_byte": 733,
+      "source_end_byte": 926,
+      "full_header": "private theorem pow2_six_multiple_mod9 (k : Nat) :\n    (2:Nat)^(6*k)%9=1",
+      "full_declaration": "private theorem pow2_six_multiple_mod9 (k : Nat) :\n    (2:Nat)^(6*k)%9=1 := by\n  induction k with\n  | zero => decide\n  | succ k ih =>\n    rw [Nat.mul_succ,Nat.pow_add,Nat.mul_mod,ih] <;> decide",
+      "header_identity": {
+        "git_blob": "7401bfa2b8b4f0157e66b5bbb79ed045b4dfee4b",
+        "bytes": 72,
+        "sha256": "9fbdbe64de84ed60e03acd114d1e37417542be35f9760c85c94969c57cf71de5"
+      },
+      "declaration_identity": {
+        "git_blob": "ce7be88cd4e6ac51fe4fa9b13c5ab680b4cb5c51",
+        "bytes": 193,
+        "sha256": "77f0468e95f219f183b898992cf85254ffaa714b339ebb36ad6c19488c5d5f8d"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "driver": {
+          "git_blob": "569ef799714e596916828a702ca5f05728793012",
+          "bytes": 1135,
+          "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundarySixClock",
+      "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+      "name": "orbit_mod9",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.orbit_mod9",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "source_start_utf16": 928,
+      "source_end_utf16": 1275,
+      "source_start_byte": 928,
+      "source_end_byte": 1275,
+      "full_header": "private theorem orbit_mod9 (n t : Nat) :\n    Lychrel196.orbit n t%9=(2^t*n)%9",
+      "full_declaration": "private theorem orbit_mod9 (n t : Nat) :\n    Lychrel196.orbit n t%9=(2^t*n)%9 := by\n  induction t with\n  | zero => simp [Lychrel196.orbit]\n  | succ t ih =>\n    rw [Lychrel196.orbit,Lychrel196.step_mod9,\n      Nat.mul_mod 2 (Lychrel196.orbit n t) 9,ih,\n      Nat.pow_succ,Nat.mul_comm (2^t) 2,Nat.mul_assoc]\n    exact (Nat.mul_mod 2 (2^t*n) 9).symm",
+      "header_identity": {
+        "git_blob": "ff4d1de5601609e47e59e10a65c2832394c0e13a",
+        "bytes": 77,
+        "sha256": "136147fc9ef9760f5112d72fc0dc65e477b15247d64a52cd8b6894c47b12fd48"
+      },
+      "declaration_identity": {
+        "git_blob": "9e6b3d3a2067560b5cfb9d153e7b9ee6105b3f46",
+        "bytes": 347,
+        "sha256": "661dfc3eeb2591a3d30572ec21eaf736c5ca4e0ca1960708194cce5d509990be"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "driver": {
+          "git_blob": "569ef799714e596916828a702ca5f05728793012",
+          "bytes": 1135,
+          "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifScalarBoundarySixClock",
+      "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+      "name": "packed_middle_growth_mod9",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "source_start_utf16": 1413,
+      "source_end_utf16": 2167,
+      "source_start_byte": 1413,
+      "source_end_byte": 2169,
+      "full_header": "theorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9",
+      "full_declaration": "theorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9 := by\n  induction G with\n  | zero => simp\n  | succ G ih =>\n    have h := congrArg (fun n : Nat => n%9)\n      (packed_middle_difference S (L+G) x y d)\n    have hfactor : (10^(S+(L+G))*(9*y+d))%9=d%9 := by\n      rw [Nat.mul_mod,pow10_mod9]\n      omega\n    change scalarPacked S (L+G+1) x y d%9 =\n      (scalarPacked S (L+G) x y d+10^(S+(L+G))*(9*y+d))%9 at h\n    rw [Nat.add_mod,hfactor,ih] at h\n    rw [Nat.add_succ]\n    calc\n      _ = ((scalarPacked S L x y d+d*G)%9+d%9)%9 := h\n      _ = (scalarPacked S L x y d+d*(G+1))%9 := by\n        rw [Nat.mul_succ,←Nat.add_assoc,\n          Nat.add_mod (scalarPacked S L x y d+d*G) d 9]",
+      "header_identity": {
+        "git_blob": "c1576024e4bc3d8ba6f58402843b4cdb02bd2396",
+        "bytes": 127,
+        "sha256": "a85d5ea005ac5b5a20afc326cfbb555c354c95d6eb84e582267eba3795555edc"
+      },
+      "declaration_identity": {
+        "git_blob": "91df608440d7a63a4fcce215b7a7a99796205e80",
+        "bytes": 756,
+        "sha256": "ab7972484d5a596d3c23d24abed7d3047f322c52b41d7706521e9ca860fb96d5"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "driver": {
+          "git_blob": "569ef799714e596916828a702ca5f05728793012",
+          "bytes": 1135,
+          "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifScalarBoundarySixClock",
+      "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+      "name": "scalar_legal_six_multiple_gain_mod3",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "source_start_utf16": 2347,
+      "source_end_utf16": 3648,
+      "source_start_byte": 2349,
+      "source_end_byte": 3670,
+      "full_header": "theorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0",
+      "full_declaration": "theorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0 := by\n  let M := grownMiddle g 3 p\n  let G := M-3\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  change 2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) at hb\n  have hM : M=3+G := by dsimp [G]; omega\n  have hret : Lychrel196.orbit n p=scalarPacked S (3+G) (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n    change scalarPacked S M (x 0) (y 0) (d 0)=_\n    rw [hM]\n  have hpow : (2:Nat)^p%9=1 := by\n    rw [show p=6*(p/6) by omega]\n    exact pow2_six_multiple_mod9 (p/6)\n  have hm := orbit_mod9 n p\n  rw [hret,packed_middle_growth_mod9,Nat.mul_mod (2^p) n 9,hpow] at hm\n  simp only [Nat.one_mul,Nat.mod_mod] at hm\n  change (n+d 0*G)%9=n%9 at hm\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨_,_,_,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  change G%3=0\n  rcases hd0 with h3|h6\n  · rw [h3] at hm\n    omega\n  · rw [h6] at hm\n    omega",
+      "header_identity": {
+        "git_blob": "c2090454da79a303029600bac6c6a07e4aceeaba",
+        "bytes": 303,
+        "sha256": "059e7cca0c47eb93302c2d57af6b0aec7dc99128b375f44df7c3d533ceecd369"
+      },
+      "declaration_identity": {
+        "git_blob": "b78ee6f299702c25258b0f1046811e60c2480b08",
+        "bytes": 1321,
+        "sha256": "c465d1b28cdc3d57c0b48b9cfe63edfbb0ddefcac49b8ec4a4114a00fb8fee71"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "driver": {
+          "git_blob": "569ef799714e596916828a702ca5f05728793012",
+          "bytes": 1135,
+          "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifScalarBoundarySixClock",
+      "namespace": "P196.OriginalMotifScalarBoundarySixClock",
+      "name": "scalar_legal_six_multiple_short_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "source_start_utf16": 3781,
+      "source_end_utf16": 4890,
+      "source_start_byte": 3803,
+      "source_end_byte": 4941,
+      "full_header": "theorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+      "full_declaration": "theorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    have hs := (scalar_legal_short_return_budget S p x y d g\n      hS h hx hy hd).2.2 hp\n    omega\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    have hm := scalar_legal_six_multiple_gain_mod3 S p x y d g\n      hS (by omega) (by omega) h hx hy hd\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega",
+      "header_identity": {
+        "git_blob": "241097e17cad7c8bbb26bd83489143c0553996e8",
+        "bytes": 337,
+        "sha256": "a5de3434236a2ab2627c1a7c4c0aaebed48a30594e26c0c0dc961883ffa0e519"
+      },
+      "declaration_identity": {
+        "git_blob": "cfd3dfa128dd30591867e04fe4391d9f2ac39ef4",
+        "bytes": 1138,
+        "sha256": "3a29fc6a61cd4e9ef1c23f16a1c859db7cb36addd624d607bbdd87dedc284bda"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "driver": {
+          "git_blob": "569ef799714e596916828a702ca5f05728793012",
+          "bytes": 1135,
+          "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+        }
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "packed_middle_growth_mod9",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "complete_source_type": "theorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9",
+      "declaration_quantified_type": "∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9",
+      "complete_imported_type": "∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9",
+      "complete_imported_example": "#check (packed_middle_growth_mod9 : ∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9)",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 1413,
+      "source_end_utf16": 1540,
+      "source_start_byte": 1413,
+      "source_end_byte": 1540,
+      "driver_start_utf16": 132,
+      "driver_end_utf16": 255,
+      "driver_start_byte": 132,
+      "driver_end_byte": 257,
+      "source_type_identity": {
+        "git_blob": "c1576024e4bc3d8ba6f58402843b4cdb02bd2396",
+        "bytes": 127,
+        "sha256": "a85d5ea005ac5b5a20afc326cfbb555c354c95d6eb84e582267eba3795555edc"
+      },
+      "type_identity": {
+        "git_blob": "cb7be6dae20aec128dd333a099e621a74d74bbe3",
+        "bytes": 88,
+        "sha256": "90342ce61926e3bf041b8a95b99c9b8752de9be2423f2c0b191079fa7770ef76"
+      },
+      "example_identity": {
+        "git_blob": "f6dbc45e8267ea3012df66add61cab9298de413f",
+        "bytes": 125,
+        "sha256": "660e9404180fdd401271d30592bcfde4bd83da8b4f5edf2e003e1e9c0c0709c4"
+      },
+      "axiom_audit": "#print axioms packed_middle_growth_mod9",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9"
+    },
+    {
+      "index": 1,
+      "name": "scalar_legal_six_multiple_gain_mod3",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "complete_source_type": "theorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    (grownMiddle g 3 p-3)%3=0",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0",
+      "complete_imported_example": "#check (scalar_legal_six_multiple_gain_mod3 : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0)",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 2347,
+      "source_end_utf16": 2646,
+      "source_start_byte": 2349,
+      "source_end_byte": 2652,
+      "driver_start_utf16": 256,
+      "driver_end_utf16": 518,
+      "driver_start_byte": 258,
+      "driver_end_byte": 540,
+      "source_type_identity": {
+        "git_blob": "c2090454da79a303029600bac6c6a07e4aceeaba",
+        "bytes": 303,
+        "sha256": "059e7cca0c47eb93302c2d57af6b0aec7dc99128b375f44df7c3d533ceecd369"
+      },
+      "type_identity": {
+        "git_blob": "65f05e9c7900b999a3cc7e58a83fea2742530122",
+        "bytes": 235,
+        "sha256": "15bbe8e3e63c0fa99e0c7915912a4d58374fa3a753347ae253c8ca91aa1e3383"
+      },
+      "example_identity": {
+        "git_blob": "fdb2bc228e47bb100f1791901c727808f21736c8",
+        "bytes": 282,
+        "sha256": "2ee01c200cf34d2150aff7f1bf630e99335bf7e65203a043083bb2f12f434de8"
+      },
+      "axiom_audit": "#print axioms scalar_legal_six_multiple_gain_mod3",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3"
+    },
+    {
+      "index": 2,
+      "name": "scalar_legal_six_multiple_short_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget",
+      "source": {
+        "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+        "bytes": 5131,
+        "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+      },
+      "complete_source_type": "theorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+      "complete_imported_example": "#check (scalar_legal_six_multiple_short_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 3781,
+      "source_end_utf16": 4104,
+      "source_start_byte": 3803,
+      "source_end_byte": 4140,
+      "driver_start_utf16": 519,
+      "driver_end_utf16": 820,
+      "driver_start_byte": 541,
+      "driver_end_byte": 868,
+      "source_type_identity": {
+        "git_blob": "241097e17cad7c8bbb26bd83489143c0553996e8",
+        "bytes": 337,
+        "sha256": "a5de3434236a2ab2627c1a7c4c0aaebed48a30594e26c0c0dc961883ffa0e519"
+      },
+      "type_identity": {
+        "git_blob": "f23c42e84e82ec89c768f2240406c96e07464a0e",
+        "bytes": 277,
+        "sha256": "c5fec7361bf2216c4aa83cf892cb15ee0861eb265eac17402dc77cc332e44f35"
+      },
+      "example_identity": {
+        "git_blob": "a4a1a0b01d91091b105f65f91b8fcfcaef960851",
+        "bytes": 327,
+        "sha256": "3ae5ddbdb484bf9235c3ae7bb4eb9097ca13de137179cfcea6c2300a98a5452f"
+      },
+      "axiom_audit": "#print axioms scalar_legal_six_multiple_short_budget",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "236642db892be20876b11988f95d28e206abc997",
+    "bytes": 10798,
+    "sha256": "afa46d41881db07be002c153a41c79e371130e9f7b46f28b6897eb5aadd83cb4"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "569ef799714e596916828a702ca5f05728793012",
+      "bytes": 1135,
+      "sha256": "d9992b6fd7966db09f6f79a3c442e8111259cf89c012df595e95dcb94f404c64"
+    },
+    "full_driver_utf8": "\nimport P196.OriginalMotifScalarBoundarySixClock\nopen P196.OriginalMotifScalarBoundaryLift P196.OriginalMotifScalarBoundarySixClock\n#check (packed_middle_growth_mod9 : ∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9)\n#check (scalar_legal_six_multiple_gain_mod3 : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0)\n#check (scalar_legal_six_multiple_short_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9))\n#print axioms P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9\n#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3\n#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "packed_middle_growth_mod9",
+        "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "complete_source_type": "theorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9",
+        "declaration_quantified_type": "∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9",
+        "complete_imported_type": "∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9",
+        "complete_imported_example": "#check (packed_middle_growth_mod9 : ∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9)",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 1413,
+        "source_end_utf16": 1540,
+        "source_start_byte": 1413,
+        "source_end_byte": 1540,
+        "driver_start_utf16": 132,
+        "driver_end_utf16": 255,
+        "driver_start_byte": 132,
+        "driver_end_byte": 257,
+        "source_type_identity": {
+          "git_blob": "c1576024e4bc3d8ba6f58402843b4cdb02bd2396",
+          "bytes": 127,
+          "sha256": "a85d5ea005ac5b5a20afc326cfbb555c354c95d6eb84e582267eba3795555edc"
+        },
+        "type_identity": {
+          "git_blob": "cb7be6dae20aec128dd333a099e621a74d74bbe3",
+          "bytes": 88,
+          "sha256": "90342ce61926e3bf041b8a95b99c9b8752de9be2423f2c0b191079fa7770ef76"
+        },
+        "example_identity": {
+          "git_blob": "f6dbc45e8267ea3012df66add61cab9298de413f",
+          "bytes": 125,
+          "sha256": "660e9404180fdd401271d30592bcfde4bd83da8b4f5edf2e003e1e9c0c0709c4"
+        },
+        "axiom_audit": "#print axioms packed_middle_growth_mod9",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9"
+      },
+      {
+        "index": 1,
+        "name": "scalar_legal_six_multiple_gain_mod3",
+        "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "complete_source_type": "theorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0",
+        "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    (grownMiddle g 3 p-3)%3=0",
+        "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0",
+        "complete_imported_example": "#check (scalar_legal_six_multiple_gain_mod3 : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0)",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 2347,
+        "source_end_utf16": 2646,
+        "source_start_byte": 2349,
+        "source_end_byte": 2652,
+        "driver_start_utf16": 256,
+        "driver_end_utf16": 518,
+        "driver_start_byte": 258,
+        "driver_end_byte": 540,
+        "source_type_identity": {
+          "git_blob": "c2090454da79a303029600bac6c6a07e4aceeaba",
+          "bytes": 303,
+          "sha256": "059e7cca0c47eb93302c2d57af6b0aec7dc99128b375f44df7c3d533ceecd369"
+        },
+        "type_identity": {
+          "git_blob": "65f05e9c7900b999a3cc7e58a83fea2742530122",
+          "bytes": 235,
+          "sha256": "15bbe8e3e63c0fa99e0c7915912a4d58374fa3a753347ae253c8ca91aa1e3383"
+        },
+        "example_identity": {
+          "git_blob": "fdb2bc228e47bb100f1791901c727808f21736c8",
+          "bytes": 282,
+          "sha256": "2ee01c200cf34d2150aff7f1bf630e99335bf7e65203a043083bb2f12f434de8"
+        },
+        "axiom_audit": "#print axioms scalar_legal_six_multiple_gain_mod3",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3"
+      },
+      {
+        "index": 2,
+        "name": "scalar_legal_six_multiple_short_budget",
+        "qualified_name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget",
+        "source": {
+          "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+          "bytes": 5131,
+          "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+        },
+        "complete_source_type": "theorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+        "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+        "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+        "complete_imported_example": "#check (scalar_legal_six_multiple_short_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9))",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 3781,
+        "source_end_utf16": 4104,
+        "source_start_byte": 3803,
+        "source_end_byte": 4140,
+        "driver_start_utf16": 519,
+        "driver_end_utf16": 820,
+        "driver_start_byte": 541,
+        "driver_end_byte": 868,
+        "source_type_identity": {
+          "git_blob": "241097e17cad7c8bbb26bd83489143c0553996e8",
+          "bytes": 337,
+          "sha256": "a5de3434236a2ab2627c1a7c4c0aaebed48a30594e26c0c0dc961883ffa0e519"
+        },
+        "type_identity": {
+          "git_blob": "f23c42e84e82ec89c768f2240406c96e07464a0e",
+          "bytes": 277,
+          "sha256": "c5fec7361bf2216c4aa83cf892cb15ee0861eb265eac17402dc77cc332e44f35"
+        },
+        "example_identity": {
+          "git_blob": "a4a1a0b01d91091b105f65f91b8fcfcaef960851",
+          "bytes": 327,
+          "sha256": "3ae5ddbdb484bf9235c3ae7bb4eb9097ca13de137179cfcea6c2300a98a5452f"
+        },
+        "axiom_audit": "#print axioms scalar_legal_six_multiple_short_budget",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+      "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+      "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+    "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+    "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget"
+  ],
+  "source_axiom_commands": [
+    "packed_middle_growth_mod9",
+    "scalar_legal_six_multiple_gain_mod3",
+    "scalar_legal_six_multiple_short_budget"
+  ],
+  "driver_axiom_commands": [
+    "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+    "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+    "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "13538d65d9ae03a969a18278b1f3efccafadd640",
+      "bytes": 284705,
+      "sha256": "022590dd6323a33c904777e182612a2c25ba9555efe90050d634894038dfe077"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPacked",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 3748,
+      "source_end_utf16": 3827,
+      "source_start_byte": 3766,
+      "source_end_byte": 3845,
+      "full_header": "def scalarPacked (S L x y d : Nat) : Nat",
+      "full_declaration": "def scalarPacked (S L x y d : Nat) : Nat :=\n  x+10^S*(d*scalarRepunit L+10^L*y)",
+      "header_identity": {
+        "git_blob": "b2fec5d6fd924c16681d2da52f12a427bcc1c120",
+        "bytes": 40,
+        "sha256": "d809ac441401f3bd92e9a5e76e31b47f9427ba168c16a9a275b12ba1e3839e8a"
+      },
+      "declaration_identity": {
+        "git_blob": "205121ab9730d3333cbc550548c0fba1c704d558",
+        "bytes": 79,
+        "sha256": "2de55498a30aeb1cb24b28c316d3baa1cb7f08ccf1ad7e05383709653badfcc3"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "LegalScalarBoundary",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 6923,
+      "source_end_utf16": 7242,
+      "source_start_byte": 6975,
+      "source_end_byte": 7328,
+      "full_header": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop",
+      "full_declaration": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop :=\n  let c : Nat := if d=6 then 1 else 0\n  x<10^S ∧ 10^(S-1)≤y ∧ y<10^S ∧\n  x'<10^S ∧ 10^(S-1)≤y' ∧ y'<10^S ∧\n  (d=3 ∨ d=6) ∧ d'=9-d ∧ g≤1 ∧\n  x'+c*10^S=x+liftBlockReverse S y ∧\n  (g=0 → y+liftBlockReverse S x+c=y') ∧\n  (g=1 → y+liftBlockReverse S x+c=10*y'+d')",
+      "header_identity": {
+        "git_blob": "d9fef839a55597e291a29939d0925f2b7359453c",
+        "bytes": 57,
+        "sha256": "6e66d453026e45c0078fcb839ddba272f70a1b37123508891cf39e3b3238730a"
+      },
+      "declaration_identity": {
+        "git_blob": "fa7b7eea96e9a92ab162784a7c89e8445b3bc2c0",
+        "bytes": 353,
+        "sha256": "1968b04ea47d2235bc6f5b435e110a183ec565c65517af056fc0179f11669bf4"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "grownMiddle",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 9984,
+      "source_end_utf16": 10081,
+      "source_start_byte": 10091,
+      "source_end_byte": 10192,
+      "full_header": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat",
+      "full_declaration": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat\n  | 0 => L\n  | t+1 => grownMiddle g L t+g t",
+      "header_identity": {
+        "git_blob": "ed1fba2eb86f9c98d0a1adbd4996e1ba237a1aee",
+        "bytes": 57,
+        "sha256": "cabb5cb7d1087512213cc1f3d28a25b5f4482dc54fe9277387d10bbd9d7b77a5"
+      },
+      "declaration_identity": {
+        "git_blob": "185e315a47b0baea32ab1b164b4a3039ccf02716",
+        "bytes": 101,
+        "sha256": "1cb8268b69fb650acd48dcc104a5d2a4510e80a8482532c30e2ecb244d2306d8"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_legal_path_orbit",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 10083,
+      "source_end_utf16": 10559,
+      "source_start_byte": 10194,
+      "source_end_byte": 10676,
+      "full_header": "theorem scalar_legal_path_orbit (S L : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    ∀ t, Lychrel196.orbit (scalarPacked S L (x 0) (y 0) (d 0)) t =\n      scalarPacked S (grownMiddle g L t) (x t) (y t) (d t)",
+      "full_declaration": "theorem scalar_legal_path_orbit (S L : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    ∀ t, Lychrel196.orbit (scalarPacked S L (x 0) (y 0) (d 0)) t =\n      scalarPacked S (grownMiddle g L t) (x t) (y t) (d t) := by\n  intro t\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [Lychrel196.orbit,ih]\n    exact scalar_packed_step S (grownMiddle g L t) _ _ _ _ _ _ _ hS (h t)",
+      "header_identity": {
+        "git_blob": "f9cf9fa3f3d99215c7d717471046c445336aacb9",
+        "bytes": 311,
+        "sha256": "a0a5fb5c28c0044f9babbb3d04c9e1ca08ab89a8f00438318df952a6a06d2070"
+      },
+      "declaration_identity": {
+        "git_blob": "9487e4928753baed27fb9217e36c5c839ad01c50",
+        "bytes": 482,
+        "sha256": "9ec5dc4d110136ae33538a00755c8975260e99e7475801e9f74c6b8743f38a30"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "orbit",
+      "qualified_name": "Lychrel196.orbit",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5540,
+      "source_end_utf16": 5612,
+      "source_start_byte": 5554,
+      "source_end_byte": 5628,
+      "full_header": "def orbit (n : Nat) : Nat → Nat",
+      "full_declaration": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+      "header_identity": {
+        "git_blob": "6593b7203ff7c085a12dc3f068ca597951cdd3d3",
+        "bytes": 33,
+        "sha256": "8906d6198794b2549e40e25488c07c352882a752b4e1abee178151c441116106"
+      },
+      "declaration_identity": {
+        "git_blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+        "bytes": 74,
+        "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "step_mod9",
+      "qualified_name": "Lychrel196.step_mod9",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 6702,
+      "source_end_utf16": 6831,
+      "source_start_byte": 6729,
+      "source_end_byte": 6858,
+      "full_header": "theorem step_mod9 (n : Nat) : step n % 9 = (2 * n) % 9",
+      "full_declaration": "theorem step_mod9 (n : Nat) : step n % 9 = (2 * n) % 9 := by\n  simp only [step, Nat.add_mod, reverse10_mod9, Nat.mod_mod]\n  omega",
+      "header_identity": {
+        "git_blob": "20bd30a425b5d4bd8299f6551c4bd8c080002e13",
+        "bytes": 54,
+        "sha256": "2a2558fdc1793c522267585748831c87d537f2cba845e2affe3a74e553a81e94"
+      },
+      "declaration_identity": {
+        "git_blob": "678ab2b2ca3f88230fc2a28a2a19d8bb18be3fd1",
+        "bytes": 129,
+        "sha256": "8adac5ab523bd5e6ae9081cd959d66f85a66a1c07f3a1d0e8e397d39e759c27a"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "packed_middle_difference",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_middle_difference",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 2000,
+      "source_end_utf16": 2324,
+      "source_start_byte": 2004,
+      "source_end_byte": 2328,
+      "full_header": "theorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d)",
+      "full_declaration": "theorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d) := by\n  unfold scalarPacked\n  rw [repunit_succ,Nat.pow_succ,Nat.pow_add,Nat.mul_assoc (10^L) 10 y]\n  have hy : 10*y=y+9*y := by omega\n  rw [hy]\n  simp only [Nat.mul_add,Nat.mul_assoc]\n  ac_rfl",
+      "header_identity": {
+        "git_blob": "d3f48bca63b28fd94b3d2cbf842929c5f64ae4ad",
+        "bytes": 131,
+        "sha256": "d584f9d020bc830d0475933bdc2adff4f92172706b6d9ce94dc61f8194d12864"
+      },
+      "declaration_identity": {
+        "git_blob": "2f8d1ab3d19cc095b59a563333a92b56f2a7f3d6",
+        "bytes": 324,
+        "sha256": "0444f2a176b60062b77cbb3e11604621986da66c705e7a9cea63852bce207542"
+      },
+      "current_qualification": {
+        "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        },
+        "API": {
+          "git_blob": "4b38b2965844b80a5b7614d6da9d1967f6730932",
+          "bytes": 113982,
+          "sha256": "3eb08a0ffe1f70c506f3ba47f87237ebd1cb86af843c539ecb416593d2254c0f"
+        },
+        "closure": {
+          "git_blob": "a5684b60d12bdae45a58bb63df5d2ee35bd708ec",
+          "bytes": 257733,
+          "sha256": "0a25a2867541879217de0caf5c1e0e8ed14ccd251346d1c1659fd5093e689347"
+        },
+        "peer": null,
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_return_width_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 1110,
+      "source_end_utf16": 3721,
+      "source_start_byte": 1114,
+      "source_end_byte": 3779,
+      "full_header": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "full_declaration": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega",
+      "header_identity": {
+        "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+        "bytes": 320,
+        "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+      },
+      "declaration_identity": {
+        "git_blob": "d62ed5f50012308c75c1fc9838f53bc965990ac6",
+        "bytes": 2665,
+        "sha256": "6353169eded13225e84dd6a9b2f0b8b5764601e02a505e8797d08e96859c704e"
+      },
+      "current_qualification": {
+        "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        },
+        "API": {
+          "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+          "bytes": 100578,
+          "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+        },
+        "closure": {
+          "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+          "bytes": 695324,
+          "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+        },
+        "peer": null,
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 3840,
+      "source_end_utf16": 4637,
+      "source_start_byte": 3898,
+      "source_end_byte": 4724,
+      "full_header": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_declaration": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega",
+      "header_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "declaration_identity": {
+        "git_blob": "a986b3caeda5714d165ebbbac44c612b2c5446ff",
+        "bytes": 826,
+        "sha256": "4be860dd1acf31c6faea1c6bc3dd88623a8be58c7fc6de124a5930c4bf9ae464"
+      },
+      "current_qualification": {
+        "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        },
+        "API": {
+          "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+          "bytes": 100578,
+          "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+        },
+        "closure": {
+          "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+          "bytes": 695324,
+          "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+        },
+        "peer": null,
+        "native_qualification": false
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "411475afbc82ccf75c5780e5d6f4f104b9fc9015",
+      "bytes": 508118,
+      "sha256": "1d81037ef6f4ce91160878695fa311b9b3912e3eb461e1d582ade60aff56c602"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "git_blob": "70b9ebcf8faaee03fd4f28877f0fd8612e19dee0",
+    "bytes": 713795,
+    "sha256": "1cd6f959d52c43ae237416f4a1276bbe6238dd68e3943c0b58f102e63f8a5bbc"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+      "bytes": 1119494,
+      "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+    },
+    "current": {
+      "git_blob": "b0c2987f8ec84ba73d45f6ec4b94b457310857be",
+      "bytes": 61643,
+      "sha256": "930f27c22b5d85566ad343b5063e85346fd426d94ae23af00c8ab58288cea3bf"
+    },
+    "adoption": {
+      "git_blob": "3199156fdf5a5cfc6228621722aa9666b9ace10c",
+      "bytes": 314037,
+      "sha256": "92517509e6d3ce80c6653ecfce165be50639b0b0697a8692d73dabbaeab64c65"
+    },
+    "ratification": {
+      "git_blob": "1e31f81e8d46c3083e21602b0462bcaba7f8fda8",
+      "bytes": 7849,
+      "sha256": "08f1e39685f70f9c6dcd6c9f8f60d7a1f78558588bc131e5a4f2134e335e683e"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "af0e77c2501c8d61252fa1bec65c8a8b1f5dcac5",
+    "bytes": 148903,
+    "sha256": "661e5b510d4c4be2ecadf31a90cc4b3e9efa2c34cf7dc8b7f254373cd55271fc"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "driver": {
+        "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+        "bytes": 3569,
+        "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+      },
+      "API": {
+        "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+        "bytes": 198411,
+        "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+      },
+      "closure": {
+        "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+        "bytes": 248892,
+        "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+      },
+      "peer": {
+        "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+        "bytes": 9095,
+        "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+      "selected_route": "Native46",
+      "native_qualification": false
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "driver": {
+        "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+        "bytes": 952,
+        "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+      },
+      "API": {
+        "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+        "bytes": 100578,
+        "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+      },
+      "closure": {
+        "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+        "bytes": 695324,
+        "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+      },
+      "peer": null,
+      "native_qualification": false
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "driver": {
+        "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+        "bytes": 1901,
+        "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+      },
+      "API": {
+        "git_blob": "4b38b2965844b80a5b7614d6da9d1967f6730932",
+        "bytes": 113982,
+        "sha256": "3eb08a0ffe1f70c506f3ba47f87237ebd1cb86af843c539ecb416593d2254c0f"
+      },
+      "closure": {
+        "git_blob": "a5684b60d12bdae45a58bb63df5d2ee35bd708ec",
+        "bytes": 257733,
+        "sha256": "0a25a2867541879217de0caf5c1e0e8ed14ccd251346d1c1659fd5093e689347"
+      },
+      "peer": null,
+      "native_qualification": false
+    }
+  ],
+  "direct_parents": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+      "qualification": {
+        "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        },
+        "API": {
+          "git_blob": "c14220481723d9ed2f412848b176e4b69ee053a1",
+          "bytes": 100578,
+          "sha256": "8df6f366fa7097f0cfd049de24a496c11ad1decb4ac26afa1ca458526fc04d20"
+        },
+        "closure": {
+          "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+          "bytes": 695324,
+          "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+        },
+        "peer": null,
+        "native_qualification": false
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+      "qualification": {
+        "status": "COMPLETE_API_PENDING_DISTINCT_REVIEW_AND_NATIVE",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        },
+        "API": {
+          "git_blob": "4b38b2965844b80a5b7614d6da9d1967f6730932",
+          "bytes": 113982,
+          "sha256": "3eb08a0ffe1f70c506f3ba47f87237ebd1cb86af843c539ecb416593d2254c0f"
+        },
+        "closure": {
+          "git_blob": "a5684b60d12bdae45a58bb63df5d2ee35bd708ec",
+          "bytes": 257733,
+          "sha256": "0a25a2867541879217de0caf5c1e0e8ed14ccd251346d1c1659fd5093e689347"
+        },
+        "peer": null,
+        "native_qualification": false
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "e0795cdc35a4c41ff8c1892da4035a3e21c0c15a",
+    "bytes": 20423,
+    "sha256": "21396bf0c315a60e8f3ab681c8ec04dc950d6246513384e407b44dd4b1ea0be8"
+  },
+  "literal_reuse": [],
+  "source_packet": {
+    "git_blob": "e0795cdc35a4c41ff8c1892da4035a3e21c0c15a",
+    "bytes": 20423,
+    "sha256": "21396bf0c315a60e8f3ab681c8ec04dc950d6246513384e407b44dd4b1ea0be8"
+  },
+  "WORK": {
+    "git_blob": "e0795cdc35a4c41ff8c1892da4035a3e21c0c15a",
+    "bytes": 20423,
+    "sha256": "21396bf0c315a60e8f3ab681c8ec04dc950d6246513384e407b44dd4b1ea0be8"
+  },
+  "authorship": {
+    "source": "External owner 8290517137",
+    "packaging": "semantic_review",
+    "qualification_scope": "Current225 dependency and exact full-source/type packaging. No source theorem is claimed compiled."
+  },
+  "mathematical_scope": {
+    "result": "For positive legal returns with p % 6 = 0, (grownMiddle g 3 p - 3) % 3 = 0.",
+    "short_results": "p != 6; p = 12 implies grownMiddle g 3 p = 6; p = 18 implies grownMiddle g 3 p = 9.",
+    "retained": [
+      "Exact middle growth G = grownMiddle g 3 p - 3",
+      "Original step and mod-9 identity",
+      "Qualified width/saturation bounds through the pending ReturnBudget supplier"
+    ],
+    "excluded": [
+      "No substitution of an unjoined budgetSum for G",
+      "No cap-cycle existence",
+      "No p8 graph or all-S search"
+    ]
+  },
+  "proof_interfaces": [
+    {
+      "name": "P196.OriginalMotifScalarBoundarySixClock.packed_middle_growth_mod9",
+      "full_statement": "theorem packed_middle_growth_mod9 (S L G x y d : Nat) :\n    scalarPacked S (L+G) x y d%9 =\n      (scalarPacked S L x y d+d*G)%9",
+      "full_imported_type": "∀ (S L G x y d : Nat),\n    scalarPacked S (L+G) x y d%9=(scalarPacked S L x y d+d*G)%9"
+    },
+    {
+      "name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_gain_mod3",
+      "full_statement": "theorem scalar_legal_six_multiple_gain_mod3\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p) (hp6 : p%6=0)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    (grownMiddle g 3 p-3)%3=0",
+      "full_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S → 0<p → p%6=0 →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 → (grownMiddle g 3 p-3)%3=0"
+    },
+    {
+      "name": "P196.OriginalMotifScalarBoundarySixClock.scalar_legal_six_multiple_short_budget",
+      "full_statement": "theorem scalar_legal_six_multiple_short_budget\n    (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)",
+      "full_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠6 ∧ (p=12 → grownMiddle g 3 p=6) ∧\n      (p=18 → grownMiddle g 3 p=9)"
+    }
+  ],
+  "open_obligations": [
+    "Distinct full source/type/API review",
+    "Native source elaboration and every complete imported-type audit",
+    "Reviewed Lift025062 remains pending Native46; current ReturnBudgetb032 and ModEleven94298 APIs remain pending distinct review and native entry"
+  ],
+  "counts": {
+    "declarations": 6,
+    "private_declarations": 3,
+    "public_declarations": 3,
+    "full_public_types": 3,
+    "axiom_audits": 3,
+    "project_contracts": 9,
+    "whole_project_suppliers": 4,
+    "SDK_contracts": 49,
+    "whole_SDK_sources": 6,
+    "generated_SDK_bindings": 9,
+    "literal_private_donors": 0,
+    "qualified_parents": 28,
+    "pending_parents": 3,
+    "own": 1,
+    "closure_modules": 32,
+    "source_bytes": 5131,
+    "driver_bytes": 1135
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "f34146d3f1b70790f5cb08d9ad5d3786b11f6217",
+      "bytes": 19201,
+      "sha256": "1bded2140f4253925ad20d47df5252eec7c33948fee38ac9b81df12a0461458b"
+    },
+    "entry_point": "checkScalarBoundaryBudgetPacket(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "metadata_helper": {
+      "git_blob": "bed7c25f9b927dd4196268e4458255ff2c10cf55",
+      "bytes": 5337,
+      "sha256": "c69934dc1216a50ddd0fd95f36496e83b481e99ad693a8340f1c52bf983c581e"
+    },
+    "input": {
+      "git_blob": "6962d8eaf89822407f305647e96b9bb1d1e76389",
+      "bytes": 5162681,
+      "sha256": "5c877b632c0e065521b6242c9baa1ba294ab0256b87e83670bed215510576c28"
+    },
+    "input_parts": {
+      "git_blob": "bd5116e9fac522cfc5017c8d631d4d967bed5328",
+      "bytes": 2966,
+      "sha256": "7b22c9247a5e6235a454b565ce2316357105534604234ec6bebec2e7fc13b473"
+    },
+    "checks": {
+      "git_blob": "2382c95c7e278d63f41e48b1dbe1f33ff43bca04",
+      "bytes": 55300,
+      "sha256": "2fa08ce05b8bf47d6993b633331c521945d71afe27cfb16f0c368f1bcdf9cae9"
+    },
+    "comparisons": 695,
+    "findings": [],
+    "scope": "Pure complete source/type/contract/SDK/closure identities and exact current225 provider scopes; all input parts must be reconstructed and whole-hash verified before JSON parsing."
+  },
+  "distinct_peer": null,
+  "history": {
+    "original_source": {
+      "git_blob": "021cb3075daecc481f7574b24a08c0915cf8253b",
+      "bytes": 5131,
+      "sha256": "98f16b5b45921df0c84f0a832d06172f85c095f011a97eea038d6eebe279a630"
+    },
+    "original_driver": {
+      "git_blob": "d7e24dddab82f9e8a77bf41ca6c506302f72a351",
+      "bytes": 1012,
+      "sha256": "7521570abda358125bc579811829f7704529140388a39d735df59333c55b0d98"
+    },
+    "driver_inverse": {
+      "git_blob": "38dd99fe8dacac90613ea54bd9852c872663cd3f",
+      "bytes": 13652,
+      "sha256": "70da00acf72dcccbb65d29ec2d9d54c0395d69a941a7fab91d4eaa6faa46f9b8"
+    },
+    "source_inverse": null,
+    "source_change_kind": "UNCHANGED_SOURCE",
+    "driver_change_kind": "EXACT_AUDIT_ARGUMENT_NAMESPACE_PREFIXES_ONLY",
+    "measured_compiler_failure": false
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

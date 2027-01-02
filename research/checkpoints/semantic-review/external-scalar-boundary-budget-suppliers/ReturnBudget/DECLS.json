@@ -1,0 +1,158 @@
+{
+  "schema": "SCALAR_BOUNDARY_BUDGET_COMPLETE_DECLARATIONS_V1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+    "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+    "source": {
+      "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+      "bytes": 4869,
+      "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+    },
+    "driver": {
+      "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+      "bytes": 952,
+      "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+    }
+  },
+  "full_source_utf8": "\nimport P196.OriginalMotifScalarBoundaryLift\nimport P196.OriginalMotifWidthBudget\n\n/-! SOURCE_ONLY_UNCOMPILED. Arbitrary fixed-width legal scalar cap\nreturn, without a motif certificate or an actual196 entry. Lift a\nlength-three middle, compare the SAME canonical packed digit witnesses\nat the returned caps, then reuse qualified three-column saturation and\ntight-width budget. No new carry graph or finite enumeration. -/\nnamespace P196.OriginalMotifScalarBoundaryReturnBudget\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifWidthBudget P196.Agent4.WholeWord\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega\n\n/-- The period of a supplied full legal cap return satisfies the exact\noriginal width bounds. Saturation requires divisibility by eight.\nThere is no safety, primitive-motif, or actual196 hypothesis. -/\ntheorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega\n\n/-- In particular two-clock legal cap returns cannot exist, and a\nsix-clock return has exactly two growth clocks. -/\ntheorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n\n#print axioms scalar_legal_return_width_budget\n#print axioms scalar_legal_short_return_budget\nend P196.OriginalMotifScalarBoundaryReturnBudget\n",
+  "declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "middle_ge",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.middle_ge",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 729,
+      "source_end_utf16": 906,
+      "source_start_byte": 729,
+      "source_end_byte": 910,
+      "full_header": "private theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t",
+      "full_declaration": "private theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega",
+      "header_identity": {
+        "git_blob": "b40f360a3c52fc93c96ed014f2f372d3d52d1788",
+        "bytes": 85,
+        "sha256": "9f3bd4163992960f2836a5da445c1881689813d30aa7054fb91e16d73873ebc6"
+      },
+      "declaration_identity": {
+        "git_blob": "fe5f3939a3861dec644277931350deaab686c874",
+        "bytes": 181,
+        "sha256": "2a0e16d63d5b419c0cb16492401ad6a35531dfa55a71a51f7e867ce20208a5e8"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_return_width_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 1110,
+      "source_end_utf16": 3721,
+      "source_start_byte": 1114,
+      "source_end_byte": 3779,
+      "full_header": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "full_declaration": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega",
+      "header_identity": {
+        "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+        "bytes": 320,
+        "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+      },
+      "declaration_identity": {
+        "git_blob": "d62ed5f50012308c75c1fc9838f53bc965990ac6",
+        "bytes": 2665,
+        "sha256": "6353169eded13225e84dd6a9b2f0b8b5764601e02a505e8797d08e96859c704e"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 3840,
+      "source_end_utf16": 4637,
+      "source_start_byte": 3898,
+      "source_end_byte": 4724,
+      "full_header": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_declaration": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega",
+      "header_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "declaration_identity": {
+        "git_blob": "a986b3caeda5714d165ebbbac44c612b2c5446ff",
+        "bytes": 826,
+        "sha256": "4be860dd1acf31c6faea1c6bc3dd88623a8be58c7fc6de124a5930c4bf9ae464"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "public": 2,
+    "private": 1
+  },
+  "scope": "Complete declaration extents and bodies; theorem headers extend through the proof delimiter, retaining internal let binders."
+}

@@ -1,0 +1,1778 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_TYPE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_COMPLETE_API_PENDING_DISTINCT_REVIEW",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+    "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+    "source": {
+      "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+      "bytes": 4869,
+      "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+    },
+    "driver": {
+      "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+      "bytes": 952,
+      "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+    },
+    "full_source_utf8": "\nimport P196.OriginalMotifScalarBoundaryLift\nimport P196.OriginalMotifWidthBudget\n\n/-! SOURCE_ONLY_UNCOMPILED. Arbitrary fixed-width legal scalar cap\nreturn, without a motif certificate or an actual196 entry. Lift a\nlength-three middle, compare the SAME canonical packed digit witnesses\nat the returned caps, then reuse qualified three-column saturation and\ntight-width budget. No new carry graph or finite enumeration. -/\nnamespace P196.OriginalMotifScalarBoundaryReturnBudget\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifWidthBudget P196.Agent4.WholeWord\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega\n\n/-- The period of a supplied full legal cap return satisfies the exact\noriginal width bounds. Saturation requires divisibility by eight.\nThere is no safety, primitive-motif, or actual196 hypothesis. -/\ntheorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega\n\n/-- In particular two-clock legal cap returns cannot exist, and a\nsix-clock return has exactly two growth clocks. -/\ntheorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n\n#print axioms scalar_legal_return_width_budget\n#print axioms scalar_legal_short_return_budget\nend P196.OriginalMotifScalarBoundaryReturnBudget\n",
+    "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryReturnBudget\nopen P196.OriginalMotifScalarBoundaryLift P196.OriginalMotifScalarBoundaryReturnBudget\n#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))\n#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))\n#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget\n#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget\n"
+  },
+  "full_source_utf8": "\nimport P196.OriginalMotifScalarBoundaryLift\nimport P196.OriginalMotifWidthBudget\n\n/-! SOURCE_ONLY_UNCOMPILED. Arbitrary fixed-width legal scalar cap\nreturn, without a motif certificate or an actual196 entry. Lift a\nlength-three middle, compare the SAME canonical packed digit witnesses\nat the returned caps, then reuse qualified three-column saturation and\ntight-width budget. No new carry graph or finite enumeration. -/\nnamespace P196.OriginalMotifScalarBoundaryReturnBudget\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifWidthBudget P196.Agent4.WholeWord\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega\n\n/-- The period of a supplied full legal cap return satisfies the exact\noriginal width bounds. Saturation requires divisibility by eight.\nThere is no safety, primitive-motif, or actual196 hypothesis. -/\ntheorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega\n\n/-- In particular two-clock legal cap returns cannot exist, and a\nsix-clock return has exactly two growth clocks. -/\ntheorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n\n#print axioms scalar_legal_return_width_budget\n#print axioms scalar_legal_short_return_budget\nend P196.OriginalMotifScalarBoundaryReturnBudget\n",
+  "complete_declarations": {
+    "git_blob": "fb6e35f1d4061930b5306c12219ffa6bd0a2dc1b",
+    "bytes": 15418,
+    "sha256": "11fa59b2687490670660e20d00c4933a73ba096cb2b89cc0219bf6d397eb0394"
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "middle_ge",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.middle_ge",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 729,
+      "source_end_utf16": 906,
+      "source_start_byte": 729,
+      "source_end_byte": 910,
+      "full_header": "private theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t",
+      "full_declaration": "private theorem middle_ge (g : Nat → Nat) (L t : Nat) :\n    L ≤ grownMiddle g L t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle]\n    omega",
+      "header_identity": {
+        "git_blob": "b40f360a3c52fc93c96ed014f2f372d3d52d1788",
+        "bytes": 85,
+        "sha256": "9f3bd4163992960f2836a5da445c1881689813d30aa7054fb91e16d73873ebc6"
+      },
+      "declaration_identity": {
+        "git_blob": "fe5f3939a3861dec644277931350deaab686c874",
+        "bytes": 181,
+        "sha256": "2a0e16d63d5b419c0cb16492401ad6a35531dfa55a71a51f7e867ce20208a5e8"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_return_width_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 1110,
+      "source_end_utf16": 3721,
+      "source_start_byte": 1114,
+      "source_end_byte": 3779,
+      "full_header": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "full_declaration": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0) := by\n  let M := grownMiddle g 3 p\n  let L := S+3+S\n  let W := S+M+S\n  let n := scalarPacked S 3 (x 0) (y 0) (d 0)\n  let a := scalarPackedDigits S 3 (x 0) (y 0) (d 0)\n  let b := scalarPackedDigits S M (x 0) (y 0) (d 0)\n  let q := columnSum a L\n  have hm : 3≤M := middle_ge g 3 p\n  have hL : 3≤L := by dsimp [L]; omega\n  have h0 := h 0\n  dsimp only [LegalScalarBoundary] at h0\n  obtain ⟨hx0,hylo,hyhi,_,_,_,hd0,_,_,_,_,_⟩ := h0\n  have hd9 : d 0≤9 := by omega\n  have hc : Canonical n a L :=\n    scalar_packed_canonical S 3 _ _ _ hS hx0 hylo hyhi hd9\n  have hret : Lychrel196.orbit n p=scalarPacked S M (x 0) (y 0) (d 0) := by\n    change Lychrel196.orbit (scalarPacked S 3 (x 0) (y 0) (d 0)) p=_\n    rw [scalar_legal_path_orbit S 3 x y d g hS h p,hx,hy,hd]\n  have hb : Canonical (Lychrel196.orbit n p) b W := by\n    rw [hret]\n    exact scalar_packed_canonical S M _ _ _ hS hx0 hylo hyhi hd9\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n a L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n a q L p hc (fun _ _ => rfl)\n  have hW : (iterPairs q L p).1=W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hb)\n  have hev : value e W=Lychrel196.orbit n p := by\n    simpa only [hW] using he.2.2.2\n  have heb : ∀ i, i<W → e i≤9 := by\n    simpa only [hW] using he.2.1\n  have heq := value_injective e b W heb hb.2.1 (hev.trans hb.2.2.2.symm)\n  have hpoint : ∀ i, i<3 → (iterPairs q L p).2 i=q i := by\n    intro i hi\n    have hiW : i<W := by dsimp [W]; omega\n    have hh := hr i (by omega)\n    rw [hW] at hh\n    rw [←hh]\n    have hcol : columnSum e W i=columnSum b W i := by\n      unfold columnSum reflected\n      rw [heq i hiW,heq (W-1-i) (by omega)]\n    rw [hcol]\n    exact scalar_packed_outer_column S M 3 _ _ _ i hm (by decide) hi\n  have hpre : prefix3 (iterPairs q L p).2=prefix3 q := by\n    unfold prefix3\n    rw [hpoint 0 (by decide),hpoint 1 (by decide),hpoint 2 (by decide)]\n  have hbnd := actual_closed_prefix_width_tight_bounds q L p ha hL hpre\n  rw [hW] at hbnd\n  change 2*(M-3)≤p ∧ p≤4*(M-3) ∧ (p=2*(M-3) → p%8=0)\n  have hdiff : W=L+(M-3) := by dsimp [W,L]; omega\n  refine ⟨by omega,by omega,?_⟩\n  intro hs\n  apply actual_saturated_prefix_return q L p ha hL hpre\n  rw [hW]\n  omega",
+      "header_identity": {
+        "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+        "bytes": 320,
+        "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+      },
+      "declaration_identity": {
+        "git_blob": "d62ed5f50012308c75c1fc9838f53bc965990ac6",
+        "bytes": 2665,
+        "sha256": "6353169eded13225e84dd6a9b2f0b8b5764601e02a505e8797d08e96859c704e"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "namespace": "P196.OriginalMotifScalarBoundaryReturnBudget",
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "source_start_utf16": 3840,
+      "source_end_utf16": 4637,
+      "source_start_byte": 3898,
+      "source_end_byte": 4724,
+      "full_header": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_declaration": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5) := by\n  have hb := scalar_legal_return_width_budget S p x y d g hS h hx hy hd\n  dsimp only at hb\n  obtain ⟨hlo,hhi,hsat⟩ := hb\n  have hm := middle_ge g 3 p\n  refine ⟨?_,?_,?_⟩\n  · intro hp\n    have hs : p=2*(grownMiddle g 3 p-3) := by omega\n    have h8 := hsat hs\n    omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega\n  · intro hp\n    by_cases hs : p=2*(grownMiddle g 3 p-3)\n    · have h8 := hsat hs\n      omega\n    · omega",
+      "header_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "declaration_identity": {
+        "git_blob": "a986b3caeda5714d165ebbbac44c612b2c5446ff",
+        "bytes": 826,
+        "sha256": "4be860dd1acf31c6faea1c6bc3dd88623a8be58c7fc6de124a5930c4bf9ae464"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "driver": {
+          "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+          "bytes": 952,
+          "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+        }
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "scalar_legal_return_width_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "complete_source_type": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "complete_imported_example": "#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 1110,
+      "source_end_utf16": 1416,
+      "source_start_byte": 1114,
+      "source_end_byte": 1434,
+      "driver_start_utf16": 139,
+      "driver_end_utf16": 427,
+      "driver_start_byte": 139,
+      "driver_end_byte": 453,
+      "source_type_identity": {
+        "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+        "bytes": 320,
+        "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+      },
+      "type_identity": {
+        "git_blob": "316f7b3f62a87b6f250283c2f56102c091bf10fd",
+        "bytes": 270,
+        "sha256": "0f6ad021665ad73f8862c33ed78130f4df0dbe7f538cdd10d4de1d77c421c8cb"
+      },
+      "example_identity": {
+        "git_blob": "aaebbee4fa707b7b3d36801cb73dbfc63a056dd1",
+        "bytes": 314,
+        "sha256": "ccd0d2f4fa81cb05274f83d08ff477b2888b2e66134f37404552ebd88eef89d8"
+      },
+      "axiom_audit": "#print axioms scalar_legal_return_width_budget",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget"
+    },
+    {
+      "index": 1,
+      "name": "scalar_legal_short_return_budget",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "source": {
+        "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+        "bytes": 4869,
+        "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+      },
+      "complete_source_type": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5)",
+      "complete_imported_example": "#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))",
+      "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+      "source_start_utf16": 3840,
+      "source_end_utf16": 4151,
+      "source_start_byte": 3898,
+      "source_end_byte": 4223,
+      "driver_start_utf16": 428,
+      "driver_end_utf16": 715,
+      "driver_start_byte": 454,
+      "driver_end_byte": 767,
+      "source_type_identity": {
+        "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+        "bytes": 325,
+        "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+      },
+      "type_identity": {
+        "git_blob": "9532de7c067901eba23d4acd6738b30d8df1da1a",
+        "bytes": 269,
+        "sha256": "c610b3212310e830b65a436e445a9820ce701d258555eb85a3636d148235d196"
+      },
+      "example_identity": {
+        "git_blob": "e02f02c05fc586cd19e876bb1fd4c02433130407",
+        "bytes": 313,
+        "sha256": "51d1623c51425938a0ead646747e2c871ac9542b97086f2a1dddfe3ab8aa5165"
+      },
+      "axiom_audit": "#print axioms scalar_legal_short_return_budget",
+      "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "80f1145ef12d349a17bd682cddd3fc6631b6cf41",
+    "bytes": 8314,
+    "sha256": "f810a781a28343771822127788d367269613059425e937b478f6a5d6b81ade77"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "629cfec3821617a6a533132356519d872c56811b",
+      "bytes": 952,
+      "sha256": "97228d2f200eb428097b75357e2d25738d47cb50901bcbe6e550c7cc2432a839"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryReturnBudget\nopen P196.OriginalMotifScalarBoundaryLift P196.OriginalMotifScalarBoundaryReturnBudget\n#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))\n#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))\n#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget\n#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget\n",
+    "types": [
+      {
+        "index": 0,
+        "name": "scalar_legal_return_width_budget",
+        "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "complete_source_type": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+        "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+        "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+        "complete_imported_example": "#check (scalar_legal_return_width_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0))",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 1110,
+        "source_end_utf16": 1416,
+        "source_start_byte": 1114,
+        "source_end_byte": 1434,
+        "driver_start_utf16": 139,
+        "driver_end_utf16": 427,
+        "driver_start_byte": 139,
+        "driver_end_byte": 453,
+        "source_type_identity": {
+          "git_blob": "5fb7fb6166f0aa2b0fd6d6c5d07c451b320fddc4",
+          "bytes": 320,
+          "sha256": "7ac19e6685461b145a28e6045f7efa371330293041723276e95a48eaaeaa69fe"
+        },
+        "type_identity": {
+          "git_blob": "316f7b3f62a87b6f250283c2f56102c091bf10fd",
+          "bytes": 270,
+          "sha256": "0f6ad021665ad73f8862c33ed78130f4df0dbe7f538cdd10d4de1d77c421c8cb"
+        },
+        "example_identity": {
+          "git_blob": "aaebbee4fa707b7b3d36801cb73dbfc63a056dd1",
+          "bytes": 314,
+          "sha256": "ccd0d2f4fa81cb05274f83d08ff477b2888b2e66134f37404552ebd88eef89d8"
+        },
+        "axiom_audit": "#print axioms scalar_legal_return_width_budget",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget"
+      },
+      {
+        "index": 1,
+        "name": "scalar_legal_short_return_budget",
+        "qualified_name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+        "source": {
+          "git_blob": "b032298803ab699689d6ec3a17e48e74a085523a",
+          "bytes": 4869,
+          "sha256": "af75ce165cb9cc064cb36597e7237bb756037dd459781544af1878d45eb65c0c"
+        },
+        "complete_source_type": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+        "declaration_quantified_type": "∀ (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0),\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+        "complete_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5)",
+        "complete_imported_example": "#check (scalar_legal_short_return_budget : ∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5))",
+        "driver_presentation": "The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.",
+        "source_start_utf16": 3840,
+        "source_end_utf16": 4151,
+        "source_start_byte": 3898,
+        "source_end_byte": 4223,
+        "driver_start_utf16": 428,
+        "driver_end_utf16": 715,
+        "driver_start_byte": 454,
+        "driver_end_byte": 767,
+        "source_type_identity": {
+          "git_blob": "bfa8bb5082bd95725799416b8de9db5379b83874",
+          "bytes": 325,
+          "sha256": "aadaa5c55a187ef070cb2394bd7ff9db93e4297d765a9efde19e61fd0ebf8097"
+        },
+        "type_identity": {
+          "git_blob": "9532de7c067901eba23d4acd6738b30d8df1da1a",
+          "bytes": 269,
+          "sha256": "c610b3212310e830b65a436e445a9820ce701d258555eb85a3636d148235d196"
+        },
+        "example_identity": {
+          "git_blob": "e02f02c05fc586cd19e876bb1fd4c02433130407",
+          "bytes": 313,
+          "sha256": "51d1623c51425938a0ead646747e2c871ac9542b97086f2a1dddfe3ab8aa5165"
+        },
+        "axiom_audit": "#print axioms scalar_legal_short_return_budget",
+        "fully_qualified_axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+      }
+    ],
+    "audits": [
+      "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+    ]
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+  ],
+  "source_axiom_commands": [
+    "scalar_legal_return_width_budget",
+    "scalar_legal_short_return_budget"
+  ],
+  "driver_axiom_commands": [
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+    "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "42adae8fc9d524639d6eb9b32a4884f60f9499f3",
+      "bytes": 315688,
+      "sha256": "6518334bde4d3f52a3df13089d64a292d64aa9c133380072e3aaf954667f5361"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "LegalScalarBoundary",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 6923,
+      "source_end_utf16": 7242,
+      "source_start_byte": 6975,
+      "source_end_byte": 7328,
+      "full_header": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop",
+      "full_declaration": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop :=\n  let c : Nat := if d=6 then 1 else 0\n  x<10^S ∧ 10^(S-1)≤y ∧ y<10^S ∧\n  x'<10^S ∧ 10^(S-1)≤y' ∧ y'<10^S ∧\n  (d=3 ∨ d=6) ∧ d'=9-d ∧ g≤1 ∧\n  x'+c*10^S=x+liftBlockReverse S y ∧\n  (g=0 → y+liftBlockReverse S x+c=y') ∧\n  (g=1 → y+liftBlockReverse S x+c=10*y'+d')",
+      "header_identity": {
+        "git_blob": "d9fef839a55597e291a29939d0925f2b7359453c",
+        "bytes": 57,
+        "sha256": "6e66d453026e45c0078fcb839ddba272f70a1b37123508891cf39e3b3238730a"
+      },
+      "declaration_identity": {
+        "git_blob": "fa7b7eea96e9a92ab162784a7c89e8445b3bc2c0",
+        "bytes": 353,
+        "sha256": "1968b04ea47d2235bc6f5b435e110a183ec565c65517af056fc0179f11669bf4"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "grownMiddle",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.grownMiddle",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 9984,
+      "source_end_utf16": 10081,
+      "source_start_byte": 10091,
+      "source_end_byte": 10192,
+      "full_header": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat",
+      "full_declaration": "def grownMiddle (g : Nat → Nat) (L : Nat) : Nat → Nat\n  | 0 => L\n  | t+1 => grownMiddle g L t+g t",
+      "header_identity": {
+        "git_blob": "ed1fba2eb86f9c98d0a1adbd4996e1ba237a1aee",
+        "bytes": 57,
+        "sha256": "cabb5cb7d1087512213cc1f3d28a25b5f4482dc54fe9277387d10bbd9d7b77a5"
+      },
+      "declaration_identity": {
+        "git_blob": "185e315a47b0baea32ab1b164b4a3039ccf02716",
+        "bytes": 101,
+        "sha256": "1cb8268b69fb650acd48dcc104a5d2a4510e80a8482532c30e2ecb244d2306d8"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPacked",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 3748,
+      "source_end_utf16": 3827,
+      "source_start_byte": 3766,
+      "source_end_byte": 3845,
+      "full_header": "def scalarPacked (S L x y d : Nat) : Nat",
+      "full_declaration": "def scalarPacked (S L x y d : Nat) : Nat :=\n  x+10^S*(d*scalarRepunit L+10^L*y)",
+      "header_identity": {
+        "git_blob": "b2fec5d6fd924c16681d2da52f12a427bcc1c120",
+        "bytes": 40,
+        "sha256": "d809ac441401f3bd92e9a5e76e31b47f9427ba168c16a9a275b12ba1e3839e8a"
+      },
+      "declaration_identity": {
+        "git_blob": "205121ab9730d3333cbc550548c0fba1c704d558",
+        "bytes": 79,
+        "sha256": "2de55498a30aeb1cb24b28c316d3baa1cb7f08ccf1ad7e05383709653badfcc3"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPackedDigits",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPackedDigits",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13038,
+      "source_end_utf16": 13121,
+      "source_start_byte": 13199,
+      "source_end_byte": 13284,
+      "full_header": "def scalarPackedDigits (S L x y d : Nat) : Nat → Nat",
+      "full_declaration": "def scalarPackedDigits (S L x y d : Nat) : Nat → Nat :=\n  glued (bd x) (bd y) S L d",
+      "header_identity": {
+        "git_blob": "7901e9f3746fe4de355f6d86e586a40985d5f77f",
+        "bytes": 54,
+        "sha256": "12a15b4ba2868926022fc704ac474a47d75e73f0f078dbdad109271e5145f326"
+      },
+      "declaration_identity": {
+        "git_blob": "f7cd03a44baeff3483acd1c2af57d7a4e3373521",
+        "bytes": 85,
+        "sha256": "6b69e35212f154976a81f79181eee9fb2fd3f1375a927ff80daa034b770366b8"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_canonical",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_canonical",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13123,
+      "source_end_utf16": 13823,
+      "source_start_byte": 13286,
+      "source_end_byte": 14003,
+      "full_header": "theorem scalar_packed_canonical (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Canonical (scalarPacked S L x y d) (scalarPackedDigits S L x y d) (S+L+S)",
+      "full_declaration": "theorem scalar_packed_canonical (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Canonical (scalarPacked S L x y d) (scalarPackedDigits S L x y d) (S+L+S) := by\n  refine ⟨by omega, ?_, ?_, ?_⟩\n  · intro i hi\n    simp only [scalarPackedDigits,glued]\n    split\n    · exact bd_bounded _ _\n    · split\n      · exact hd\n      · exact bd_bounded _ _\n  · have h1 : ¬ S+L+S-1<S := by omega\n    have h2 : ¬ S+L+S-1<S+L := by omega\n    simp only [scalarPackedDigits,glued,if_neg h1,if_neg h2]\n    rw [show S+L+S-1-(S+L)=S-1 by omega]\n    exact bd_top y S hS hyl hyu\n  · unfold scalarPackedDigits\n    rw [glued_value,bd_value x S hx,bd_value y S hyu] <;> rfl",
+      "header_identity": {
+        "git_blob": "25d28916891ee02946e92ea79eb883f580f23111",
+        "bytes": 211,
+        "sha256": "fb0cc97eebc7b728cf8f0cc6b9c0096dc1f21d39412e10ad72da4ed7b0fb2ded"
+      },
+      "declaration_identity": {
+        "git_blob": "953f656b59f0caf716da62789e6ded4db726179a",
+        "bytes": 717,
+        "sha256": "e3a0855e431172c875644922d8cb1dd050812fcb7c251b374b99eb1825064f57"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_legal_path_orbit",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 10083,
+      "source_end_utf16": 10559,
+      "source_start_byte": 10194,
+      "source_end_byte": 10676,
+      "full_header": "theorem scalar_legal_path_orbit (S L : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    ∀ t, Lychrel196.orbit (scalarPacked S L (x 0) (y 0) (d 0)) t =\n      scalarPacked S (grownMiddle g L t) (x t) (y t) (d t)",
+      "full_declaration": "theorem scalar_legal_path_orbit (S L : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) :\n    ∀ t, Lychrel196.orbit (scalarPacked S L (x 0) (y 0) (d 0)) t =\n      scalarPacked S (grownMiddle g L t) (x t) (y t) (d t) := by\n  intro t\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [Lychrel196.orbit,ih]\n    exact scalar_packed_step S (grownMiddle g L t) _ _ _ _ _ _ _ hS (h t)",
+      "header_identity": {
+        "git_blob": "f9cf9fa3f3d99215c7d717471046c445336aacb9",
+        "bytes": 311,
+        "sha256": "a0a5fb5c28c0044f9babbb3d04c9e1ca08ab89a8f00438318df952a6a06d2070"
+      },
+      "declaration_identity": {
+        "git_blob": "9487e4928753baed27fb9217e36c5c839ad01c50",
+        "bytes": 482,
+        "sha256": "9ec5dc4d110136ae33538a00755c8975260e99e7475801e9f74c6b8743f38a30"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_outer_column",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_outer_column",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "source_start_utf16": 13975,
+      "source_end_utf16": 14919,
+      "source_start_byte": 14155,
+      "source_end_byte": 15111,
+      "full_header": "theorem scalar_packed_outer_column (S L L' x y d i : Nat)\n    (hL : 3≤L) (hL' : 3≤L') (hi : i<3) :\n    columnSum (scalarPackedDigits S L x y d) (S+L+S) i =\n      columnSum (scalarPackedDigits S L' x y d) (S+L'+S) i",
+      "full_declaration": "theorem scalar_packed_outer_column (S L L' x y d i : Nat)\n    (hL : 3≤L) (hL' : 3≤L') (hi : i<3) :\n    columnSum (scalarPackedDigits S L x y d) (S+L+S) i =\n      columnSum (scalarPackedDigits S L' x y d) (S+L'+S) i := by\n  unfold columnSum reflected scalarPackedDigits\n  by_cases h : i<S\n  · have h0 : ¬ S+L+S-1-i<S := by omega\n    have h1 : ¬ S+L+S-1-i<S+L := by omega\n    have h0' : ¬ S+L'+S-1-i<S := by omega\n    have h1' : ¬ S+L'+S-1-i<S+L' := by omega\n    simp only [glued,if_pos h,if_neg h0,if_neg h1,if_neg h0',if_neg h1']\n    rw [show S+L+S-1-i-(S+L)=S-1-i by omega,\n      show S+L'+S-1-i-(S+L')=S-1-i by omega]\n  · have h0 : i<S+L := by omega\n    have h0' : i<S+L' := by omega\n    have h1 : ¬ S+L+S-1-i<S := by omega\n    have h1' : ¬ S+L'+S-1-i<S := by omega\n    have h2 : S+L+S-1-i<S+L := by omega\n    have h2' : S+L'+S-1-i<S+L' := by omega\n    simp only [glued,if_neg h,if_pos h0,if_pos h0',if_neg h1,if_neg h1',if_pos h2,if_pos h2']",
+      "header_identity": {
+        "git_blob": "f2356af155f8bed22f96193de0d11d9fc80d3f11",
+        "bytes": 218,
+        "sha256": "46db297a2f1614e6c8427f4c1d65b619a8c59d2152479129d4665bf52810b632"
+      },
+      "declaration_identity": {
+        "git_blob": "0921d47473f2fe1988184bf24b0ddc69856af269",
+        "bytes": 956,
+        "sha256": "1d6882103096b2eb13f68a849588d89c239dcb24cbf3d4934b87895d952cc633"
+      },
+      "current_qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "Canonical",
+      "qualified_name": "DecimalDigits.Canonical",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 33488,
+      "source_end_utf16": 33612,
+      "source_start_byte": 34120,
+      "source_end_byte": 34258,
+      "full_header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop",
+      "full_declaration": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+      "header_identity": {
+        "git_blob": "1c5427bc279d3d2118d6fe56b407390a8306ee05",
+        "bytes": 58,
+        "sha256": "39168b23097163133321d4fddec07313d78a81e3ed9b198f31671c5698412934"
+      },
+      "declaration_identity": {
+        "git_blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59",
+        "bytes": 138,
+        "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value",
+      "qualified_name": "DecimalDigits.value",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18506,
+      "source_end_utf16": 18592,
+      "source_start_byte": 18786,
+      "source_end_byte": 18876,
+      "full_header": "def value (d : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L",
+      "header_identity": {
+        "git_blob": "50f44d138e90995e13020651b043bf1bf2a5cb86",
+        "bytes": 41,
+        "sha256": "5b3dcfad5aa752e289fce1d95eac417119370562df5009d05b304ca85425a666"
+      },
+      "declaration_identity": {
+        "git_blob": "fc22783e581a73978457b0d915679a285ad7828f",
+        "bytes": 90,
+        "sha256": "a303ac5a28464a33400136bd37a87d73da5287a4c47751fe13fd165bc4a8e662"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value_injective",
+      "qualified_name": "DecimalDigits.value_injective",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 27574,
+      "source_end_utf16": 28292,
+      "source_start_byte": 28061,
+      "source_end_byte": 28797,
+      "full_header": "theorem value_injective (a b : Nat → Nat) (L : Nat)\n    (ha : ∀ i, i < L → a i ≤ 9) (hb : ∀ i, i < L → b i ≤ 9)\n    (heq : value a L = value b L) : ∀ i, i < L → a i = b i",
+      "full_declaration": "theorem value_injective (a b : Nat → Nat) (L : Nat)\n    (ha : ∀ i, i < L → a i ≤ 9) (hb : ∀ i, i < L → b i ≤ 9)\n    (heq : value a L = value b L) : ∀ i, i < L → a i = b i := by\n  induction L generalizing a b with\n  | zero => intro i hi; omega\n  | succ L ih =>\n    have ha0 := ha 0 (by omega)\n    have hb0 := hb 0 (by omega)\n    rw [value_shift, value_shift] at heq\n    have hz : a 0 = b 0 := by omega\n    have ht : value (fun i => a (i + 1)) L = value (fun i => b (i + 1)) L := by omega\n    intro i hi\n    cases i with\n    | zero => exact hz\n    | succ i =>\n      apply ih (fun j => a (j + 1)) (fun j => b (j + 1))\n        (fun j hj => ha (j + 1) (by omega))\n        (fun j hj => hb (j + 1) (by omega)) ht i (by omega)",
+      "header_identity": {
+        "git_blob": "40fcc1be4c46cdce2da24546953f8fcfd960ba36",
+        "bytes": 188,
+        "sha256": "b9f7e2bbc8efe933abb6456f1d02e49328f5c2d9b17ec4606314375edc3761fd"
+      },
+      "declaration_identity": {
+        "git_blob": "ab4c633eef3ca8a564f30581d572a142beb3359e",
+        "bytes": 736,
+        "sha256": "161a72a94f01ecb572c5dde656f979c0895ac3079cedbd77c90a37febe7a3042"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "columnSum",
+      "qualified_name": "DecimalDigits.columnSum",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18785,
+      "source_end_utf16": 18867,
+      "source_start_byte": 19071,
+      "source_end_byte": 19155,
+      "full_header": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+      "header_identity": {
+        "git_blob": "1c42105deb13ebbd3d3ae18b2e32f97688780fcb",
+        "bytes": 57,
+        "sha256": "81c106a97b6c95593dde9a4e6e5559eb2f7170fcb6f19e0c6fb7edd038ebf550"
+      },
+      "declaration_identity": {
+        "git_blob": "21da88d7d212917acb2992847203d1b3cc8c6038",
+        "bytes": 84,
+        "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "reflected",
+      "qualified_name": "DecimalDigits.reflected",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18650,
+      "source_end_utf16": 18724,
+      "source_start_byte": 18934,
+      "source_end_byte": 19010,
+      "full_header": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d (L - 1 - i)",
+      "header_identity": {
+        "git_blob": "d86bd612f792d18ac1d43c12e60150927732ef49",
+        "bytes": 57,
+        "sha256": "a25784738f39078d6e7a65afbb59fa1412ca60187cc1d6582956ec9c5dbab393"
+      },
+      "declaration_identity": {
+        "git_blob": "846b673d306c7cf41ee98980582b7e14ad801223",
+        "bytes": 76,
+        "sha256": "ec2cb3c2ffbad9d02de7f57aa52822daa6166ab28e3815e5beb35c843921c02f"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "orbit",
+      "qualified_name": "Lychrel196.orbit",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5540,
+      "source_end_utf16": 5612,
+      "source_start_byte": 5554,
+      "source_end_byte": 5628,
+      "full_header": "def orbit (n : Nat) : Nat → Nat",
+      "full_declaration": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+      "header_identity": {
+        "git_blob": "6593b7203ff7c085a12dc3f068ca597951cdd3d3",
+        "bytes": 33,
+        "sha256": "8906d6198794b2549e40e25488c07c352882a752b4e1abee178151c441116106"
+      },
+      "declaration_identity": {
+        "git_blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+        "bytes": 74,
+        "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "FoldedDecimal",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "source_start_byte": 59153,
+      "source_end_byte": 59359,
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "OverflowCarryNormalization",
+      "name": "iterPairs",
+      "qualified_name": "OverflowCarryNormalization.iterPairs",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 89106,
+      "source_end_utf16": 89286,
+      "source_start_byte": 91731,
+      "source_end_byte": 91918,
+      "full_header": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)",
+      "full_declaration": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)",
+      "header_identity": {
+        "git_blob": "a66f263a8ee5b0c58913b74f0b452591edc225e1",
+        "bytes": 72,
+        "sha256": "57f79ed5a4f22d915955b8e5048e6356b478d1ee71d71122ce9f434be48d3eb5"
+      },
+      "declaration_identity": {
+        "git_blob": "13e69088a650cd715d32647cab62d1082d0f6064",
+        "bytes": 187,
+        "sha256": "85dd5ebeaf4f7878def7f24f04bdab785f717d21c789988162a3596547c5f2dc"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "OverflowCarryNormalization",
+      "name": "iterPairs_representation",
+      "qualified_name": "OverflowCarryNormalization.iterPairs_representation",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 89359,
+      "source_end_utf16": 89903,
+      "source_start_byte": 91991,
+      "source_end_byte": 92565,
+      "full_header": "theorem iterPairs_representation (n : Nat) (d q : Nat → Nat) (L k : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧\n      (∀ i, i < (iterPairs q L k).1 →\n        columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i)",
+      "full_declaration": "theorem iterPairs_representation (n : Nat) (d q : Nat → Nat) (L k : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧\n      (∀ i, i < (iterPairs q L k).1 →\n        columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i) := by\n  induction k with\n  | zero => exact ⟨d,hcan,hrep⟩\n  | succ k ih =>\n    obtain ⟨e,he,hr⟩ := ih\n    obtain ⟨f,hf,hfr⟩ := representation_next (orbit n k) e\n      (iterPairs q L k).2 (iterPairs q L k).1 he hr\n    exact ⟨f,hf,hfr⟩",
+      "header_identity": {
+        "git_blob": "c854818356a972bc4a0ac74d9a0792101189344c",
+        "bytes": 325,
+        "sha256": "f9fff4dbf61901b3ed51c63d43f340be99e5be189fad409b5ce68d3d9e9e91d6"
+      },
+      "declaration_identity": {
+        "git_blob": "ab1053585919e49b94dee68405c72bf82e5b3429",
+        "bytes": 574,
+        "sha256": "1e6e59a353df0a9b8a8a192234a83cb6d728f2498f863a6c83d2dd2173b68647"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 16,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "NormalizationBridge",
+      "name": "canonical_admissible",
+      "qualified_name": "NormalizationBridge.canonical_admissible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 95503,
+      "source_end_utf16": 95868,
+      "source_start_byte": 98417,
+      "source_end_byte": 98792,
+      "full_header": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L)",
+      "full_declaration": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega",
+      "header_identity": {
+        "git_blob": "bc3895058b5394d3a2e8a87bd9b1bab587bf8fbd",
+        "bytes": 124,
+        "sha256": "36ec7916c1f10d73b3dd649b0332196bf86d8fc748b12975184e164a4f5e6079"
+      },
+      "declaration_identity": {
+        "git_blob": "a587dbe536bf19ba005a7e64e519bde396fb5123",
+        "bytes": 375,
+        "sha256": "a77b8db3d2e0436cb5d857f1e9838cf526ac11ba294050cfa18b67b128ccfa7b"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 17,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalQuantitativeMass",
+      "name": "decimalLength_of_canonical",
+      "qualified_name": "DecimalQuantitativeMass.decimalLength_of_canonical",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 207003,
+      "source_end_utf16": 207203,
+      "source_start_byte": 212511,
+      "source_end_byte": 212715,
+      "full_header": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L",
+      "full_declaration": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)",
+      "header_identity": {
+        "git_blob": "a5ccd9842be4ac6ac297bee3a1c9be5c0d5ec1cc",
+        "bytes": 121,
+        "sha256": "8f649c68c33464c1618ecaefb87cfee46af20e6a962476dc797716983d38679c"
+      },
+      "declaration_identity": {
+        "git_blob": "78f09cc20ed1a79af497a5e89141a637b10d988a",
+        "bytes": 204,
+        "sha256": "a9ff42a67311440df2d470addaa699943543a75358f0d79cde70c425a240369e"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 3,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      }
+    },
+    {
+      "index": 18,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "prefix3",
+      "qualified_name": "P196.Agent4.WholeWord.prefix3",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 210,
+      "source_end_utf16": 263,
+      "source_start_byte": 210,
+      "source_end_byte": 269,
+      "full_header": "def prefix3 (q : Nat → Nat) : Prefix",
+      "full_declaration": "def prefix3 (q : Nat → Nat) : Prefix := ⟨q 0,q 1,q 2⟩",
+      "header_identity": {
+        "git_blob": "cce276539de9fdbdffd88521fdee7ee3883ca272",
+        "bytes": 38,
+        "sha256": "fc6ccd96f1cede593140352da9013552d531584f1dc3b098984a95893f2e423b"
+      },
+      "declaration_identity": {
+        "git_blob": "6951e5b5cff1041bc886e3249a423d2df543e34c",
+        "bytes": 59,
+        "sha256": "20b4fc5c2263112545223707eeb49d9be46117839fabaa4e4821f02bc718ed01"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 113,
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        }
+      }
+    },
+    {
+      "index": 19,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "name": "actual_saturated_prefix_return",
+      "qualified_name": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_start_utf16": 3982,
+      "source_end_utf16": 5289,
+      "source_start_byte": 4022,
+      "source_end_byte": 5345,
+      "full_header": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0",
+      "full_declaration": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0 := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  have hv : ∀ i < n, Valid (s i) := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i < n, e i ≤ 1 := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hs : ∀ i < n, (advance (s i) (e i)).1 = s (i+1) := by\n    intro i hi\n    exact congrArg Prod.fst (iterPairs_prefix_evolution q L i ha hL)\n  have hg : (fun i => (advance (s i) (e i)).2) = overflowAt q L := by\n    funext i\n    exact congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n  have hclose : s n = s 0 := by simpa [s,iterPairs] using hreturn\n  have hid := actual_width_overflow_identity q L n ha\n  apply saturated_closed_prefix_period s e n hv he hs hclose\n  rw [hg]\n  omega",
+      "header_identity": {
+        "git_blob": "c715b9e64c07878fbc7104e8700b86de24ec077a",
+        "bytes": 218,
+        "sha256": "6792b1666b1d90f2a7197000e50070ec00579c322560c92f130b092dc6782a2a"
+      },
+      "declaration_identity": {
+        "git_blob": "02b274eb0659bec64b251447062e024820ce5248",
+        "bytes": 1323,
+        "sha256": "70773e6f81e5782740c5962304b1edc067924182a86c6ec575b5c7b25b663a1d"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 113,
+        "source": {
+          "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+          "bytes": 6573,
+          "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+        },
+        "object": {
+          "bytes": 372584,
+          "git_blob": "c614c89c756f5602b7e6922e9212fe34b6510268",
+          "sha256": "1a8e0b284046db3e0265ecafba9eff4365385663774aab3fd74f4ed23a0403f5"
+        }
+      }
+    },
+    {
+      "index": 20,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "actual_closed_prefix_width_tight_bounds",
+      "qualified_name": "P196.OriginalMotifWidthBudget.actual_closed_prefix_width_tight_bounds",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 1334,
+      "source_end_utf16": 1861,
+      "source_start_byte": 1334,
+      "source_end_byte": 1875,
+      "full_header": "theorem actual_closed_prefix_width_tight_bounds\n    (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L t).2 = prefix3 q) :\n    2 * (iterPairs q L t).1 ≤ 2 * L + t ∧\n      t + 4 * L ≤ 4 * (iterPairs q L t).1",
+      "full_declaration": "theorem actual_closed_prefix_width_tight_bounds\n    (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L t).2 = prefix3 q) :\n    2 * (iterPairs q L t).1 ≤ 2 * L + t ∧\n      t + 4 * L ≤ 4 * (iterPairs q L t).1 := by\n  have hbudget := actual_closed_prefix_width_bounds q L t ha hL hreturn\n  have hhead : (iterPairs q L t).2 0 = q 0 :=\n    congrArg Prefix.a hreturn\n  have hpotential := iterPairs_lower_potential q L t ha\n  rw [hhead] at hpotential\n  exact ⟨hbudget.1, by omega⟩",
+      "header_identity": {
+        "git_blob": "5f37c54760fc4f85d1afa44ec90adaecfcda76e7",
+        "bytes": 270,
+        "sha256": "e18440c124d5fb817185546125f8b1f0c698e8a751899213a743465e74a29d2e"
+      },
+      "declaration_identity": {
+        "git_blob": "6acb495cba1c5bb8c081a04f709a35cb24500874",
+        "bytes": 541,
+        "sha256": "c24da5c7a2eee4c61ddaa5e00b598aff30bf47d239a69d5a13108881b00214c5"
+      },
+      "current_qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 122,
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        }
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "411475afbc82ccf75c5780e5d6f4f104b9fc9015",
+      "bytes": 508118,
+      "sha256": "1d81037ef6f4ce91160878695fa311b9b3912e3eb461e1d582ade60aff56c602"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "git_blob": "1120357f53773162e4c7f70d18388dd4d8272720",
+    "bytes": 695324,
+    "sha256": "09bbd2f5102af4290a3fd595241698548da6cbffa4cbdb27ea50f2050591ffee"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+      "bytes": 1119494,
+      "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+    },
+    "current": {
+      "git_blob": "b0c2987f8ec84ba73d45f6ec4b94b457310857be",
+      "bytes": 61643,
+      "sha256": "930f27c22b5d85566ad343b5063e85346fd426d94ae23af00c8ab58288cea3bf"
+    },
+    "adoption": {
+      "git_blob": "3199156fdf5a5cfc6228621722aa9666b9ace10c",
+      "bytes": 314037,
+      "sha256": "92517509e6d3ce80c6653ecfce165be50639b0b0697a8692d73dabbaeab64c65"
+    },
+    "ratification": {
+      "git_blob": "1e31f81e8d46c3083e21602b0462bcaba7f8fda8",
+      "bytes": 7849,
+      "sha256": "08f1e39685f70f9c6dcd6c9f8f60d7a1f78558588bc131e5a4f2134e335e683e"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "f9567d14ca1acdcaaf9e9bfd80606eb9dd6dde9d",
+    "bytes": 146918,
+    "sha256": "7ec77a6661a5e58c9bda9950e1a272e46080977a68320de02f3926a31da2ad75"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "driver": {
+        "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+        "bytes": 3569,
+        "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+      },
+      "API": {
+        "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+        "bytes": 198411,
+        "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+      },
+      "closure": {
+        "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+        "bytes": 248892,
+        "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+      },
+      "peer": {
+        "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+        "bytes": 9095,
+        "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+      },
+      "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+      "selected_route": "Native46",
+      "native_qualification": false
+    }
+  ],
+  "direct_parents": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+        "bytes": 15267,
+        "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+      },
+      "status": "REVIEWED_PENDING_SOURCE_AND_IMPORTED_TYPE_NATIVE",
+      "qualification": {
+        "source": {
+          "git_blob": "025062b9827438e6c63b9c8ef3c4aa1d3b00e176",
+          "bytes": 15267,
+          "sha256": "f9936b2f5752cd34d329f4907c12c3650b1622458a376db9e769c943ff8ae974"
+        },
+        "driver": {
+          "git_blob": "9c263c17c1791b14bc57a58383729e1c64edb2fb",
+          "bytes": 3569,
+          "sha256": "849dc51127648599c02d09090f82c702165c68095f0bac2be31b1741aaedc9ed"
+        },
+        "API": {
+          "git_blob": "28547e8d185fccb06cb95f56b60849efb50968a3",
+          "bytes": 198411,
+          "sha256": "4d796736a88528ba6e878be521c7b1ade04f15c87b5808dedca763011ce8bd81"
+        },
+        "closure": {
+          "git_blob": "06626d03a95ad5667760b78b8bca0bdfcb2485fc",
+          "bytes": 248892,
+          "sha256": "f5fc29f7c54a3b958cf633e9eaf765bcf7b7d810de23b7ac32564d1a043ea32f"
+        },
+        "peer": {
+          "git_blob": "61a741b361c295440f88a0c4254fa2bbf6b6348e",
+          "bytes": 9095,
+          "sha256": "d8bd699140d00df8966d63149bc98a17ebd30f6363d43bf208221bc7ed61dc31"
+        },
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "selected_route": "Native46",
+        "native_qualification": false
+      }
+    },
+    {
+      "module": "P196.OriginalMotifWidthBudget",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "status": "QUALIFIED_ACTUAL225",
+      "qualification": {
+        "status": "ACTUAL225_QUALIFIED",
+        "providers": {
+          "git_blob": "fc18489c7c51fd8e599f2c192a25274691fff890",
+          "bytes": 1119494,
+          "sha256": "f50306d07795a891a4427994c3d72cd01594be6ce3e3cec5edede1286e756c9a"
+        },
+        "provider_index": 122,
+        "source": {
+          "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+          "bytes": 9996,
+          "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+        },
+        "object": {
+          "bytes": 426472,
+          "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+          "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+        }
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "39fec2b20185d8a18f3a70d804bc5c99cd4d168c",
+    "bytes": 16014,
+    "sha256": "f9dc9f96f9e63328be620cd0ac0d6c38623c8e9f4990a42e7dc361759ad5c538"
+  },
+  "literal_reuse": [],
+  "source_packet": {
+    "git_blob": "39fec2b20185d8a18f3a70d804bc5c99cd4d168c",
+    "bytes": 16014,
+    "sha256": "f9dc9f96f9e63328be620cd0ac0d6c38623c8e9f4990a42e7dc361759ad5c538"
+  },
+  "WORK": {
+    "git_blob": "39fec2b20185d8a18f3a70d804bc5c99cd4d168c",
+    "bytes": 16014,
+    "sha256": "f9dc9f96f9e63328be620cd0ac0d6c38623c8e9f4990a42e7dc361759ad5c538"
+  },
+  "authorship": {
+    "source": "External owner 8290517137",
+    "packaging": "semantic_review",
+    "qualification_scope": "Current225 dependency and exact full-source/type packaging. No source theorem is claimed compiled."
+  },
+  "mathematical_scope": {
+    "result": "2 * G <= p <= 4 * G and p = 2 * G implies p % 8 = 0, with G = grownMiddle g 3 p - 3.",
+    "short_results": "p != 2; p = 4 implies grownMiddle g 3 p = 4; p = 6 implies grownMiddle g 3 p = 5.",
+    "retained": [
+      "Positive fixed cap width S",
+      "A complete legal boundary at every natural time",
+      "Literal return of x, y and d at p",
+      "Initial lifted middle length exactly three"
+    ],
+    "excluded": [
+      "No existence of a legal cap return",
+      "No arbitrary original Frame return assertion",
+      "No safety or palindrome-avoidance premise",
+      "No actual196 ancestry conclusion"
+    ]
+  },
+  "proof_interfaces": [
+    {
+      "name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_return_width_budget",
+      "full_statement": "theorem scalar_legal_return_width_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)",
+      "full_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    let G := grownMiddle g 3 p-3\n    2*G≤p ∧ p≤4*G ∧ (p=2*G → p%8=0)"
+    },
+    {
+      "name": "P196.OriginalMotifScalarBoundaryReturnBudget.scalar_legal_short_return_budget",
+      "full_statement": "theorem scalar_legal_short_return_budget (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (hx : x p=x 0) (hy : y p=y 0) (hd : d p=d 0) :\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧\n      (p=6 → grownMiddle g 3 p=5)",
+      "full_imported_type": "∀ (S p : Nat) (x y d g : Nat → Nat),\n    0<S →\n    (∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t)) →\n    x p=x 0 → y p=y 0 → d p=d 0 →\n    p≠2 ∧ (p=4 → grownMiddle g 3 p=4) ∧ (p=6 → grownMiddle g 3 p=5)"
+    }
+  ],
+  "open_obligations": [
+    "Distinct full source/type/API review",
+    "Native source elaboration and every complete imported-type audit",
+    "The reviewed Lift repair025062 remains pending Native46"
+  ],
+  "counts": {
+    "declarations": 3,
+    "private_declarations": 1,
+    "public_declarations": 2,
+    "full_public_types": 2,
+    "axiom_audits": 2,
+    "project_contracts": 21,
+    "whole_project_suppliers": 4,
+    "SDK_contracts": 49,
+    "whole_SDK_sources": 6,
+    "generated_SDK_bindings": 9,
+    "literal_private_donors": 0,
+    "qualified_parents": 28,
+    "pending_parents": 1,
+    "own": 1,
+    "closure_modules": 30,
+    "source_bytes": 4869,
+    "driver_bytes": 952
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "f34146d3f1b70790f5cb08d9ad5d3786b11f6217",
+      "bytes": 19201,
+      "sha256": "1bded2140f4253925ad20d47df5252eec7c33948fee38ac9b81df12a0461458b"
+    },
+    "entry_point": "checkScalarBoundaryBudgetPacket(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "metadata_helper": {
+      "git_blob": "bed7c25f9b927dd4196268e4458255ff2c10cf55",
+      "bytes": 5337,
+      "sha256": "c69934dc1216a50ddd0fd95f36496e83b481e99ad693a8340f1c52bf983c581e"
+    },
+    "input": {
+      "git_blob": "6fbcd9b214fc3d045577e6e2e49912ae129725e1",
+      "bytes": 3938752,
+      "sha256": "0881573a3736a1470bc958db2640d2f2ebe34b15ea89d6d9ba42601e36df9a0a"
+    },
+    "input_parts": {
+      "git_blob": "64a9e21fcf377ccf36b01de287b3899f3811e35c",
+      "bytes": 2394,
+      "sha256": "f8f587ac63ff8244e0ed288d825c4bdaec117894b34bbd8c91f1d0fff2cab5c1"
+    },
+    "checks": {
+      "git_blob": "ecf8841de19d5409925e8c62aba27e8e97d17e69",
+      "bytes": 58406,
+      "sha256": "e03072d17c23126e14ce9be9d81d5de78ec3825ce6946a4063987d13673b6e02"
+    },
+    "comparisons": 748,
+    "findings": [],
+    "scope": "Pure complete source/type/contract/SDK/closure identities and exact current225 provider scopes; all input parts must be reconstructed and whole-hash verified before JSON parsing."
+  },
+  "distinct_peer": null,
+  "history": {
+    "original_source": {
+      "git_blob": "0298a4b4f3b46cc678173098d70efb5575d42cdd",
+      "bytes": 4821,
+      "sha256": "1e6190ea2c1c179788ff6a5e47c9c51f7040a800214379d93a6ae5b0c7bbe05a"
+    },
+    "original_driver": {
+      "git_blob": "ec0bd368a77e313c138de348c6e7441088df1752",
+      "bytes": 862,
+      "sha256": "74332b1fa27cfdc0ca7931b28277e180572f7eb01ff1426f3b117d476d3304fc"
+    },
+    "driver_inverse": {
+      "git_blob": "38dd99fe8dacac90613ea54bd9852c872663cd3f",
+      "bytes": 13652,
+      "sha256": "70da00acf72dcccbb65d29ec2d9d54c0395d69a941a7fab91d4eaa6faa46f9b8"
+    },
+    "source_inverse": {
+      "git_blob": "641d9d69135cadbcd197804b4903c811aae272ba",
+      "bytes": 12304,
+      "sha256": "15f18a296173836300eed94ae410c13ae6d3b0c4b2c8a779d485e6d51dd7539a"
+    },
+    "source_change_kind": "PREVENTIVE_STATIC_NAMESPACE_QUALIFICATION_ONLY",
+    "driver_change_kind": "EXACT_AUDIT_ARGUMENT_NAMESPACE_PREFIXES_ONLY",
+    "measured_compiler_failure": false
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

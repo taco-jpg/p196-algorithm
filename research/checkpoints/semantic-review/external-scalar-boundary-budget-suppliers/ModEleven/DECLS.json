@@ -1,0 +1,554 @@
+{
+  "schema": "SCALAR_BOUNDARY_BUDGET_COMPLETE_DECLARATIONS_V1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundaryModEleven",
+    "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+    "source": {
+      "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+      "bytes": 6876,
+      "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+    },
+    "driver": {
+      "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+      "bytes": 1901,
+      "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarBoundaryLift\n\n/-! SOURCE_ONLY_UNCOMPILED. Universal modulus-11 filter on every\nlegal scalar cap path after six clocks, WITHOUT assuming safety or\npalindrome avoidance. Two original finite seeds with initial middle\nlengths zero and one share the same cap trajectory. The accepted\nuniform six-step divisibility theorem then forces both cap residues.\nThe condition holds at EVERY phase of a finite legal cycle. -/\nnamespace P196.OriginalMotifScalarBoundaryModEleven\nopen DecimalDigits\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L := by\n  simp only [scalarRepunit,value,Nat.one_mul]\n\nprivate theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    rw [repunit_succ,Nat.pow_succ,Nat.mul_add]\n    omega\n\nprivate theorem packed_positive (S L x y d : Nat)\n    (hy : 10^(S-1)≤y) : 0<scalarPacked S L x y d := by\n  have hp : 0<y := Nat.lt_of_lt_of_le (Nat.pow_pos (by decide)) hy\n  have hq : 0<10^L*y := Nat.mul_pos (Nat.pow_pos (by decide)) hp\n  have hr : 0<d*scalarRepunit L+10^L*y := by omega\n  have hs : 0<10^S*(d*scalarRepunit L+10^L*y) :=\n    Nat.mul_pos (Nat.pow_pos (by decide)) hr\n  unfold scalarPacked\n  omega\n\nprivate theorem grown_succ_initial (g : Nat → Nat) (L t : Nat) :\n    grownMiddle g (L+1) t=grownMiddle g L t+1 := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle,ih]\n    omega\n\nprivate theorem cancel_pow10_mod11 (k a : Nat)\n    (h : (10^k*a)%11=0) : a%11=0 := by\n  induction k with\n  | zero => simpa only [Nat.pow_zero,Nat.one_mul] using h\n  | succ k ih =>\n    rw [Nat.pow_succ,Nat.mul_comm (10^k) 10,Nat.mul_assoc] at h\n    have hz : (10^k*a)%11=0 := by omega\n    exact ih hz\n\n/-- A one-digit change of the uniform middle is an exact integer\ndifference with high coefficient 9y+d. -/\ntheorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d) := by\n  unfold scalarPacked\n  rw [repunit_succ,Nat.pow_succ,Nat.pow_add,Nat.mul_assoc (10^L) 10 y]\n  have hy : 10*y=y+9*y := by omega\n  rw [hy]\n  simp only [Nat.mul_add,Nat.mul_assoc]\n  ac_rfl\n\n/-- Exact two-packet representation, valid at all middle lengths. -/\ntheorem packed_nine_balance (S L x y d : Nat) :\n    9*scalarPacked S L x y d+10^S*d =\n      10^(S+L)*(9*y+d)+9*x := by\n  calc\n    _ = 9*x+10^S*(d*(9*scalarRepunit L+1)+10^L*(9*y)) := by\n      simp only [scalarPacked,Nat.mul_add,Nat.mul_assoc,Nat.mul_one]\n      ac_rfl\n    _ = _ := by\n      rw [repunit_nine,Nat.pow_add]\n      simp only [Nat.mul_add,Nat.mul_assoc]\n      ac_rfl\n\ntheorem packed_adjacent_mod11 (S L x y d : Nat)\n    (h0 : scalarPacked S L x y d %11=0)\n    (h1 : scalarPacked S (L+1) x y d %11=0) :\n    (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11 := by\n  have hdiff := congrArg (fun n : Nat => n%11)\n    (packed_middle_difference S L x y d)\n  have hprod : (10^(S+L)*(9*y+d))%11=0 := by\n    simpa only [h1,Nat.add_mod,h0,Nat.zero_add,Nat.mod_mod] using hdiff.symm\n  have hc := cancel_pow10_mod11 (S+L) (9*y+d) hprod\n  have h9 : (9*scalarPacked S L x y d)%11=0 := by omega\n  have hb := congrArg (fun n : Nat => n%11) (packed_nine_balance S L x y d)\n  exact ⟨hc,by\n    simpa only [Nat.add_mod,h9,hprod,Nat.zero_add,Nat.mod_mod] using hb.symm⟩\n\ntheorem scalar_legal_path_mod11 (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (t : Nat) (ht : 6≤t) :\n    (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11 := by\n  have hy : 10^(S-1)≤y 0 := (h 0).2.1\n  have h0 := AstraModular.orbit_mod11_eq_zero_of_six_le\n    (scalarPacked S 0 (x 0) (y 0) (d 0)) t\n    (packed_positive S 0 _ _ _ hy) ht\n  have h1 := AstraModular.orbit_mod11_eq_zero_of_six_le\n    (scalarPacked S 1 (x 0) (y 0) (d 0)) t\n    (packed_positive S 1 _ _ _ hy) ht\n  rw [scalar_legal_path_orbit S 0 x y d g hS h t] at h0\n  rw [scalar_legal_path_orbit S 1 x y d g hS h t,\n    grown_succ_initial g 0 t] at h1\n  exact packed_adjacent_mod11 S (grownMiddle g 0 t) _ _ _ h0 h1\n\ntheorem scalar_legal_cycle_mod11 (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11 := by\n  let X := fun t => x (t%p)\n  let Y := fun t => y (t%p)\n  let D := fun t => d (t%p)\n  let G := fun t => g (t%p)\n  have he : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n      (X (t+1)) (Y (t+1)) (D (t+1)) (G t) := by\n    intro t\n    have hh := h (t%p) (Nat.mod_lt _ hp)\n    rw [Nat.mod_add_mod] at hh\n    exact hh\n  intro i hi\n  let t := i+p*6\n  have ht : 6≤t := by dsimp [t]; omega\n  have hm : t%p=i := by\n    dsimp [t]\n    rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hi]\n  have hh := scalar_legal_path_mod11 S X Y D G hS he t ht\n  simpa only [X,Y,D,hm] using hh\n\nprivate theorem pow10_mod11 (S : Nat) :\n    10^S%11=if S%2=0 then 1 else 10 := by\n  induction S with\n  | zero => decide\n  | succ S ih =>\n    rw [Nat.pow_succ,Nat.mul_mod,ih]\n    by_cases h : S%2=0\n    · have h' : (S+1)%2≠0 := by omega\n      simp [h,h']\n    · have h' : (S+1)%2=0 := by omega\n      simp [h,h']\n\n/-- Explicit two-block residue filter. For d=3, high block y is\n7 mod 11; for d=6, it is 3 mod 11. The low block has the same\nresidue at odd cap width and the negative residue at even width. -/\ntheorem scalar_legal_cycle_residues (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      y i%11=(if d i=3 then 7 else 3) ∧\n      x i%11=(if S%2=0 then 11-y i%11 else y i%11) := by\n  intro i hi\n  obtain ⟨hy,hx⟩ := scalar_legal_cycle_mod11 S p x y d g hS hp h i hi\n  have hh := h i hi\n  dsimp only [LegalScalarBoundary] at hh\n  obtain ⟨_,_,_,_,_,_,hd,_,_,_,_,_⟩ := hh\n  have hy' : y i%11=(if d i=3 then 7 else 3) := by\n    rcases hd with h3|h6\n    · rw [h3] at hy ⊢\n      simp only [if_true]\n      omega\n    · rw [h6] at hy ⊢\n      simp only [show (6:Nat)≠3 by decide,if_false]\n      omega\n  refine ⟨hy',?_⟩\n  rw [Nat.mul_mod (10^S) (d i) 11,pow10_mod11] at hx\n  rcases hd with h3|h6\n  · by_cases hs : S%2=0 <;> simp [h3,hs] at hx hy' ⊢ <;> omega\n  · by_cases hs : S%2=0 <;> simp [h6,hs] at hx hy' ⊢ <;> omega\n\n#print axioms packed_middle_difference\n#print axioms packed_nine_balance\n#print axioms packed_adjacent_mod11\n#print axioms scalar_legal_path_mod11\n#print axioms scalar_legal_cycle_mod11\n#print axioms scalar_legal_cycle_residues\nend P196.OriginalMotifScalarBoundaryModEleven\n",
+  "declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "repunit_succ",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.repunit_succ",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 647,
+      "source_end_utf16": 784,
+      "source_start_byte": 647,
+      "source_end_byte": 784,
+      "full_header": "private theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L",
+      "full_declaration": "private theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L := by\n  simp only [scalarRepunit,value,Nat.one_mul]",
+      "header_identity": {
+        "git_blob": "943474f2002c752788b7aa2b8f6c8dd84c0381b4",
+        "bytes": 85,
+        "sha256": "00a35a65ed253d04eeaa4feea27ab2ddd19bb1a8284a16510869074c4c55d9e9"
+      },
+      "declaration_identity": {
+        "git_blob": "35c2f595a4444dfc72b68df59ded05da3069dcc1",
+        "bytes": 137,
+        "sha256": "87707c18fbe3cbf11181df1b32799550d082a5b0097ed20595935fe10db8e18e"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "repunit_nine",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.repunit_nine",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 786,
+      "source_end_utf16": 966,
+      "source_start_byte": 786,
+      "source_end_byte": 966,
+      "full_header": "private theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L",
+      "full_declaration": "private theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    rw [repunit_succ,Nat.pow_succ,Nat.mul_add]\n    omega",
+      "header_identity": {
+        "git_blob": "768c3a6f64c5adeefac8aa9261dff607e62065df",
+        "bytes": 65,
+        "sha256": "45f934b120f64c6787d9592412eeb937d9ceafb38da9914e00e98add5559a745"
+      },
+      "declaration_identity": {
+        "git_blob": "5ff02875c89474fa33dd63c51d44896c27e0866b",
+        "bytes": 180,
+        "sha256": "ed48ee74ce76352a9de7b90eb61279f12338c06c7450e912a20b293e5e7025a9"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "packed_positive",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_positive",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 968,
+      "source_end_utf16": 1379,
+      "source_start_byte": 968,
+      "source_end_byte": 1381,
+      "full_header": "private theorem packed_positive (S L x y d : Nat)\n    (hy : 10^(S-1)≤y) : 0<scalarPacked S L x y d",
+      "full_declaration": "private theorem packed_positive (S L x y d : Nat)\n    (hy : 10^(S-1)≤y) : 0<scalarPacked S L x y d := by\n  have hp : 0<y := Nat.lt_of_lt_of_le (Nat.pow_pos (by decide)) hy\n  have hq : 0<10^L*y := Nat.mul_pos (Nat.pow_pos (by decide)) hp\n  have hr : 0<d*scalarRepunit L+10^L*y := by omega\n  have hs : 0<10^S*(d*scalarRepunit L+10^L*y) :=\n    Nat.mul_pos (Nat.pow_pos (by decide)) hr\n  unfold scalarPacked\n  omega",
+      "header_identity": {
+        "git_blob": "7a15830f4a3dae695a1debefaabfdd42164f8f1a",
+        "bytes": 100,
+        "sha256": "cb77ae334d9f351d1065b631b681059076f422dafc2f26357e42bb60fc253f80"
+      },
+      "declaration_identity": {
+        "git_blob": "026bc1d66ccdaf041e6a8095861ade06e6c6df4d",
+        "bytes": 413,
+        "sha256": "b277a7c40910839015b95b1ee1841cc957fce169e84fa155a3174d7663fbe54d"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "grown_succ_initial",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.grown_succ_initial",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 1381,
+      "source_end_utf16": 1590,
+      "source_start_byte": 1383,
+      "source_end_byte": 1594,
+      "full_header": "private theorem grown_succ_initial (g : Nat → Nat) (L t : Nat) :\n    grownMiddle g (L+1) t=grownMiddle g L t+1",
+      "full_declaration": "private theorem grown_succ_initial (g : Nat → Nat) (L t : Nat) :\n    grownMiddle g (L+1) t=grownMiddle g L t+1 := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    simp only [grownMiddle,ih]\n    omega",
+      "header_identity": {
+        "git_blob": "43723ef4b080d0761f7cf786514dbbf28b6e5365",
+        "bytes": 112,
+        "sha256": "8673384e0d3cfd77b5e649db77f9137ca6d3b95ee8693d40584576e0e1fe5295"
+      },
+      "declaration_identity": {
+        "git_blob": "bf4bf03836672ba061e489ee2f6a3bba281edfa7",
+        "bytes": 211,
+        "sha256": "52f1c932da96e0867f7dec82e5db776b44cbc495c554b0aaae6c96fd7681b32e"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "cancel_pow10_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.cancel_pow10_mod11",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 1592,
+      "source_end_utf16": 1891,
+      "source_start_byte": 1596,
+      "source_end_byte": 1895,
+      "full_header": "private theorem cancel_pow10_mod11 (k a : Nat)\n    (h : (10^k*a)%11=0) : a%11=0",
+      "full_declaration": "private theorem cancel_pow10_mod11 (k a : Nat)\n    (h : (10^k*a)%11=0) : a%11=0 := by\n  induction k with\n  | zero => simpa only [Nat.pow_zero,Nat.one_mul] using h\n  | succ k ih =>\n    rw [Nat.pow_succ,Nat.mul_comm (10^k) 10,Nat.mul_assoc] at h\n    have hz : (10^k*a)%11=0 := by omega\n    exact ih hz",
+      "header_identity": {
+        "git_blob": "3ff38bf9f611f5df4484dc02b292e46e5775e1ad",
+        "bytes": 79,
+        "sha256": "b0ef90966f726dcdd5efcadba1a296abfc75192f747e9fc595403c9ec6542aad"
+      },
+      "declaration_identity": {
+        "git_blob": "27d6eb6eac5b2de9d965d63b6189339b5baef81a",
+        "bytes": 299,
+        "sha256": "b183b6adccb46596454aca000db8c3c4eac182e2d51091d29a67ec17f50441bd"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "packed_middle_difference",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_middle_difference",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 2000,
+      "source_end_utf16": 2324,
+      "source_start_byte": 2004,
+      "source_end_byte": 2328,
+      "full_header": "theorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d)",
+      "full_declaration": "theorem packed_middle_difference (S L x y d : Nat) :\n    scalarPacked S (L+1) x y d =\n      scalarPacked S L x y d+10^(S+L)*(9*y+d) := by\n  unfold scalarPacked\n  rw [repunit_succ,Nat.pow_succ,Nat.pow_add,Nat.mul_assoc (10^L) 10 y]\n  have hy : 10*y=y+9*y := by omega\n  rw [hy]\n  simp only [Nat.mul_add,Nat.mul_assoc]\n  ac_rfl",
+      "header_identity": {
+        "git_blob": "d3f48bca63b28fd94b3d2cbf842929c5f64ae4ad",
+        "bytes": 131,
+        "sha256": "d584f9d020bc830d0475933bdc2adff4f92172706b6d9ce94dc61f8194d12864"
+      },
+      "declaration_identity": {
+        "git_blob": "2f8d1ab3d19cc095b59a563333a92b56f2a7f3d6",
+        "bytes": 324,
+        "sha256": "0444f2a176b60062b77cbb3e11604621986da66c705e7a9cea63852bce207542"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "packed_nine_balance",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_nine_balance",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 2395,
+      "source_end_utf16": 2771,
+      "source_start_byte": 2399,
+      "source_end_byte": 2775,
+      "full_header": "theorem packed_nine_balance (S L x y d : Nat) :\n    9*scalarPacked S L x y d+10^S*d =\n      10^(S+L)*(9*y+d)+9*x",
+      "full_declaration": "theorem packed_nine_balance (S L x y d : Nat) :\n    9*scalarPacked S L x y d+10^S*d =\n      10^(S+L)*(9*y+d)+9*x := by\n  calc\n    _ = 9*x+10^S*(d*(9*scalarRepunit L+1)+10^L*(9*y)) := by\n      simp only [scalarPacked,Nat.mul_add,Nat.mul_assoc,Nat.mul_one]\n      ac_rfl\n    _ = _ := by\n      rw [repunit_nine,Nat.pow_add]\n      simp only [Nat.mul_add,Nat.mul_assoc]\n      ac_rfl",
+      "header_identity": {
+        "git_blob": "0967b75967215249b6d1ddafb7ac1825d20d46fd",
+        "bytes": 112,
+        "sha256": "3f5add1f5ab6f5aee0065f1ebde4574ed6bef2f170af34d9627980b9a0bffee8"
+      },
+      "declaration_identity": {
+        "git_blob": "7e5baf742de666970f10070d9f7a67b6cafe539f",
+        "bytes": 376,
+        "sha256": "4919692f55e36fc277d631290f62ead2880db8efe72770f4b3d72bd92d160e35"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "packed_adjacent_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.packed_adjacent_mod11",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 2773,
+      "source_end_utf16": 3439,
+      "source_start_byte": 2777,
+      "source_end_byte": 3449,
+      "full_header": "theorem packed_adjacent_mod11 (S L x y d : Nat)\n    (h0 : scalarPacked S L x y d %11=0)\n    (h1 : scalarPacked S (L+1) x y d %11=0) :\n    (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11",
+      "full_declaration": "theorem packed_adjacent_mod11 (S L x y d : Nat)\n    (h0 : scalarPacked S L x y d %11=0)\n    (h1 : scalarPacked S (L+1) x y d %11=0) :\n    (9*y+d)%11=0 ∧ (9*x)%11=(10^S*d)%11 := by\n  have hdiff := congrArg (fun n : Nat => n%11)\n    (packed_middle_difference S L x y d)\n  have hprod : (10^(S+L)*(9*y+d))%11=0 := by\n    simpa only [h1,Nat.add_mod,h0,Nat.zero_add,Nat.mod_mod] using hdiff.symm\n  have hc := cancel_pow10_mod11 (S+L) (9*y+d) hprod\n  have h9 : (9*scalarPacked S L x y d)%11=0 := by omega\n  have hb := congrArg (fun n : Nat => n%11) (packed_nine_balance S L x y d)\n  exact ⟨hc,by\n    simpa only [Nat.add_mod,h9,hprod,Nat.zero_add,Nat.mod_mod] using hb.symm⟩",
+      "header_identity": {
+        "git_blob": "bb189074b7428e84cc3c7e8701ed2c58b393deb2",
+        "bytes": 175,
+        "sha256": "12a4252a8fdd374ec3ac453f844a4bdfeaa0aa63654644dc623880027258f8ce"
+      },
+      "declaration_identity": {
+        "git_blob": "5b74ebcdc3365def37e3a10734756a0c3c2443b2",
+        "bytes": 672,
+        "sha256": "be057b3a47386fcd24df908f26becca95eed08cb8602cab9999503b533c4e5f3"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "scalar_legal_path_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_path_mod11",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 3441,
+      "source_end_utf16": 4215,
+      "source_start_byte": 3451,
+      "source_end_byte": 4235,
+      "full_header": "theorem scalar_legal_path_mod11 (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (t : Nat) (ht : 6≤t) :\n    (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11",
+      "full_declaration": "theorem scalar_legal_path_mod11 (S : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S)\n    (h : ∀ t, LegalScalarBoundary S (x t) (y t) (d t)\n      (x (t+1)) (y (t+1)) (d (t+1)) (g t))\n    (t : Nat) (ht : 6≤t) :\n    (9*y t+d t)%11=0 ∧ (9*x t)%11=(10^S*d t)%11 := by\n  have hy : 10^(S-1)≤y 0 := (h 0).2.1\n  have h0 := AstraModular.orbit_mod11_eq_zero_of_six_le\n    (scalarPacked S 0 (x 0) (y 0) (d 0)) t\n    (packed_positive S 0 _ _ _ hy) ht\n  have h1 := AstraModular.orbit_mod11_eq_zero_of_six_le\n    (scalarPacked S 1 (x 0) (y 0) (d 0)) t\n    (packed_positive S 1 _ _ _ hy) ht\n  rw [scalar_legal_path_orbit S 0 x y d g hS h t] at h0\n  rw [scalar_legal_path_orbit S 1 x y d g hS h t,\n    grown_succ_initial g 0 t] at h1\n  exact packed_adjacent_mod11 S (grownMiddle g 0 t) _ _ _ h0 h1",
+      "header_identity": {
+        "git_blob": "c399e49e4153c5846599cd872f66a775b01712ed",
+        "bytes": 258,
+        "sha256": "42efb48e276539fb195d562e3dde4d7079e0f0069ca562f260020b1847032b64"
+      },
+      "declaration_identity": {
+        "git_blob": "fdf74a09dbe7b36adab37aa988fbf78fde3fd216",
+        "bytes": 784,
+        "sha256": "5db7700eafcf0ec2a7bf3fbe4f32f610241b535e65ba0df828b5a388bea3e15a"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "scalar_legal_cycle_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_mod11",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 4217,
+      "source_end_utf16": 5064,
+      "source_start_byte": 4237,
+      "source_end_byte": 5100,
+      "full_header": "theorem scalar_legal_cycle_mod11 (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11",
+      "full_declaration": "theorem scalar_legal_cycle_mod11 (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      (9*y i+d i)%11=0 ∧ (9*x i)%11=(10^S*d i)%11 := by\n  let X := fun t => x (t%p)\n  let Y := fun t => y (t%p)\n  let D := fun t => d (t%p)\n  let G := fun t => g (t%p)\n  have he : ∀ t, LegalScalarBoundary S (X t) (Y t) (D t)\n      (X (t+1)) (Y (t+1)) (D (t+1)) (G t) := by\n    intro t\n    have hh := h (t%p) (Nat.mod_lt _ hp)\n    rw [Nat.mod_add_mod] at hh\n    exact hh\n  intro i hi\n  let t := i+p*6\n  have ht : 6≤t := by dsimp [t]; omega\n  have hm : t%p=i := by\n    dsimp [t]\n    rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hi]\n  have hh := scalar_legal_path_mod11 S X Y D G hS he t ht\n  simpa only [X,Y,D,hm] using hh",
+      "header_identity": {
+        "git_blob": "b4d731cf7d73df0463c92db3608a482eefe014e9",
+        "bytes": 286,
+        "sha256": "4b6b073c2f8fc1f767b4340016e847f8a5b534061189eeca7151136e4422a776"
+      },
+      "declaration_identity": {
+        "git_blob": "4083fbb89d2fe89753d02246ebb24e9e792be6df",
+        "bytes": 863,
+        "sha256": "ddb98dea2dff86b0be511f1848e042f6349b64f581c552d1805eafc5851e082a"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "pow10_mod11",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.pow10_mod11",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 5066,
+      "source_end_utf16": 5374,
+      "source_start_byte": 5102,
+      "source_end_byte": 5414,
+      "full_header": "private theorem pow10_mod11 (S : Nat) :\n    10^S%11=if S%2=0 then 1 else 10",
+      "full_declaration": "private theorem pow10_mod11 (S : Nat) :\n    10^S%11=if S%2=0 then 1 else 10 := by\n  induction S with\n  | zero => decide\n  | succ S ih =>\n    rw [Nat.pow_succ,Nat.mul_mod,ih]\n    by_cases h : S%2=0\n    · have h' : (S+1)%2≠0 := by omega\n      simp [h,h']\n    · have h' : (S+1)%2=0 := by omega\n      simp [h,h']",
+      "header_identity": {
+        "git_blob": "c6467d284cec2073e24e424455855aa89904d1a7",
+        "bytes": 75,
+        "sha256": "c316b1314f717a80e4c5aa3a29d6eeff282407af6eb547cc21f0d9ec1c39a7e7"
+      },
+      "declaration_identity": {
+        "git_blob": "744e5e894fb9387b920f9f0ac8c9917ebb154cfb",
+        "bytes": 312,
+        "sha256": "cae6e58ebdccbbc18a517dc62d6f0bdec44a4bb33dc81038dd0a7ac4949781b8"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifScalarBoundaryModEleven",
+      "namespace": "P196.OriginalMotifScalarBoundaryModEleven",
+      "name": "scalar_legal_cycle_residues",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryModEleven.scalar_legal_cycle_residues",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+        "bytes": 6876,
+        "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+      },
+      "source_start_utf16": 5570,
+      "source_end_utf16": 6522,
+      "source_start_byte": 5610,
+      "source_end_byte": 6600,
+      "full_header": "theorem scalar_legal_cycle_residues (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      y i%11=(if d i=3 then 7 else 3) ∧\n      x i%11=(if S%2=0 then 11-y i%11 else y i%11)",
+      "full_declaration": "theorem scalar_legal_cycle_residues (S p : Nat) (x y d g : Nat → Nat)\n    (hS : 0<S) (hp : 0<p)\n    (h : ∀ i, i<p → LegalScalarBoundary S (x i) (y i) (d i)\n      (x ((i+1)%p)) (y ((i+1)%p)) (d ((i+1)%p)) (g i)) :\n    ∀ i, i<p →\n      y i%11=(if d i=3 then 7 else 3) ∧\n      x i%11=(if S%2=0 then 11-y i%11 else y i%11) := by\n  intro i hi\n  obtain ⟨hy,hx⟩ := scalar_legal_cycle_mod11 S p x y d g hS hp h i hi\n  have hh := h i hi\n  dsimp only [LegalScalarBoundary] at hh\n  obtain ⟨_,_,_,_,_,_,hd,_,_,_,_,_⟩ := hh\n  have hy' : y i%11=(if d i=3 then 7 else 3) := by\n    rcases hd with h3|h6\n    · rw [h3] at hy ⊢\n      simp only [if_true]\n      omega\n    · rw [h6] at hy ⊢\n      simp only [show (6:Nat)≠3 by decide,if_false]\n      omega\n  refine ⟨hy',?_⟩\n  rw [Nat.mul_mod (10^S) (d i) 11,pow10_mod11] at hx\n  rcases hd with h3|h6\n  · by_cases hs : S%2=0 <;> simp [h3,hs] at hx hy' ⊢ <;> omega\n  · by_cases hs : S%2=0 <;> simp [h6,hs] at hx hy' ⊢ <;> omega",
+      "header_identity": {
+        "git_blob": "dea81430e2e5fbc2c40639aaec2b95aa3a539408",
+        "bytes": 330,
+        "sha256": "7dbfa4b7fdf7c0eceadaca905e006b3dced6a66bcab34055e5bf2f193265c8a9"
+      },
+      "declaration_identity": {
+        "git_blob": "c693e4b4ea44f9c4882481e6cd9fe6accb682a06",
+        "bytes": 990,
+        "sha256": "620aa6d97206cd0c086bad26b8febffea4bfe44f50405c164d0b191f9a099c1d"
+      },
+      "current_qualification": {
+        "status": "SUBJECT_SOURCE_ONLY_UNCOMPILED",
+        "source": {
+          "git_blob": "94298de9939624d4bf41e056fcef7ab8b3407e16",
+          "bytes": 6876,
+          "sha256": "f4d5a5da13e48c1241ec1bf1720d7338ac92e23395b171d9e68b4f3d23f1190f"
+        },
+        "driver": {
+          "git_blob": "c530c00b259ae76d42406fd349d3e620c79187e8",
+          "bytes": 1901,
+          "sha256": "264219bb0a9028f537f4af6d72034f04f7abbc76e8f6af1e30eaf33e2d1ffd06"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "total": 12,
+    "public": 6,
+    "private": 6
+  },
+  "scope": "Complete declaration extents and bodies; theorem headers extend through the proof delimiter, retaining internal let binders."
+}
