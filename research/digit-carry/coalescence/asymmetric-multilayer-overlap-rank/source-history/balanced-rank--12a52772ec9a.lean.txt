@@ -1,0 +1,195 @@
+import P196.Foundations.LychrelDigitSums
+
+/- Draft for Lean 4.19.0. No compilation receipt yet.
+   Uses original DecimalDigits and Lychrel196.step. -/
+namespace AsymmetricBalanced
+open DecimalDigits
+
+def rv (d : Nat → Nat) (L : Nat) : Nat :=
+  value (reflected d L) L
+
+def debt (q : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | L+1 => 10 * debt q L + carry q L
+
+theorem rv_succ (d : Nat → Nat) (L : Nat) :
+    rv d (L+1) = 10 * rv d L + d L := by
+  unfold rv
+  rw [value_shift]
+  have ht : value (fun i => reflected d (L+1) (i+1)) L =
+      value (reflected d L) L := by
+    apply value_congr
+    intro i hi
+    simp only [reflected]
+    congr 1
+    omega
+  rw [ht]
+  simp [reflected, Nat.add_comm]
+
+theorem reversed_column_debt (q : Nat → Nat) (L : Nat) :
+    rv (output q) L + 99 * debt q L + 10 * carry q L = rv q L := by
+  induction L with
+  | zero => simp [rv, value, debt, carry]
+  | succ L ih =>
+    rw [rv_succ, rv_succ]
+    simp only [debt]
+    have h := column_equation q L
+    omega
+
+theorem symmetric_rv (d : Nat → Nat) (L : Nat) :
+    rv (columnSum d L) L = value (columnSum d L) L := by
+  apply value_congr
+  intro i hi
+  exact (columnSum_symmetric d L i hi).symm
+
+theorem actual_flat_double (d : Nat → Nat) (L : Nat)
+    (hL : 0 < L) (hd : ∀ i, i < L → d i ≤ 9)
+    (hlead : 0 < d (L-1)) (hc : carry (columnSum d L) L = 0) :
+    Lychrel196.step (Lychrel196.step (value d L)) +
+      99 * debt (columnSum d L) L =
+      2 * Lychrel196.step (value d L) := by
+  let q := columnSum d L
+  have hs : Lychrel196.step (value d L) = value (output q) L := by
+    rw [step_value d L hd (Or.inr hlead), hc]
+    simp [q]
+  have hr : Lychrel196.reverse10 (value (output q) L) = rv (output q) L :=
+    reverse10_value (output q) L (fun i _ => output_bounded q i)
+      (Or.inr (output_leading_positive d L hL hlead hc))
+  have hv : value (output q) L = value q L := by
+    have hh := value_output q L
+    change carry q L = 0 at hc
+    rw [hc] at hh
+    simpa using hh
+  have hsym : rv q L = value q L := symmetric_rv d L
+  have hb := reversed_column_debt q L
+  rw [hc] at hb
+  rw [hs, Lychrel196.step, hr]
+  change value (output q) L + rv (output q) L + 99 * debt q L =
+    2 * value (output q) L
+  omega
+
+theorem rv_extended (q : Nat → Nat) (L : Nat) :
+    rv (extended q L) (L+1) = 10 * rv (output q) L + carry q L := by
+  rw [rv_succ]
+  have h : rv (extended q L) L = rv (output q) L := by
+    apply value_congr
+    intro i hi
+    simp only [reflected, extended]
+    have hh : L - 1 - i < L := by omega
+    simp [hh]
+  rw [h]
+  simp [extended]
+
+theorem actual_growth_double (d : Nat → Nat) (L : Nat)
+    (hd : ∀ i, i < L → d i ≤ 9)
+    (hlead : 0 < d (L-1)) (hc : carry (columnSum d L) L = 1) :
+    Lychrel196.step (Lychrel196.step (value d L)) +
+      99 * debt (columnSum d L) (L+1) =
+      11 * Lychrel196.step (value d L) := by
+  let q := columnSum d L
+  have hq : carry q L = 1 := hc
+  have hs : Lychrel196.step (value d L) = value (extended q L) (L+1) := by
+    rw [step_value d L hd (Or.inr hlead)]
+    exact (value_extended q L).symm
+  have hbnd : ∀ i, i < L+1 → extended q L i ≤ 9 := by
+    intro i hi
+    unfold extended
+    split
+    · exact output_bounded q i
+    · omega
+  have hl : 0 < extended q L (L+1-1) := by simp [extended, hq]
+  have hr : Lychrel196.reverse10 (value (extended q L) (L+1)) =
+      rv (extended q L) (L+1) :=
+    reverse10_value _ _ hbnd (Or.inr hl)
+  have hv : value (extended q L) (L+1) = value q L := by
+    rw [value_extended]
+    exact value_output q L
+  have hsym : rv q L = value q L := symmetric_rv d L
+  have hb := reversed_column_debt q L
+  rw [hq] at hb
+  rw [hs, Lychrel196.step, hr, rv_extended]
+  simp only [debt]
+  change value (extended q L) (L+1) + (10 * rv (output q) L + carry q L) +
+    99 * (10 * debt q L + carry q L) =
+      11 * value (extended q L) (L+1)
+  omega
+
+theorem same_next_from_columns (d e : Nat → Nat) (L : Nat)
+    (hd : ∀ i, i < L → d i ≤ 9) (he : ∀ i, i < L → e i ≤ 9)
+    (hdl : 0 < d (L-1)) (hel : 0 < e (L-1))
+    (h : ∀ i, i < L → columnSum d L i = columnSum e L i) :
+    Lychrel196.step (value d L) = Lychrel196.step (value e L) := by
+  have h1 := step_value d L hd (Or.inr hdl)
+  have h2 := step_value e L he (Or.inr hel)
+  rw [value_output] at h1 h2
+  rw [h1, h2]
+  exact value_congr _ _ L h
+
+def Q0 : List (Nat × Nat) :=
+  [(1,9),(10,18),(18,18),(16,9),(17,9),(9,9),(0,0),(2,1),
+   (1,9),(9,9),(8,8),(8,0),(9,9),(9,9),(8,9),(9,9),(10,9),
+   (0,9),(10,9),(9,9),(8,9),(9,9),(9,0),(8,8),(8,9),(9,9),
+   (1,1),(2,0),(0,9),(9,9),(17,9),(16,18),(18,18),(10,9)]
+def Q1 : List (Nat × Nat) :=
+  [(3,9),(1,18),(18,18),(14,0),(15,9),(9,9),(1,0),(4,2),
+   (2,18),(18,18),(16,16),(16,0),(18,18),(18,18),(17,9),(9,9),
+   (0,9),(2,9),(0,9),(9,9),(17,18),(18,18),(18,0),(16,16),
+   (16,18),(18,18),(2,2),(4,0),(1,9),(9,9),(15,0),(14,18),
+   (18,18),(1,9)]
+
+def blockScan : List (Nat × Nat) → Nat → List (Nat × Nat)
+  | [], _ => []
+  | (x,y)::xs, c =>
+      let f := (x+c)/10
+      let g := (y+f)/10
+      (f,g)::blockScan xs g
+
+def counts : List (Nat × Nat) → Nat × Nat
+  | [] => (0,0)
+  | (f,g)::xs => (f + (counts xs).1, g + (counts xs).2)
+
+def evens : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | [x] => [x]
+  | x::_::xs => x :: evens xs
+
+theorem exact_block_tables :
+    counts (evens (blockScan Q0 0)) = (6,6) ∧
+    counts (evens ((blockScan Q0 0).drop 1)) = (6,6) ∧
+    counts (evens (blockScan Q1 0)) = (10,9) ∧
+    counts (evens ((blockScan Q1 0).drop 1)) = (10,9) := by
+  decide
+
+-- Kernel control at one explicit genuine source, not the parametric theorem.
+def source (m h : Nat) : Nat :=
+  let Q := 10^m
+  let U := (Q-10)/9
+  let a := Q+2+U
+  let b := Q+2+9*U
+  (Q^3-1) * (Q + (Q+1)*Q^3 + Q*Q^(11+2*h) +
+     (Q+1)*Q^(14+2*h) + a*Q^(23+4*h) + b*Q^(30+4*h))
+
+def alias (m h : Nat) : Nat :=
+  let Q := 10^m
+  source m h - 8*((Q-10)/9)*(Q^(33+4*h)-1)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem exact_control :
+    Lychrel196.step (alias 3 0) = Lychrel196.step (source 3 0) ∧
+    source 3 0 % 999999 = 879120 ∧
+    alias 3 0 % 999999 = 0 ∧
+    Lychrel196.orbit (source 3 0) 1 % 999999 = 0 ∧
+    Lychrel196.orbit (source 3 0) 2 % 999999 = 0 ∧
+    Lychrel196.orbit (source 3 0) 3 % 999999 = 90090 ∧
+    Lychrel196.noPalindromeFor 4 (source 3 0) = true := by
+  decide
+
+#print axioms reversed_column_debt
+#print axioms actual_flat_double
+#print axioms actual_growth_double
+#print axioms same_next_from_columns
+#print axioms exact_block_tables
+#print axioms exact_control
+
+end AsymmetricBalanced

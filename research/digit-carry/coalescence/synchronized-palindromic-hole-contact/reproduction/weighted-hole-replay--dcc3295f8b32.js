@@ -1,0 +1,5 @@
+const rev=n=>BigInt([...String(n)].reverse().join(""));let weighted=0,birth=0;for(let s=2;s<=8;s++)for(let C=2n;C<=10n;C++)for(let a of [1n,3n,9n])for(let nr=1;nr<=3;nr++){let Q=10n**BigInt(s),lens=Array(nr+1).fill(0).map((_,i)=>6*s+Math.min(i,nr-i)),W=lens.reduce((r,x)=>r+x,0)+nr*s,S=0n,p=0;for(let i=0;i<nr;i++){p+=lens[i];S+=10n**BigInt(p);p+=s}let N=C*(10n**BigInt(W+s)-1n)-a*(Q*Q-1n)*S,Y=N+rev(N),Y0=11n*(10n**BigInt(W+s)-1n)-11n*(Q*Q-1n)*S;if(Y!==Y0||N===rev(N)||Y===rev(Y))throw [s,C,a,nr];weighted++}
+for(let s=2;s<=12;s++)for(let C=2n;C<=10n;C++)for(let k=1;k<=4;k++){
+ let Q=10n**BigInt(s),W=(16*k+10)*s,qs=Array.from({length:k},(_,i)=>(6+8*i)*s),S=qs.reduce((a,q)=>a+10n**BigInt(q),0n),Sr=qs.reduce((a,q)=>a+10n**BigInt(W-s-q),0n),X=10n**BigInt(W+s)-1n,N=C*X-(Q*Q-1n)*S,Y=N+rev(N),Y0=11n*X-(Q*Q-1n)*(S+10n*Sr),m=Y/99n,bits=String(m);
+ if(Y!==Y0||Y%99n||N===rev(N)||Y===rev(Y)||m!==rev(m)||!(/^[01]+$/.test(bits))||[...bits].filter(b=>b==="0").length!==2*s*k)throw [s,C,k];birth++
+}console.log({weighted,birth});

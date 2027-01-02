@@ -1,0 +1,308 @@
+import P196.CrossWidthCollisionStates.Classification
+
+/-! Draft for Lean 4.19.0; compiler/kernel replay not yet obtained.
+The three-block theorem connects to the original ordinary step.
+The six-block certificate below is stated in the exterior model.
+Its actual-width bridge is established arithmetically in README.md.
+-/
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+
+namespace CrossWidthMergerGap
+open Lychrel196 DecimalDigits FoldedDecimal
+open Agent105WidthSupport9df76b Agent105CrossWidth9df76b
+open CrossWidthCollisionStates
+
+abbrev Cap := Nat × Nat
+
+def C3 : List Cap :=
+  [(110,11),(111,11),(111,111),(119,801),(120,11),(120,911),
+   (121,11),(121,21),(121,111),(121,121),(122,121),(122,221)]
+
+def cap3 (d : Nat → Nat) (L : Nat) : Cap :=
+  (100*d (L-1)+10*d (L-2)+d (L-3), d 0+10*d 1+100*d 2)
+
+def rev3 (n : Nat) : Nat := 100*(n%10)+10*((n/10)%10)+n/100
+
+def hop3 (p : Cap) (c : Nat) : Cap :=
+  let a := p.1 + rev3 p.2 + c
+  (if a ≥ 1000 then a/10 else a, (p.2+rev3 p.1)%1000)
+
+private theorem cap3_eq {n L K : Nat} {d e : Nat → Nat}
+    (hd : Canonical n d L) (he : Canonical n e K) (hL : 3 ≤ L) :
+    cap3 d L = cap3 e K := by
+  obtain ⟨hw,h⟩ := canonical_width_and_digits_unique hd he
+  subst K
+  unfold cap3
+  rw [h (L-1) (by omega), h (L-2) (by omega), h (L-3) (by omega),
+      h 0 (by omega), h 1 (by omega), h 2 (by omega)]
+
+private theorem high3 (q : Nat → Nat) (L : Nat) (hL : 3 ≤ L) :
+    100*output q (L-1)+10*output q (L-2)+output q (L-3)+1000*carry q L =
+      100*q (L-1)+10*q (L-2)+q (L-3)+carry q (L-3) := by
+  have h1 := column_equation q (L-1)
+  have h2 := column_equation q (L-2)
+  have h3 := column_equation q (L-3)
+  rw [show L-1+1=L by omega] at h1
+  rw [show L-2+1=L-1 by omega] at h2
+  rw [show L-3+1=L-2 by omega] at h3
+  omega
+
+private theorem high2 (q : Nat → Nat) (L : Nat) (hL : 2 ≤ L) :
+    10*output q (L-1)+output q (L-2)+100*carry q L =
+      10*q (L-1)+q (L-2)+carry q (L-2) := by
+  have h1 := column_equation q (L-1)
+  have h2 := column_equation q (L-2)
+  rw [show L-1+1=L by omega] at h1
+  rw [show L-2+1=L-1 by omega] at h2
+  omega
+
+private theorem low3 (q : Nat → Nat) :
+    output q 0+10*output q 1+100*output q 2 =
+      (q 0+10*q 1+100*q 2)%1000 := by
+  have h0 := column_equation q 0
+  have h1 := column_equation q 1
+  have h2 := column_equation q 2
+  have hz : carry q 0 = 0 := rfl
+  rw [hz] at h0
+  have b0 := output_bounded q 0
+  have b1 := output_bounded q 1
+  have b2 := output_bounded q 2
+  omega
+
+private theorem revLo (d : Nat → Nat) (L : Nat) (hL : 3 ≤ L)
+    (hd : ∀ i, i < L → d i ≤ 9) :
+    rev3 (cap3 d L).2 = 100*d 0+10*d 1+d 2 := by
+  have h0 := hd 0 (by omega)
+  have h1 := hd 1 (by omega)
+  have h2 := hd 2 (by omega)
+  simp only [cap3,rev3]
+  omega
+
+private theorem revHi (d : Nat → Nat) (L : Nat) (hL : 3 ≤ L)
+    (hd : ∀ i, i < L → d i ≤ 9) :
+    rev3 (cap3 d L).1 = d (L-1)+10*d (L-2)+100*d (L-3) := by
+  have h0 := hd (L-1) (by omega)
+  have h1 := hd (L-2) (by omega)
+  have h2 := hd (L-3) (by omega)
+  simp only [cap3,rev3]
+  omega
+
+private theorem initial_arith (p r s a b H T : Nat)
+    (hp : (p,r) ∈ secondPairs) (hs : s ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1)
+    (h1 : H = 110+p+a) (h2 : H = 100+10*r+s+b)
+    (h3 : T = (1+10*r+100*s)%1000) : (H,T) ∈ C3 := by
+  simp only [secondPairs,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at hp
+  simp only [C3,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq]
+  rcases hp with ⟨hp,hr⟩ | ⟨hp,hr⟩ | ⟨hp,hr⟩ | ⟨hp,hr⟩ <;>
+    subst p <;> subst r <;> omega
+
+/-- Actual common outputs of two different canonical widths satisfy C3. -/
+theorem collision_cap3
+    {n m L K W : Nat} {d e f : Nat → Nat}
+    (hn : Canonical n d L) (hm : Canonical m e K)
+    (hLK : L < K) (heq : step n = step m)
+    (hf : Canonical (step n) f W) (hW : 6 ≤ W) :
+    cap3 f W ∈ C3 := by
+  obtain ⟨hk,hcq,hcr⟩ := cross_width_carries hn hm hLK heq
+  let q := columnSum d L
+  let r := columnSum e K
+  have ho := cross_width_outer hn hm hLK heq
+  have hp := cross_width_second_coefficients hn hm hLK heq
+  have hs := canonical_next_overflow n d L hn hcq
+  have ht : Canonical (step n) (output r) K := by
+    rw [heq]
+    exact canonical_next_no_overflow m e K hm hcr
+  have hWK := canonical_width_unique hf ht
+  have hL : 5 ≤ L := by omega
+  have hK : 6 ≤ K := by omega
+  have hshort := cap3_eq hf hs (by omega)
+  have hlong := cap3_eq hf ht (by omega)
+  have hq0 : q 0 = 11 := ho.1
+  have hr0 : r 0 = 1 := ho.2
+  have hqs0 : q (L-1) = q 0 := by
+    simpa using (columnSum_symmetric d L 0 (by omega)).symm
+  have hqs1 : q (L-2) = q 1 := by
+    simpa only [show L-1-1=L-2 by omega] using
+      (columnSum_symmetric d L 1 (by omega)).symm
+  have hrs0 : r (K-1) = r 0 := by
+    simpa using (columnSum_symmetric e K 0 (by omega)).symm
+  have hrs1 : r (K-2) = r 1 := by
+    simpa only [show K-1-1=K-2 by omega] using
+      (columnSum_symmetric e K 1 (by omega)).symm
+  have hrs2 : r (K-3) = r 2 := by
+    simpa only [show K-1-2=K-3 by omega] using
+      (columnSum_symmetric e K 2 (by omega)).symm
+  have ha := carry_bounded q L (columnSum_bounded d L hn.2.1) (L-2) (by omega)
+  have hb := carry_bounded r K (columnSum_bounded e K hm.2.1) (K-3) (by omega)
+  have hsb := columnSum_bounded e K hm.2.1 2 (by omega)
+  have h1 := high2 q L (by omega)
+  rw [hqs0,hqs1,hq0] at h1
+  have h2 := high3 r K (by omega)
+  rw [hrs0,hrs1,hrs2,hr0] at h2
+  have hlow := low3 r
+  rw [hr0] at hlow
+  have hsh := congrArg Prod.fst hshort
+  have hlh := congrArg Prod.fst hlong
+  have hll := congrArg Prod.snd hlong
+  simp only [cap3, show L+1-1=L by omega, show L+1-2=L-1 by omega,
+    show L+1-3=L-2 by omega, extended, if_neg (by omega : ¬ L < L),
+    if_pos (by omega : L-1 < L), if_pos (by omega : L-2 < L)] at hsh
+  simp only [cap3] at hlh hll
+  have hcq' : carry q L = 1 := hcq
+  have hcr' : carry r K = 0 := hcr
+  have A : (cap3 f W).1 = 110+q 1+carry q (L-2) := by simp only [cap3]; omega
+  have B : (cap3 f W).1 = 100+10*r 1+r 2+carry r (K-3) := by simp only [cap3]; omega
+  have D : (cap3 f W).2 = (1+10*r 1+100*r 2)%1000 := by simp only [cap3]; omega
+  have h := initial_arith (q 1) (r 1) (r 2) (carry q (L-2))
+    (carry r (K-3)) (cap3 f W).1 (cap3 f W).2 hp hsb ha hb A B D
+  exact h
+
+/-- Ordinary next step has an exact exterior successor for its actual carry. -/
+theorem step_cap3 {n L : Nat} {d : Nat → Nat}
+    (hn : Canonical n d L) (hL : 6 ≤ L) :
+    ∃ e W c, Canonical (step n) e W ∧ L ≤ W ∧ c ≤ 1 ∧
+      cap3 e W = hop3 (cap3 d L) c := by
+  let q := columnSum d L
+  let c := carry q (L-3)
+  have hc := carry_bounded q L (columnSum_bounded d L hn.2.1) (L-3) (by omega)
+  have hi := high3 q L (by omega)
+  have lo := low3 q
+  have hq0 : q 0 = d 0+d (L-1) := by simp [q,columnSum,reflected]
+  have hq1 : q 1 = d 1+d (L-2) := by
+    simp [q,columnSum,reflected,show L-1-1=L-2 by omega]
+  have hq2 : q 2 = d 2+d (L-3) := by
+    simp [q,columnSum,reflected,show L-1-2=L-3 by omega]
+  have hs0 : q (L-1) = q 0 := by
+    simpa using (columnSum_symmetric d L 0 (by omega)).symm
+  have hs1 : q (L-2) = q 1 := by
+    simpa only [show L-1-1=L-2 by omega] using
+      (columnSum_symmetric d L 1 (by omega)).symm
+  have hs2 : q (L-3) = q 2 := by
+    simpa only [show L-1-2=L-3 by omega] using
+      (columnSum_symmetric d L 2 (by omega)).symm
+  rw [hs0,hs1,hs2,hq0,hq1,hq2] at hi
+  rw [hq0,hq1,hq2] at lo
+  have H : (cap3 d L).1+rev3 (cap3 d L).2+c =
+      100*output q (L-1)+10*output q (L-2)+output q (L-3)+1000*carry q L := by
+    rw [revLo d L (by omega) hn.2.1]
+    simp only [cap3,c]
+    omega
+  have T : (cap3 d L).2+rev3 (cap3 d L).1 =
+      q 0+10*q 1+100*q 2 := by
+    rw [revHi d L (by omega) hn.2.1,hq0,hq1,hq2]
+    simp only [cap3]
+    omega
+  have b0 := output_bounded q (L-1)
+  have b1 := output_bounded q (L-2)
+  have b2 := output_bounded q (L-3)
+  rcases actual_overflow_cases d L hn.2.1 with hflat | hgrow
+  · refine ⟨output q,L,c,canonical_next_no_overflow n d L hn hflat,by omega,hc,?_⟩
+    have hf : carry q L = 0 := hflat
+    unfold hop3
+    rw [H,T,hf]
+    have hb : ¬1000 ≤ 100*output q (L-1)+10*output q (L-2)+output q (L-3)+1000*0 := by omega
+    rw [if_neg hb]
+    apply Prod.ext
+    · simp [cap3]
+    · exact low3 q
+  · refine ⟨extended q L,L+1,c,canonical_next_overflow n d L hn hgrow,by omega,hc,?_⟩
+    have hg : carry q L = 1 := hgrow
+    unfold hop3
+    rw [H,T,hg]
+    have hb : 1000 ≤ 100*output q (L-1)+10*output q (L-2)+output q (L-3)+1000*1 := by omega
+    rw [if_pos hb]
+    apply Prod.ext
+    · simp only [cap3,show L+1-1=L by omega,show L+1-2=L-1 by omega,
+        show L+1-3=L-2 by omega,extended,if_neg (by omega : ¬L<L),
+        if_pos (by omega : L-1<L),if_pos (by omega : L-2<L),hg]
+      omega
+    · simp only [cap3,extended,if_pos (by omega : 0<L),if_pos (by omega : 1<L),
+        if_pos (by omega : 2<L)]
+      exact low3 q
+
+/- A small, kernel-only list certificate; removal of duplicates is proved
+   rather than trusting a separately generated census. -/
+def uniq : List Cap → List Cap
+  | [] => []
+  | x::xs => if x ∈ xs then uniq xs else x::uniq xs
+
+theorem mem_uniq (p : Cap) (xs : List Cap) : p ∈ uniq xs ↔ p ∈ xs := by
+  induction xs with
+  | nil => simp [uniq]
+  | cons x xs ih =>
+    by_cases h : x ∈ xs
+    · simp only [uniq,if_pos h,ih,List.mem_cons]
+      constructor
+      · intro hp
+        exact Or.inr hp
+      · rintro (rfl | hp)
+        · exact h
+        · exact hp
+    · simp [uniq,h,ih]
+
+def nextList (hop : Cap → Nat → Cap) (xs : List Cap) : List Cap :=
+  uniq (xs.flatMap (fun p => [hop p 0,hop p 1]))
+
+theorem nextList_mem (hop : Cap → Nat → Cap) {xs : List Cap} {p : Cap} {c : Nat}
+    (hp : p ∈ xs) (hc : c ≤ 1) : hop p c ∈ nextList hop xs := by
+  apply (mem_uniq _ _).mpr
+  apply List.mem_flatMap.mpr
+  refine ⟨p,hp,?_⟩
+  have h : c=0 ∨ c=1 := by omega
+  rcases h with rfl | rfl <;> simp
+
+def reach (hop : Cap → Nat → Cap) (start : List Cap) : Nat → List Cap
+  | 0 => start
+  | t+1 => nextList hop (reach hop start t)
+
+def disjointCheck (xs ys : List Cap) : Bool :=
+  xs.all (fun p => decide (p ∉ ys))
+
+private theorem checked_nonmem {xs ys : List Cap} {p : Cap}
+    (h : disjointCheck xs ys = true) (hp : p ∈ xs) : p ∉ ys := by
+  change xs.all (fun p => decide (p ∉ ys)) = true at h
+  have h' := List.all_eq_true.mp h p hp
+  exact of_decide_eq_true h'
+
+theorem gap3_check (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 11) :
+    disjointCheck (reach hop3 C3 t) C3 = true := by
+  have h : t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨ t=6 ∨ t=7 ∨ t=8 ∨ t=9 ∨ t=10 ∨ t=11 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    decide +kernel
+
+theorem orbit_cap3 {n L : Nat} {d : Nat → Nat}
+    (hn : Canonical n d L) (hL : 6 ≤ L) (hstart : cap3 d L ∈ C3) (t : Nat) :
+    ∃ e W, Canonical (orbit n t) e W ∧ L ≤ W ∧
+      cap3 e W ∈ reach hop3 C3 t := by
+  induction t with
+  | zero => exact ⟨d,L,hn,by omega,hstart⟩
+  | succ t ih =>
+    obtain ⟨f,V,hf,hV,hmem⟩ := ih
+    obtain ⟨e,W,c,he,hW,hc,hcap⟩ := step_cap3 hf (by omega)
+    refine ⟨e,W,he,by omega,?_⟩
+    rw [hcap]
+    exact nextList_mem hop3 hmem hc
+
+def Merger (n : Nat) : Prop :=
+  ∃ x y L K d e, Canonical x d L ∧ Canonical y e K ∧ L < K ∧
+    step x = n ∧ step y = n
+
+/-- Width-unbounded ordinary-merger separation (three-block version). -/
+theorem no_short_merger {n L t : Nat} {d : Nat → Nat}
+    (hn : Canonical n d L) (hL : 6 ≤ L) (hm : Merger n)
+    (ht : 1 ≤ t) (ht' : t ≤ 11) : ¬ Merger (orbit n t) := by
+  obtain ⟨x,y,U,V,a,b,hx,hy,hUV,hxn,hyn⟩ := hm
+  have hn' : Canonical (step x) d L := by rw [hxn]; exact hn
+  have hs := collision_cap3 hx hy hUV (hxn.trans hyn.symm) hn' hL
+  obtain ⟨f,W,hf,hW,hr⟩ := orbit_cap3 hn hL hs t
+  intro hm'
+  obtain ⟨x',y',U',V',a',b',hx',hy',hUV',hxn',hyn'⟩ := hm'
+  have hf' : Canonical (step x') f W := by rw [hxn']; exact hf
+  have hmcap := collision_cap3 hx' hy' hUV' (hxn'.trans hyn'.symm) hf' (by omega)
+  exact checked_nonmem (gap3_check t ht ht') hr hmcap
+
+#print axioms no_short_merger
+
+end CrossWidthMergerGap
