@@ -1,0 +1,221 @@
+import Std
+
+/-! Sharp numeric-null antisymmetric folded-change threshold at odd width.
+The physical digit folding and rotated-valuation construction of the
+cyclic carries remain the paper adapter. This arithmetic source proves
+the all-period assertion with an explicit signed cyclic carry witness.
+Source prepared for Lean 4.19.0; native replay not yet performed. -/
+namespace OddWidthNullPulse
+
+set_option autoImplicit false
+
+private theorem posBound (f : Nat) (hf : 0<f) (c t : Int → Int)
+    (period : ∀ j, c (j+(f:Int))=c j)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90) (j : Int) : c j≤10 := by
+  by_contra h
+  have hj : 10<c j := by omega
+  have grow : ∀ k : Nat, c (j-(k:Int))≥c j+(k:Int) := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have he := recurrence (j-(k:Int))
+      have hb := (bound (j-(k:Int))).2
+      have hi : j-((k+1:Nat):Int)=j-(k:Int)-1 := by omega
+      rw [hi]
+      omega
+  have hp := period (j-(f:Int))
+  have hi : j-(f:Int)+(f:Int)=j := by omega
+  rw [hi] at hp
+  have hg := grow f
+  omega
+
+private theorem negBound (f : Nat) (hf : 0<f) (c t : Int → Int)
+    (period : ∀ j, c (j+(f:Int))=c j)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90) (j : Int) : -10≤c j := by
+  by_contra h
+  have hj : c j < -10 := by omega
+  have grow : ∀ k : Nat, c (j-(k:Int))≤c j-(k:Int) := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have he := recurrence (j-(k:Int))
+      have hb := (bound (j-(k:Int))).1
+      have hi : j-((k+1:Nat):Int)=j-(k:Int)-1 := by omega
+      rw [hi]
+      omega
+  have hp := period (j-(f:Int))
+  have hi : j-(f:Int)+(f:Int)=j := by omega
+  rw [hi] at hp
+  have hg := grow f
+  omega
+
+private theorem saturatedPrev (c t : Int → Int)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90)
+    (carryBound : ∀ j, -10≤c j ∧ c j≤10)
+    (j v : Int) (hv : v=10 ∨ v= -10) (hj : c j=v) :
+    c (j-1)=v := by
+  have hrec := recurrence j
+  have ht := bound j
+  have hc := carryBound (j-1)
+  rcases hv with h|h <;> omega
+
+private theorem saturatedBackward (c t : Int → Int)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90)
+    (carryBound : ∀ j, -10≤c j ∧ c j≤10)
+    (j v : Int) (hv : v=10 ∨ v= -10) (hj : c j=v)
+    (k : Nat) : c (j-(k:Int))=v := by
+  induction k with
+  | zero => simpa using hj
+  | succ k ih =>
+    have h := saturatedPrev c t recurrence bound carryBound
+      (j-(k:Int)) v hv ih
+    have hi : j-((k+1:Nat):Int)=j-(k:Int)-1 := by omega
+    rw [hi]
+    exact h
+
+private theorem saturatedNext (f : Nat) (hf : 0<f) (c t : Int → Int)
+    (period : ∀ j, c (j+(f:Int))=c j)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90)
+    (carryBound : ∀ j, -10≤c j ∧ c j≤10)
+    (j v : Int) (hv : v=10 ∨ v= -10) (hj : c j=v) :
+    c (j+1)=v := by
+  have hb := saturatedBackward c t recurrence bound carryBound
+    j v hv hj (f-1)
+  have hp := period (j-((f-1:Nat):Int))
+  have hi : j-((f-1:Nat):Int)+(f:Int)=j+1 := by omega
+  rw [hi] at hp
+  exact hp.trans hb
+
+private theorem saturatedForward (f : Nat) (hf : 0<f) (c t : Int → Int)
+    (period : ∀ j, c (j+(f:Int))=c j)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90)
+    (carryBound : ∀ j, -10≤c j ∧ c j≤10)
+    (j v : Int) (hv : v=10 ∨ v= -10) (hj : c j=v)
+    (k : Nat) : c (j+(k:Int))=v := by
+  induction k with
+  | zero => simpa using hj
+  | succ k ih =>
+    have h := saturatedNext f hf c t period recurrence bound carryBound
+      (j+(k:Int)) v hv ih
+    have hi : j+((k+1:Nat):Int)=j+(k:Int)+1 := by omega
+    rw [hi]
+    exact h
+
+private theorem noSaturated (f : Nat) (hf : 0<f) (c t : Int → Int)
+    (period : ∀ j, c (j+(f:Int))=c j)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90)
+    (carryBound : ∀ j, -10≤c j ∧ c j≤10)
+    (zero : t 0=0) (j v : Int) (hv : v=10 ∨ v= -10)
+    (hj : c j=v) : False := by
+  have hcenter : c 0=v := by
+    by_cases hp : 0≤j
+    · have hb := saturatedBackward c t recurrence bound carryBound
+        j v hv hj j.toNat
+      have hnat : (j.toNat:Int)=j := Int.toNat_of_nonneg hp
+      rw [hnat] at hb
+      simpa using hb
+    · have hp' : 0≤-j := by omega
+      have hb := saturatedForward f hf c t period recurrence bound carryBound
+        j v hv hj (-j).toNat
+      have hnat : ((-j).toNat:Int)= -j := Int.toNat_of_nonneg hp'
+      rw [hnat] at hb
+      simpa using hb
+  have hm := saturatedPrev c t recurrence bound carryBound 0 v hv hcenter
+  have hr := recurrence 0
+  rcases hv with h|h <;> omega
+
+/-- Exact global period theorem: anti-folded numeric null edits bounded by
+90 admit no nonzero folded defect. Reflection is centered at residue zero;
+for odd physical width shift by the true center residue. -/
+theorem bounded_fold_null (f : Nat) (hf : 0<f) (c t : Int → Int)
+    (period : ∀ j, c (j+(f:Int))=c j)
+    (recurrence : ∀ j, t j+c (j-1)=10*c j)
+    (anti : ∀ j, t (-j) = -t j)
+    (bound : ∀ j, -90≤t j ∧ t j≤90) :
+    ∀ j, t j=0 := by
+  have carryBound : ∀ j, -10≤c j ∧ c j≤10 := fun j =>
+    ⟨negBound f hf c t period recurrence bound j,
+      posBound f hf c t period recurrence bound j⟩
+  have hz : t 0=0 := by
+    have h := anti 0
+    simp only [Int.neg_zero] at h
+    omega
+  have cb : ∀ j, -9≤c j ∧ c j≤9 := by
+    intro j
+    have hc := carryBound j
+    have h1 : c j≠10 := fun hj =>
+      noSaturated f hf c t period recurrence bound carryBound hz
+        j 10 (Or.inl rfl) hj
+    have h2 : c j≠ -10 := fun hj =>
+      noSaturated f hf c t period recurrence bound carryBound hz
+        j (-10) (Or.inr rfl) hj
+    omega
+  have hc0 : c 0=0 ∧ c (-1)=0 := by
+    have hr := recurrence 0
+    have h0 := cb 0
+    have hm := cb (-1)
+    omega
+  have pair : ∀ j : Int, 10*(c j+c (-j)) = c (j-1)+c (-j-1) := by
+    intro j
+    have h1 := recurrence j
+    have h2 := recurrence (-j)
+    have ha := anti j
+    omega
+  have outward : ∀ n : Nat, c (n:Int)=0 ∧ c (-(n:Int)-1)=0 := by
+    intro n
+    induction n with
+    | zero => simpa using hc0
+    | succ n ih =>
+      have h := pair ((n:Int)+1)
+      have a : (n:Int)+1-1=(n:Int) := by omega
+      have b : -((n:Int)+1)=-(n:Int)-1 := by omega
+      rw [a,b,ih.1,ih.2] at h
+      have hh := cb (-(n:Int)-1-1)
+      have hsol : c ((n:Int)+1)=0 ∧ c (-(n:Int)-1-1)=0 := by omega
+      have hs : ((n+1:Nat):Int)=(n:Int)+1 := by omega
+      rw [hs,b]
+      exact hsol
+  have allc : ∀ j : Int, c j=0 := by
+    intro j
+    cases j with
+    | ofNat n => exact (outward n).1
+    | negSucc n =>
+      have h : Int.negSucc n=-(n:Int)-1 := by omega
+      rw [h]
+      exact (outward n).2
+  intro j
+  have h := recurrence j
+  rw [allc j, allc (j-1)] at h
+  omega
+
+def sharpCarry (i : Fin 6) : Int :=
+  match i.val with
+  | 0 => -1 | 1 => 9 | 2 => 10 | 3 => 1 | 4 => -9 | _ => -10
+
+def sharpFold (i : Fin 6) : Int :=
+  match i.val with
+  | 0 => 0 | 1 => 91 | 2 => 91 | 3 => 0 | 4 => -91 | _ => -91
+
+theorem sharp_cycle :
+    (∀ i : Fin 6, sharpFold i+sharpCarry (i+5)=10*sharpCarry i) ∧
+    (∀ i : Fin 6, sharpFold (0-i)= -sharpFold i) ∧
+    (∀ i : Fin 6, -91≤sharpFold i ∧ sharpFold i≤91) ∧
+    sharpFold 1=91 := by decide
+
+theorem sharp_numeric_divisibility :
+    (91:Int)*(10+100-10000-100000)= -10*((10:Int)^6-1) := by decide
+
+#print axioms bounded_fold_null
+#print axioms sharp_cycle
+#print axioms sharp_numeric_divisibility
+
+end OddWidthNullPulse
