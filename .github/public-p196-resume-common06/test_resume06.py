@@ -141,6 +141,125 @@ class Response(io.BytesIO):
         self.close()
 
 
+def fixture_call_order(case, mode, tamper=False, preinitialized=False):
+    """Run real main/fixtures/mode dispatch with explicit non-native boundaries.
+
+    Synthetic child reports prevent recursive fixture execution. Their actual
+    production report validators, source hashes and control observations run.
+    Git preflight and native preparation are bounded sentinels, never successes.
+    """
+    NativeRuntime = N.Runtime
+    class NativeBoundary(Exception):
+        pass
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        package, workspace, evidence = root / "package", root / "work", root / "evidence"
+        for directory in (package, workspace, evidence):
+            directory.mkdir(mode=0o700)
+        for name in MANIFEST["files"]:
+            target = package / name
+            target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            N.shutil.copyfile(HERE / name, target)
+        root_path = package / "Root-INPUT.json"
+        root_path.write_bytes(C.encoded({"explicitly_synthetic_fixture": True}))
+        runtime = NativeRuntime.__new__(NativeRuntime)
+        runtime.workspace, runtime.evidence = workspace, evidence
+        runtime.runtime = {} if preinitialized else None
+        runtime.resume_manifest = copy.deepcopy(MANIFEST)
+        runtime.resume_manifest_pin = C.file_pin(HERE / "controls.json")
+        runtime.resume_before = copy.deepcopy(MANIFEST["files"])
+        runtime.old_resume_manifest = C.strict((B.ANTECEDENT / "controls.json").read_bytes())
+        runtime.retained_selection = copy.deepcopy(SELECTION)
+        runtime.Root_pin = C.file_pin(root_path)
+        runtime.provider = {"GITHUB_JOB": S.job(6) if mode == "compile" else mode}
+        events, failures = [], []
+        schemas = {
+            "owned-cases": ("p196.public-full.owned-fixtures.v1", 25),
+            "shared-owned-cases": ("p196.public-full.shared-owned-fixtures.v1", 40),
+            "clean-owned-cases": ("p196.clean7768.owned-cases.v1", 40),
+            "resume-owned-cases": ("p196.resume7768.owned-cases.v1", 40),
+            "resume06-owned-cases": ("p196.resume06.owned-cases.v1", 40),
+        }
+        def command(argv, cwd, timeout, name):
+            case.assertEqual(argv[:3], [N.sys.executable, "-I", "-B"])
+            case.assertEqual(timeout, 120 if name == "owned-cases" else 180)
+            events.append(name)
+            if name in schemas:
+                schema, count = schemas[name]
+                row = {"schema": schema, "status": "PASSED", "ran": count, "expected": count,
+                    "methods": ["explicit_synthetic_%02d" % i for i in range(count)],
+                    "errors": [], "failures": [], "skipped": []}
+                case.assertEqual(argv[-2], "--out")
+                put(Path(argv[-1]), row)
+            elif name == "carrier-original28-cases":
+                old = HERE / "closed-products/antecedent-tests"
+                row = {"schema": "p196.tail624.offline-recovery-refusal-cases.v1", "status": "PASS",
+                    "cases": 28, "executed": 28, "failures": 0, "errors": 0, "skipped": 0,
+                    "methods": ["explicit_synthetic_%02d" % i for i in range(28)],
+                    "original_endpoint_requests": 0, "archive_extraction": False,
+                    "reader": C.file_pin(old / "recover_archive.py"),
+                    "tests": C.file_pin(old / "test_recovery.py"), "manifest": C.file_pin(old / "MANIFEST.json")}
+                put(Path(cwd) / "CASES.json", row)
+            else:
+                case.assertEqual(name, "carrier-current16-cases")
+                old = HERE / "closed-products"
+                row = {"schema": "p196.common06.closed-prefix-reader-cases.v1", "status": "PASS",
+                    "executed": 16, "expected": 16, "failures": 0, "errors": 0, "skipped": 0,
+                    "methods": ["explicit_synthetic_%02d" % i for i in range(16)],
+                    "reader": C.file_pin(old / "restore_products.py"),
+                    "literal_reader": C.file_pin(old / "literal_recovery.py"),
+                    "manifest": C.file_pin(old / "MANIFEST.json")}
+                put(Path(cwd) / "CASES.json", row)
+                if tamper:
+                    root_path.write_bytes(C.encoded({"explicitly_synthetic_fixture": "tampered"}))
+            return {"explicitly_synthetic_child_report": True}, Path(cwd)
+        expected_fixtures = list(schemas) + ["carrier-original28-cases", "carrier-current16-cases"]
+        def preflight():
+            case.assertEqual(events, expected_fixtures)
+            case.assertIsNone(runtime.runtime)
+            case.assertTrue((evidence / "resume-controls-after-fixtures.json").is_file())
+            events.append("preflight-boundary")
+        def prepare(with_checker):
+            case.assertEqual(events, expected_fixtures + ["preflight-boundary"])
+            case.assertIsNone(runtime.runtime)
+            case.assertIs(with_checker, mode == "verify")
+            events.append("native-prepare-boundary")
+            raise NativeBoundary("Explicit stop before native setup, restore or acquisition")
+        def finish(error):
+            failures.append(error)
+            events.append("finish")
+            return 0 if isinstance(error, NativeBoundary) else 1
+        def constructor(args):
+            runtime.args = args
+            return runtime
+        runtime.command, runtime.preflight, runtime.prepare, runtime.finish = command, preflight, prepare, finish
+        argv = ["resume06_native.py", "--mode", mode, "--resume-common06-prefix"]
+        for name, value in (("repo", root / "repo"), ("evidence", evidence),
+            ("manifest-sha256", "a" * 64), ("root-sha256", "b" * 64),
+            ("products", root / "products"), ("artifact-map", root / "artifact-map.json")):
+            argv += ["--" + name, str(value)]
+        if mode == "compile":
+            argv += ["--partition", "6"]
+        with patch.object(N, "PACKAGE", package), patch.object(N, "Runtime", constructor), \
+             patch.object(N.sys, "argv", argv), patch.object(N.signal, "signal"), \
+             patch.object(N.signal, "alarm"), patch.object(N.C, "limits", return_value=lambda: None), \
+             patch.object(N.R.T, "acquire_one", side_effect=AssertionError("No original endpoint in call-order fixture")) as acquisition:
+            result = N.main()
+            acquisition.assert_not_called()
+        case.assertEqual(len(failures), 1)
+        if tamper or preinitialized:
+            case.assertEqual(result, 1)
+            case.assertIsInstance(failures[0], ValueError)
+            case.assertEqual(events, expected_fixtures + ["finish"])
+            case.assertFalse((evidence / "resume-controls-after-fixtures.json").exists())
+        else:
+            case.assertEqual(result, 0)
+            case.assertIsInstance(failures[0], NativeBoundary)
+            case.assertEqual(events, expected_fixtures + ["preflight-boundary", "native-prepare-boundary", "finish"])
+        case.assertFalse((root / "repo/lean/.lake").exists())
+        case.assertFalse((workspace / "retained-bridge").exists())
+
+
 class Cases(unittest.TestCase):
     def test01_exact_two_source_inverse(self):
         result = source_check()
@@ -424,6 +543,11 @@ class Cases(unittest.TestCase):
         self.assertIn('[self.Root["ci_parent"], self.Root["source"]["commit"]]', body)
         raw = b"tree " + b"a" * 40 + b"\nparent " + b"b" * 40 + b"\nparent " + b"c" * 40 + b"\nauthor synthetic\n\nfixture\n"
         self.assertEqual(K.commit_parents(raw), ["b" * 40, "c" * 40])
+        for mode in ("retained", "compile", "verify"):
+            with self.subTest(actual_main_mode=mode):
+                fixture_call_order(self, mode)
+        fixture_call_order(self, "retained", tamper=True)
+        fixture_call_order(self, "retained", preinitialized=True)
 
     def test40_full_verifier_and_five_audits_remain_literal(self):
         def method(path, name):

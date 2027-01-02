@@ -143,7 +143,8 @@ class Runtime(D.Runtime):
             raw = (directory / "CASES.json").read_bytes()
             C.atomic(self.evidence / report, C.strict(raw), initial=True)
         R.validate_fixture_reports(self.evidence)
-        self.runtime_unchanged()
+        C.need(self.runtime is None, "Fixture phase precedes native runtime preparation")
+        self.observe_controls("after-fixtures")
 
     def preflight(self):
         C.need(not (self.repo / "lean/.lake").exists() and not (self.repo / "lean/.lake").is_symlink(),
