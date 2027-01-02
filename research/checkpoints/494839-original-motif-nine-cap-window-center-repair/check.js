@@ -3,7 +3,7 @@ function audit(input, rawByBlob, H) {
  function eq(label,a,b){const ok=H.equal(a,b);checks.push({label,ok});if(!ok)findings.push({label,expected:b,actual:a});}
  function yes(label,v){eq(label,!!v,true);}
  const docs={};
- for(const [k,p] of Object.entries(input.documents)){const raw=rawByBlob[p.git_blob];yes("document present "+k,typeof raw==="string");if(typeof raw!=="string")continue;eq("document hash "+k,H.textPin(raw),p);docs[k]=/^(SOURCE|DRIVER|HASH_HELPER)$/.test(k)?raw:JSON.parse(raw);}
+ for(const [k,p] of Object.entries(input.documents)){const raw=rawByBlob[p.git_blob];yes("document present "+k,typeof raw==="string");if(typeof raw!=="string")continue;eq("document hash "+k,H.textPin(raw),p);docs[k]=/^(SOURCE|DRIVER|HASH_HELPER|DIAGNOSTIC)$/.test(k)?raw:JSON.parse(raw);}
  const source=docs.SOURCE,driver=docs.DRIVER,decl=docs.DECLARATIONS,type=docs.TYPES,contracts=docs.CONTRACTS,sdk=docs.SDK,graph=docs.CLOSURE,providers=docs.PROVIDERS.providers;
  const srcPin=input.documents.SOURCE,driverPin=input.documents.DRIVER;
  const audits=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
@@ -55,12 +55,16 @@ function audit(input, rawByBlob, H) {
  eq("literal donor count",docs.REUSE.private_adapters.length,5);
  for(const d of docs.REUSE.private_adapters){const own=decl.declarations.find(r=>r.name===d.local_name),parent=contracts.contracts.find(r=>r.qualified_name===d.donor);eq("literal body "+d.local_name,own.full_declaration,parent.full_declaration);eq("reuse full body "+d.local_name,d.full_declaration,own.full_declaration);yes("private donor marked "+d.local_name,parent.private&&parent.visibility==="PRIVATE_LITERAL_DONOR_ONLY");}
  yes("Signs donor outside import graph",!names.has("P196.OriginalMotifNineReturnSigns"));
- eq("SDK count",sdk.contracts.length,30);eq("SDK source count",sdk.whole_sources.length,11);
+ eq("SDK count",sdk.contracts.length,38);eq("SDK source count",sdk.whole_sources.length,11);
  for(const s of sdk.whole_sources){eq("SDK whole hash "+s.module,H.textPin(s.full_source_utf8),s.source);yes("official SDK URL "+s.module,(s.official_url.startsWith("https://github.com/leanprover/lean4/blob/v4.19.0/") || s.official_url.startsWith("https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/")));}
  for(const r of sdk.contracts){const s=sdk.whole_sources.find(s=>s.module===r.module);yes("SDK owner "+r.qualified_name,!!s);if(s)checkDeclaration("SDK "+r.qualified_name,r,s.full_source_utf8);}
- const inv=docs.SOURCE_INVERSE;eq("inverse before hash",H.textPin(inv.full_before_source_utf8),inv.before);eq("inverse after hash",H.textPin(inv.full_after_source_utf8),inv.after);eq("inverse after source",inv.full_after_source_utf8,source);
- let f=inv.full_before_source_utf8;for(const e of inv.edits){eq("inverse forward "+e.label,f.slice(e.sequential_start_utf16,e.sequential_start_utf16+e.before.length),e.before);f=f.slice(0,e.sequential_start_utf16)+e.after+f.slice(e.sequential_start_utf16+e.before.length);}eq("inverse forward complete",f,source);
- let b=source;for(const e of [...inv.edits].reverse()){eq("inverse reverse "+e.label,b.slice(e.sequential_start_utf16,e.sequential_start_utf16+e.after.length),e.after);b=b.slice(0,e.sequential_start_utf16)+e.before+b.slice(e.sequential_start_utf16+e.after.length);}eq("inverse reverse complete",b,inv.full_before_source_utf8);
+ eq("inherited SDK thirty contracts literal",sdk.contracts.slice(0,30),docs.OLD_SDK.contracts);
+ eq("inherited SDK whole official sources literal",sdk.whole_sources,docs.OLD_SDK.whole_sources);
+ eq("SDK anonymous defining instances",sdk.anonymous_defining_instances.length,2);
+ for(const r of sdk.anonymous_defining_instances){const s=sdk.whole_sources.find(s=>s.module===r.module);yes("anonymous SDK owner "+r.qualified_name,!!s);if(s)checkDeclaration("anonymous SDK "+r.qualified_name,r,s.full_source_utf8);}
+ const inv=docs.SOURCE_INVERSE;eq("inverse before hash",H.textPin(inv.before_utf8),inv.before);eq("inverse after hash",H.textPin(inv.after_utf8),inv.after);eq("inverse after source",inv.after_utf8,source);
+ let f=inv.before_utf8;for(const e of inv.ordered_edits){eq("inverse forward "+e.at_utf16,f.slice(e.at_utf16,e.at_utf16+e.before.length),e.before);f=f.slice(0,e.at_utf16)+e.after+f.slice(e.at_utf16+e.before.length);}eq("inverse forward complete",f,source);
+ let b=source;for(const e of [...inv.ordered_edits].reverse()){eq("inverse reverse "+e.at_utf16,b.slice(e.at_utf16,e.at_utf16+e.after.length),e.after);b=b.slice(0,e.at_utf16)+e.before+b.slice(e.at_utf16+e.after.length);}eq("inverse reverse complete",b,inv.before_utf8);
  eq("whole addition source",docs.ADDITION.full_after_utf8,source);eq("whole addition driver",docs.ADDITION.full_driver_utf8,driver);eq("source packet source",docs.SOURCE_PACKET.subject.full_source_utf8,source);eq("source packet driver",docs.SOURCE_PACKET.subject.full_driver_utf8,driver);
  eq("current authority",graph.current_authority,docs.QUALIFICATION.current_authority);eq("qualified rows",docs.QUALIFICATION.qualified_parent_rows.length,29);
  const main=decl.declarations.find(r=>r.name==="nine_cap_window_sound").full_header;
@@ -68,13 +72,16 @@ function audit(input, rawByBlob, H) {
 
  eq("exact195 provider count",providers.length,195);
  eq("first192 provider rows retained",providers.slice(0,192),docs.PREVIOUS_PROVIDERS.providers);
- eq("source-only pre-entry finding status",docs.FINDING.status,"SOURCE_LEVEL_PREENTRY_FINDING_NO_NATIVE_FAILURE");
- eq("one exact source change",inv.edits.length,1);
- eq("exact old proof argument",inv.edits[0].before,"    hxs, hys, e.terminal, e.center_layout, hobs.1, ?_,");
- eq("exact corrected proof argument",inv.edits[0].after,"    hxs, hys, e.terminal, e.center_layout.symm, hobs.1, ?_,");
+ yes("measured Native37 diagnostic exact atom",docs.DIAGNOSTIC.includes("Int.ofNat ((q + t.high) % 10)")&&docs.DIAGNOSTIC.includes("143:20: error: omega"));
+ eq("one exact source change",inv.ordered_edits.length,1);
+ eq("exact measured old proof site",inv.ordered_edits[0].before,"      (q + t.high) % 10 ≤ 9\n    constructor <;> omega");
+ eq("exact explicit nonnegative successor",inv.ordered_edits[0].after,"      (q + t.high) % 10 ≤ 9\n    have hNonneg : (0 : Int) ≤ Int.ofNat ((q + t.high) % 10) := by\n      change Int.NonNeg (Int.ofNat ((q + t.high) % 10))\n      exact Int.NonNeg.mk _\n    constructor <;> omega");
+ const nn=sdk.contracts.find(r=>r.qualified_name==="Int.NonNeg");
+ yes("public NonNeg defining constructor",!!nn&&nn.full_declaration.includes("| mk (n : Nat) : NonNeg (ofNat n)"));
+ yes("public NonNeg constructor binding",sdk.generated_constructor_bindings.some(r=>r.name==="Int.NonNeg.mk"&&r.defining_inductive==="Int.NonNeg"));
  for(const d of decl.declarations){const prior=docs.OLD_DECLARATIONS.declarations.find(x=>x.name===d.name);
   eq("retained header "+d.name,d.full_header,prior.full_header);
-  if(d.name!=="nine_cap_window_sound")eq("retained body "+d.name,d.full_declaration,prior.full_declaration);
+  if(d.name!=="transition_delay_bounds")eq("retained body "+d.name,d.full_declaration,prior.full_declaration);
  }
  for(const t of type.types){const prior=docs.OLD_TYPES.types.find(x=>x.name===t.name);
   eq("retained full type "+t.name,t.complete_imported_type,prior.complete_imported_type);
@@ -85,5 +92,5 @@ function audit(input, rawByBlob, H) {
  yes("literal original center field orientation",edge.full_declaration.includes("center_layout : terminalCenter finish a.center = b.center"));
  yes("public equality retains reversed orientation",main.includes("b.center = terminalCenter e.finish a.center"));
  yes("proof supplies exact Eq.symm argument",source.includes("e.terminal, e.center_layout.symm, hobs.1"));
- return {schema:"p196.reproducible-static-checks.v1",subject:{source:srcPin,driver:driverPin},comparisons:checks.length,findings,checks,counts:{declarations:17,types:7,audits:7,project_contracts:25,SDK_contracts:30,qualified_parents:29,own_uncompiled:1},execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,grid_evaluations:0,original_endpoint_requests:0,ref_mutations:0},scope:"Exact byte/type/owner checks only; no Lean elaboration or kernel evaluation is claimed."};
+ return {schema:"p196.reproducible-static-checks.v1",subject:{source:srcPin,driver:driverPin},comparisons:checks.length,findings,checks,counts:{declarations:17,types:7,audits:7,project_contracts:25,SDK_contracts:38,qualified_parents:29,own_uncompiled:1},execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,grid_evaluations:0,original_endpoint_requests:0,ref_mutations:0},scope:"Exact byte/type/owner checks only; no Lean elaboration or kernel evaluation is claimed."};
 }

@@ -1,0 +1,270 @@
+{
+  "schema": "complete-first-source-and-driver-packet-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifScalarNonresetAnchor",
+    "source": {
+      "git_blob": "a0a9b2125dd89e8891420cf595988be8e808435e",
+      "bytes": 18037,
+      "sha256": "1c77cd6ca353a6bc10cd1fcddb950fc86a6ba3a73faabbe89c5e347ab2306db4"
+    },
+    "driver": {
+      "git_blob": "62dc05489af977ca20ebc46eb8dd8e8e0845c3bb",
+      "bytes": 1409,
+      "sha256": "4f3b3bd2de3b181de1a4577d8f55a02547f603c81a0ef0b2e7a4272cc9c51df8"
+    },
+    "full_source_utf8": "import P196.OriginalMotifScalarRightBirthSign\n\n/-!\nAn actual one-stock nonreset cut of a complete scalar edge has a fixed\noriginal State, a bounded first residual coefficient or true-center\nalternative, and the corresponding strict central-defect sign.\nNo productive-gain hypothesis is added and no alias is inferred.\nThe complete edge and both original suffix PairPaths remain explicit.\n\nFifteen value/carry/scalar helpers are copied literally from the admitted\nScalarRightBirthSign source6e1. The head-transition helper is literal\nStockPositive7b09 reuse. This is a local interface for the minimum-one\nnormalization, not a returned-cycle existence or exclusion result.\nSOURCE_ONLY_UNCOMPILED. No compiler, grid, native or ref action.\n-/\nnamespace P196.OriginalMotifScalarNonresetAnchor\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCarryBudget\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifZeroDefectCommutation\nopen P196.OriginalMotifRightPadding\nopen P196.OriginalMotifScalarRightBirthSign\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\nprivate def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs\n\nprivate theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]\n\nprivate theorem V_eq_listValue (w : Word) :\n    V w = listValue (fullCoefficients w) :=\n  value_list (fullCoefficients w)\n\nprivate def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs\n\nprivate theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)\n\nprivate theorem path_terminal_high\n    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :\n    ∀ c : Option Nat, Terminal t c →\n      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by\n  induction hp with\n  | nil s =>\n      intro c hc\n      cases c with\n      | none => exact hc.2\n      | some v => exact hc.2.2.2\n  | @cons s t u q xs ys he ht ih =>\n      intro c hc\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      have htail := ih c hc\n      calc\n        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =\n            endCarry ((q + s.low) / 10)\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by\n          simp only [fullCoefficients, List.cons_append, List.reverse_cons,\n            List.append_assoc, endCarry]\n        _ = endCarry t.low\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]\n        _ = endCarry\n              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=\n          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]\n        _ = endCarry t.high [q] := by rw [htail]\n        _ = s.high := he.2.2.2.1\n\nprivate theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega\n\nprivate def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl\n\nprivate theorem six_defect_formula (a : Frame) (hm : a.motif = [6]) :\n    centralDefect a =\n      6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega\n\nprivate theorem twelve_defect_formula (a : Frame) (hm : a.motif = [12]) :\n    centralDefect a =\n      12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega\n\nprivate theorem suffix_quotient {s t : State} {R X : List Nat}\n    (hp : PairPath s R X t) (c : Option Nat) (hc : Terminal t c) :\n    (V (⟨R,c⟩ : Word) + s.low) / 10 ^ width (⟨R,c⟩ : Word) = s.high := by\n  have h := path_terminal_high hp c hc\n  rw [endCarry_value, ← V_eq_listValue] at h\n  exact h\n\nprivate theorem six_cut_positive (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [6]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 0) (hh : s.high = 1) :\n    0 < centralDefect a := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh, Nat.add_zero] at hq\n  have hd := Nat.mod_add_div (V (⟨a.right,a.center⟩ : Word))\n    (10 ^ width (⟨a.right,a.center⟩ : Word))\n  rw [hq, Nat.mul_one] at hd\n  have hle : 10 ^ width (⟨a.right,a.center⟩ : Word) ≤\n      V (⟨a.right,a.center⟩ : Word) := by omega\n  have hcast :\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) ≤\n        (V (⟨a.right,a.center⟩ : Word) : Int) := Int.ofNat_le.mpr hle\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  have hT : (0 : Int) ≤\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) := by omega\n  rw [six_defect_formula a hm]\n  omega\n\nprivate theorem twelve_cut_negative (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [12]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 1) (hh : s.high = 0) :\n    centralDefect a < 0 := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh] at hq\n  have hpow : 0 < 10 ^ width (⟨a.right,a.center⟩ : Word) :=\n    Nat.pow_pos (by decide)\n  have hlt := Nat.lt_of_div_eq_zero hpow hq\n  have hcast :\n      Int.ofNat (V (⟨a.right,a.center⟩ : Word) + 1) <\n        Int.ofNat (10 ^ width (⟨a.right,a.center⟩ : Word)) :=\n    Int.ofNat_lt.mpr hlt\n  simp only [Int.ofNat_eq_coe, Int.ofNat_add] at hcast\n  change (V (⟨a.right,a.center⟩ : Word) : Int) + 1 <\n    ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) at hcast\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  rw [twelve_defect_formula a hm]\n  omega\n\nprivate theorem empty_path_end {s t : State} {ys : List Nat}\n    (hp : PairPath s [] ys t) : t = s := by\n  cases hp\n  rfl\n\nprivate theorem singleton_path_transition {s t : State}\n    {q : Nat} {ys : List Nat} (hp : PairPath s [q] ys t) :\n    Transition s q t := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    exact he\n\nprivate theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩\n\nprivate theorem edge_scalar_port {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hGrowth : e.overflow = 1) :\n    e.port = scalarPort 1 q := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  have ho := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at ho\n  rw [hGrowth] at ho\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  exact (scalar_loop_state hp hq hl ho).1\n\nprivate theorem stock_head_defect (a : Frame) (q : Nat) (R : List Nat)\n    (hm : a.motif = [q]) (hR : a.right = q :: R) :\n    centralDefect a =\n      10 * centralDefect (⟨a.left, [q], R, a.center⟩ : Frame) := by\n  let b : Frame := ⟨a.left, [q], R, a.center⟩\n  have h := centralDefect_rightPad b\n  have hb : rightPad b = a := by\n    change (⟨a.left, [q], q :: R, a.center⟩ : Frame) = a\n    rw [← hm, ← hR]\n  change centralDefect (rightPad b) =\n    (10 : Int)^1 * centralDefect b at h\n  have hten : (10 : Int)^1 = 10 := by decide\n  rw [hb, hten] at h\n  exact h\n\n/-- Exact original cut state and residual alternatives, without a productive-gain premise. -/\ntheorem scalar_single_stock_nonreset_anchor\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12)\n    (hm : a.motif = [q]) (hGrowth : e.overflow = 1)\n    (R : List Nat) (hR : a.right = q :: R)\n    (u : State) (Y : List Nat)\n    (hPre : PairPath e.port [q] [18-q] u)\n    (hTail : PairPath u R Y e.finish)\n    (hNonreset : u.high ≠ e.port.high) :\n    frontStock q a.right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect a ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect a < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8))) := by\n  have hs := edge_scalar_port e q hq hm hGrowth\n  have he := singleton_path_transition hPre\n  have huBound := he.2.2.1\n  rcases hq with rfl | rfl\n  · have hpHigh : e.port.high = 0 := by\n      rw [hs] <;> decide\n    have huHigh : u.high = 1 := by omega\n    have hState : u = (⟨1, 0, 1, 7, true⟩ : State) := by\n      calc\n        u = nextState e.port 6 u.high := he.2.2.2.2\n        _ = (⟨1, 0, 1, 7, true⟩ : State) := by\n          rw [hs, huHigh] <;> decide\n    have huLow : u.low = 0 := by simpa only [hState]\n    have hCore : 0 <\n        centralDefect (⟨a.left, [6], R, a.center⟩ : Frame) :=\n      six_cut_positive _ rfl hTail e.terminal huLow huHigh\n    have hDefect := stock_head_defect a 6 R hm hR\n    have hSign : 0 < centralDefect a := by omega\n    have hResidual :\n        (∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n        ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18 := by\n      cases hRs : R with\n      | nil =>\n        have ht : PairPath u [] Y e.finish := by\n          simpa only [hRs] using hTail\n        have hend := empty_path_end ht\n        have hc : Terminal u a.center := by\n          simpa only [hend] using e.terminal\n        cases hCenter : a.center with\n        | none =>\n          have hc0 : Terminal u none := by\n            simpa only [hCenter] using hc\n          have hbad := hc0.2\n          change u.low = u.high at hbad\n          omega\n        | some c =>\n          have hc1 : Terminal u (some c) := by\n            simpa only [hCenter] using hc\n          have hquot : c / 10 = 1 := by\n            simpa only [huLow, huHigh, Nat.add_zero] using hc1.2.2.2\n          have hLower : 10 ≤ c := by omega\n          exact Or.inr ⟨c, rfl, rfl, hc1.2.2.1, hLower, hc1.2.1⟩\n      | cons r rs =>\n        have ht : PairPath u (r :: rs) Y e.finish := by\n          simpa only [hRs] using hTail\n        obtain ⟨v, hv⟩ := head_transition ht\n        have hquot := hv.2.2.2.1\n        have hvHigh := hv.2.2.1\n        have hLower : 9 ≤ r := by omega\n        exact Or.inl ⟨r, rs, v, rfl, hv, hLower, hv.1⟩\n    have hStock : frontStock 6 a.right = 1 := by\n      rw [hR]\n      rcases hResidual with ⟨r, rs, v, hRs, hv, hlo, hhi⟩ |\n        ⟨c, hRs, hCenter, heven, hlo, hhi⟩\n      · rw [hRs]\n        have hne : r ≠ 6 := by omega\n        simp only [frontStock, if_pos rfl, ite_true, if_neg hne]\n      · rw [hRs]\n        simp only [frontStock, if_pos rfl, ite_true]\n    exact ⟨hStock, Or.inl ⟨rfl, hState, hSign, hResidual⟩⟩\n  · have hpHigh : e.port.high = 1 := by\n      rw [hs] <;> decide\n    have huHigh : u.high = 0 := by omega\n    have hState : u = (⟨1, 1, 0, 2, true⟩ : State) := by\n      calc\n        u = nextState e.port 12 u.high := he.2.2.2.2\n        _ = (⟨1, 1, 0, 2, true⟩ : State) := by\n          rw [hs, huHigh] <;> decide\n    have huLow : u.low = 1 := by simpa only [hState]\n    have hCore :\n        centralDefect (⟨a.left, [12], R, a.center⟩ : Frame) < 0 :=\n      twelve_cut_negative _ rfl hTail e.terminal huLow huHigh\n    have hDefect := stock_head_defect a 12 R hm hR\n    have hSign : centralDefect a < 0 := by omega\n    have hResidual :\n        (∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n        ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8 := by\n      cases hRs : R with\n      | nil =>\n        have ht : PairPath u [] Y e.finish := by\n          simpa only [hRs] using hTail\n        have hend := empty_path_end ht\n        have hc : Terminal u a.center := by\n          simpa only [hend] using e.terminal\n        cases hCenter : a.center with\n        | none =>\n          have hc0 : Terminal u none := by\n            simpa only [hCenter] using hc\n          have hbad := hc0.2\n          change u.low = u.high at hbad\n          omega\n        | some c =>\n          have hc1 : Terminal u (some c) := by\n            simpa only [hCenter] using hc\n          have hquot : (c + 1) / 10 = 0 := by\n            simpa only [huLow, huHigh] using hc1.2.2.2\n          have hUpper : c ≤ 8 := by omega\n          exact Or.inr ⟨c, rfl, rfl, hc1.2.2.1, hUpper⟩\n      | cons r rs =>\n        have ht : PairPath u (r :: rs) Y e.finish := by\n          simpa only [hRs] using hTail\n        obtain ⟨v, hv⟩ := head_transition ht\n        have hquot := hv.2.2.2.1\n        have hvHigh := hv.2.2.1\n        have hUpper : r ≤ 9 := by omega\n        exact Or.inl ⟨r, rs, v, rfl, hv, hUpper⟩\n    have hStock : frontStock 12 a.right = 1 := by\n      rw [hR]\n      rcases hResidual with ⟨r, rs, v, hRs, hv, hhi⟩ |\n        ⟨c, hRs, hCenter, heven, hhi⟩\n      · rw [hRs]\n        have hne : r ≠ 12 := by omega\n        simp only [frontStock, if_pos rfl, ite_true, if_neg hne]\n      · rw [hRs]\n        simp only [frontStock, if_pos rfl, ite_true]\n    exact ⟨hStock, Or.inr ⟨rfl, hState, hSign, hResidual⟩⟩\n\n#print axioms P196.OriginalMotifScalarNonresetAnchor.scalar_single_stock_nonreset_anchor\n\nend P196.OriginalMotifScalarNonresetAnchor\n",
+    "full_driver_utf8": "import P196.OriginalMotifScalarNonresetAnchor\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifScalarRightBirthSign\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12)\n    (hm : a.motif = [q]) (hGrowth : e.overflow = 1)\n    (R : List Nat) (hR : a.right = q :: R)\n    (u : State) (Y : List Nat)\n    (hPre : PairPath e.port [q] [18-q] u)\n    (hTail : PairPath u R Y e.finish)\n    (hNonreset : u.high ≠ e.port.high),\n    frontStock q a.right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect a ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect a < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8))) :=\n  @P196.OriginalMotifScalarNonresetAnchor.scalar_single_stock_nonreset_anchor\n\n#print axioms P196.OriginalMotifScalarNonresetAnchor.scalar_single_stock_nonreset_anchor\n"
+  },
+  "public_headers": [
+    "theorem scalar_single_stock_nonreset_anchor\n    {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12)\n    (hm : a.motif = [q]) (hGrowth : e.overflow = 1)\n    (R : List Nat) (hR : a.right = q :: R)\n    (u : State) (Y : List Nat)\n    (hPre : PairPath e.port [q] [18-q] u)\n    (hTail : PairPath u R Y e.finish)\n    (hNonreset : u.high ≠ e.port.high) :\n    frontStock q a.right = 1 ∧\n      ((q = 6 ∧ u = (⟨1, 0, 1, 7, true⟩ : State) ∧\n        0 < centralDefect a ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ 9 ≤ r ∧ r ≤ 18) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ 10 ≤ c ∧ c ≤ 18)) ∨\n       (q = 12 ∧ u = (⟨1, 1, 0, 2, true⟩ : State) ∧\n        centralDefect a < 0 ∧\n        ((∃ r : Nat, ∃ rs : List Nat, ∃ v : State,\n          R = r :: rs ∧ Transition u r v ∧ r ≤ 9) ∨\n         ∃ c : Nat, R = [] ∧ a.center = some c ∧\n          c % 2 = 0 ∧ c ≤ 8)))"
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarNonresetAnchor.scalar_single_stock_nonreset_anchor"
+  ],
+  "counts": {
+    "declarations": 21,
+    "private_declarations": 20,
+    "public_types": 1,
+    "ordered_audits": 1,
+    "literal_private_adapters": 16
+  },
+  "source_groups": [
+    {
+      "name": "listValue",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs"
+    },
+    {
+      "name": "value_list",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]"
+    },
+    {
+      "name": "V_eq_listValue",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem V_eq_listValue (w : Word) :\n    V w = listValue (fullCoefficients w) :=\n  value_list (fullCoefficients w)"
+    },
+    {
+      "name": "endCarry",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs"
+    },
+    {
+      "name": "end_append",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)"
+    },
+    {
+      "name": "path_terminal_high",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem path_terminal_high\n    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :\n    ∀ c : Option Nat, Terminal t c →\n      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by\n  induction hp with\n  | nil s =>\n      intro c hc\n      cases c with\n      | none => exact hc.2\n      | some v => exact hc.2.2.2\n  | @cons s t u q xs ys he ht ih =>\n      intro c hc\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      have htail := ih c hc\n      calc\n        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =\n            endCarry ((q + s.low) / 10)\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by\n          simp only [fullCoefficients, List.cons_append, List.reverse_cons,\n            List.append_assoc, endCarry]\n        _ = endCarry t.low\n              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]\n        _ = endCarry\n              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=\n          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]\n        _ = endCarry t.high [q] := by rw [htail]\n        _ = s.high := he.2.2.2.1"
+    },
+    {
+      "name": "endCarry_value",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega"
+    },
+    {
+      "name": "scalarPort",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private def scalarPort (h q : Nat) : State :=\n  if q = 6 then ⟨h, 0, 0, if h = 0 then -1 else 6, true⟩\n  else ⟨h, 1, 1, if h = 0 then -1 else 3, true⟩"
+    },
+    {
+      "name": "path_overflow",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext"
+    },
+    {
+      "name": "scalar_loop_state",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem scalar_loop_state {h q : Nat} {s : State}\n    {ys : List Nat} (hp : PairPath s [q] ys s)\n    (hq : q = 6 ∨ q = 12) (hlow : s.low ≤ 1)\n    (hoverflow : s.overflow = h) :\n    s = scalarPort h q ∧ ys = [18 - q] := by\n  cases hp with\n  | cons he ht =>\n    cases ht\n    have hlo := congrArg State.low he.2.2.2.2\n    change s.low = (q + s.low) / 10 at hlo\n    have hhi := he.2.2.1\n    have hh := he.2.2.2.1\n    rcases hq with rfl | rfl\n    · have hslo : s.low = 0 := by omega\n      have hshi : s.high = 0 := by omega\n      have hs : s = scalarPort h 6 := by\n        calc\n          s = nextState s 6 s.high := he.2.2.2.2\n          _ = scalarPort h 6 := by\n            simp only [nextState, scalarPort, if_pos rfl,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_pos rfl, ite_true, if_neg hz] <;> rfl\n    · have hslo : s.low = 1 := by omega\n      have hshi : s.high = 1 := by omega\n      have hne : ¬ (12 : Nat) = 6 := by decide\n      have hs : s = scalarPort h 12 := by\n        calc\n          s = nextState s 12 s.high := he.2.2.2.2\n          _ = scalarPort h 12 := by\n            simp only [nextState, scalarPort, if_neg hne,\n              hoverflow, hslo, hshi] <;> rfl\n      refine ⟨hs, ?_⟩\n      rw [hs]\n      by_cases hz : h = 0\n      · simp only [emit, scalarPort, if_neg hne, if_pos hz] <;> rfl\n      · simp only [emit, scalarPort, if_neg hne, if_neg hz] <;> rfl"
+    },
+    {
+      "name": "six_defect_formula",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem six_defect_formula (a : Frame) (hm : a.motif = [6]) :\n    centralDefect a =\n      6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (6 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 6 =\n    6 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      6 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega"
+    },
+    {
+      "name": "twelve_defect_formula",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem twelve_defect_formula (a : Frame) (hm : a.motif = [12]) :\n    centralDefect a =\n      12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n        12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) := by\n  unfold centralDefect\n  rw [hm]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)\n  rw [Int.natCast_pow]\n  change (12 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 12 =\n    12 + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -\n      12 * (10 : Int) ^ width (⟨a.right, a.center⟩ : Word)\n  omega"
+    },
+    {
+      "name": "suffix_quotient",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem suffix_quotient {s t : State} {R X : List Nat}\n    (hp : PairPath s R X t) (c : Option Nat) (hc : Terminal t c) :\n    (V (⟨R,c⟩ : Word) + s.low) / 10 ^ width (⟨R,c⟩ : Word) = s.high := by\n  have h := path_terminal_high hp c hc\n  rw [endCarry_value, ← V_eq_listValue] at h\n  exact h"
+    },
+    {
+      "name": "six_cut_positive",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem six_cut_positive (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [6]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 0) (hh : s.high = 1) :\n    0 < centralDefect a := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh, Nat.add_zero] at hq\n  have hd := Nat.mod_add_div (V (⟨a.right,a.center⟩ : Word))\n    (10 ^ width (⟨a.right,a.center⟩ : Word))\n  rw [hq, Nat.mul_one] at hd\n  have hle : 10 ^ width (⟨a.right,a.center⟩ : Word) ≤\n      V (⟨a.right,a.center⟩ : Word) := by omega\n  have hcast :\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) ≤\n        (V (⟨a.right,a.center⟩ : Word) : Int) := Int.ofNat_le.mpr hle\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  have hT : (0 : Int) ≤\n      ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) := by omega\n  rw [six_defect_formula a hm]\n  omega"
+    },
+    {
+      "name": "twelve_cut_negative",
+      "donor_module": "P196.OriginalMotifScalarRightBirthSign",
+      "donor_source": {
+        "git_blob": "6e1f251099c0c0995ebcdd019a7e41d1843c4a54",
+        "bytes": 25396,
+        "sha256": "477f606a7cf26493ac4fc71d62460d0d8f6c38ea9ff3015b11f70e4a78f58fb5"
+      },
+      "full_literal_declaration": "private theorem twelve_cut_negative (a : Frame)\n    {s t : State} {X : List Nat}\n    (hm : a.motif = [12]) (hp : PairPath s a.right X t)\n    (hc : Terminal t a.center) (hl : s.low = 1) (hh : s.high = 0) :\n    centralDefect a < 0 := by\n  have hq := suffix_quotient hp a.center hc\n  rw [hl, hh] at hq\n  have hpow : 0 < 10 ^ width (⟨a.right,a.center⟩ : Word) :=\n    Nat.pow_pos (by decide)\n  have hlt := Nat.lt_of_div_eq_zero hpow hq\n  have hcast :\n      Int.ofNat (V (⟨a.right,a.center⟩ : Word) + 1) <\n        Int.ofNat (10 ^ width (⟨a.right,a.center⟩ : Word)) :=\n    Int.ofNat_lt.mpr hlt\n  simp only [Int.ofNat_eq_coe, Int.ofNat_add] at hcast\n  change (V (⟨a.right,a.center⟩ : Word) : Int) + 1 <\n    ((10 ^ width (⟨a.right,a.center⟩ : Word) : Nat) : Int) at hcast\n  have hV : (0 : Int) ≤ (V (⟨a.right,a.center⟩ : Word) : Int) := by omega\n  rw [twelve_defect_formula a hm]\n  omega"
+    },
+    {
+      "name": "head_transition",
+      "donor_module": "P196.OriginalMotifScalarRightStockPositive",
+      "donor_source": {
+        "git_blob": "7b09e6de0c1345e2875261e4153e08d626ede6e2",
+        "bytes": 10341,
+        "sha256": "0bbdbddc41d12a761a6db231ebb8346b5422388df157b83a2ce972c908a1f596"
+      },
+      "full_literal_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩"
+    }
+  ],
+  "current_authority": {
+    "providers": {
+      "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+      "bytes": 922424,
+      "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
+    },
+    "current": {
+      "git_blob": "8d49f36a94befa61ec1b9ee963a1f650aff904fb",
+      "bytes": 57393,
+      "sha256": "123080fdab87d26fde888e0cb2f1ffe9bbd32c546f2e61cc936376ead706ee8b"
+    },
+    "adoption": {
+      "git_blob": "8165ae6057d58b97b9396f20ee3917bb332d1dcc",
+      "bytes": 106731,
+      "sha256": "b9e779448ed44ba629f2a54e85ac6828eba22bf1a7505d6167086f75f4b275ca"
+    },
+    "ratification": {
+      "git_blob": "f2335638e6efdea803cab5cdc39f8da62b1a8e40",
+      "bytes": 24306,
+      "sha256": "5c2ffc639f418692bb8504ed77d9b82f14a322dc83a526d6fd79597b4813a99d"
+    }
+  },
+  "scope": [
+    "A complete supplied scalar6/12 growth edge and its original one-stock PairPath followed by its full residual PairPath.",
+    "The actual cut high differs from the original loop high; this forces the entire cut State, residual coefficient/true-even-center alternatives, stock exactly one, and the strict corresponding central-defect sign.",
+    "No productive right-gain premise, alias15/3 conclusion, full-return existence, global cycle exclusion, or actual196 entry is assumed or claimed."
+  ],
+  "mathematical_context": {
+    "normalization_source": {
+      "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+      "bytes": 25667,
+      "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+    },
+    "normalization_API": {
+      "git_blob": "983a89089d69ce25eedd862d773ca34a52c9ca19",
+      "bytes": 197909,
+      "sha256": "bd2d003218511d66f9658633ef2857d14357975ce136273aac52fe6deed8b3b5"
+    },
+    "scope": "Context only; this module imports only the already-adopted ScalarRightBirthSign, not either pending minimum-stock source."
+  },
+  "ownership": {
+    "git_blob": "5066fad27f429a1b730ca5050189bb47122cbb21",
+    "bytes": 77709,
+    "sha256": "ae4454aa2baf45f113b5c6327493f76894e3ef4a7ee62f7c713ec1992456a77b"
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "native37_measured_repair": {
+    "git_blob": "c641cb2eecb6b233b6e098dab876a77a5bfa1242",
+    "bytes": 24256,
+    "sha256": "f4d7b4b596ea14af532c7a270e68df0fda9834ca96f8b1a5db20dbae627f2001"
+  },
+  "historical_source_packet": {
+    "git_blob": "e577c04f101630cd1183cd546da82f24a6c71eec",
+    "bytes": 38970,
+    "sha256": "47cd6b99607dbaf9df7b752f1a65fc118b7c442d797aa9215941a6caac202d67"
+  },
+  "measured_original_status": "NATIVE37_SOURCE_REJECTED_CONSUMED_NO_ADMISSION",
+  "declarations": {
+    "git_blob": "3703d97c8ae59b1d4ec532c77ee72518c834a9a6",
+    "bytes": 64124,
+    "sha256": "be43906f8a09ca07653f2bfd439f96d0929899374e4f39190584d46a016be9e7"
+  },
+  "full_type_packet": {
+    "git_blob": "d008616e5d09d84105ed82141041d24877ba2966",
+    "bytes": 6809,
+    "sha256": "7ba3588582dd85b80b27f6b97d6be7f43d570fc749f8202d718d389077b54431"
+  },
+  "measured_successor_inverse": {
+    "git_blob": "78cf2eb9af61b85a8504bc59cddeb2b4dcc70d87",
+    "bytes": 62335,
+    "sha256": "32c76e8c9d7f96750361768ebe617aed61ce10167326d24d1cae2f0e8186bbc1"
+  }
+}

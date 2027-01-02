@@ -140,6 +140,9 @@ private theorem transition_delay_bounds {s t : State} {q : Nat}
   · rw [if_neg hz]
     change (-1 : Int) ≤ Int.ofNat ((q + t.high) % 10) ∧
       (q + t.high) % 10 ≤ 9
+    have hNonneg : (0 : Int) ≤ Int.ofNat ((q + t.high) % 10) := by
+      change Int.NonNeg (Int.ofNat ((q + t.high) % 10))
+      exact Int.NonNeg.mk _
     constructor <;> omega
 
 private theorem path_window_bounds {s t : State} {xs ys : List Nat}

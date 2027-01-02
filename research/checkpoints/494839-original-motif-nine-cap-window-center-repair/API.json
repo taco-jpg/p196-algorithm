@@ -5,23 +5,23 @@
     "module": "P196.OriginalMotifNineCapWindow",
     "namespace": "P196.OriginalMotifNineCapWindow",
     "source": {
-      "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-      "bytes": 14008,
-      "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+      "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+      "bytes": 14161,
+      "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
     },
     "driver": {
       "git_blob": "de0ee556bc9794630d1d913fd41e5defd6613968",
       "bytes": 3016,
       "sha256": "07f78679612ae1c44f809b769758366332b2c0532c5f352b213d3919b4d057d7"
     },
-    "full_source_utf8": "import P196.OriginalMotifNineRightCore\nimport P196.OriginalMotifCycleSign\n\n/-!\nFinite observed-prefix soundness for complete original right-cap edges.\nThe observed all-nine case retains an arbitrary unobserved suffix and its\noriginal terminal: it gives only a lower bound on the removed-nine count.\nA visible strict coefficient fixes that count exactly. The complete true\ncenter contributes to the exact cap-width debt.\n\nNo cap-size bound, finite-table coverage, graph exclusion, or complete\nreturn is asserted by an observed prefix. Source only, not compiled.\nThe five private list/path adapters below are literal qualified reuse from\nOriginalMotifCycleBudget, OriginalMotifNineRightCore, and NineReturnSigns.\n-/\nnamespace P196.OriginalMotifNineCapWindow\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifCycleSign\nopen P196.OriginalMotifNineRightCore\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\nprivate theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n) := by\n  induction m with\n  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ m ih =>\n      rw [motifPower, List.append_assoc, ih]\n      simpa only [Nat.succ_add] using\n        (show B ++ motifPower B (m + n) =\n          motifPower B ((m + n) + 1) from rfl)\n\nprivate theorem prefix_count_le (n m : Nat) (X Y : List Nat)\n    (hstop : ∀ S : List Nat, Y ≠ 9 :: S)\n    (h : motifPower [9] n ++ X = motifPower [9] m ++ Y) :\n    n ≤ m := by\n  induction m generalizing n with\n  | zero =>\n      cases n with\n      | zero => exact Nat.le_refl 0\n      | succ n =>\n          change 9 :: (motifPower [9] n ++ X) = Y at h\n          exact False.elim (hstop _ h.symm)\n  | succ m ih =>\n      cases n with\n      | zero => exact Nat.zero_le _\n      | succ n =>\n          change 9 :: (motifPower [9] n ++ X) =\n            9 :: (motifPower [9] m ++ Y) at h\n          exact Nat.succ_le_succ (ih n (List.cons.inj h).2)\n\n/-- Full symmetric right-cap width, including the true center. -/\ndef capWidth (a : Frame) : Nat :=\n  2 * a.right.length + a.center.toList.length\n\n/-- Count only nines actually present in the supplied observed output. -/\ndef observedNines (Y : List Nat) : Nat :=\n  rightNineCount (⟨[], [9], Y, none⟩ : Frame)\n\n/-- The visible residual after those observed nines. -/\ndef observedCore (Y : List Nat) : List Nat :=\n  (rightNineCore (⟨[], [9], Y, none⟩ : Frame)).right\n\n/-- An upper bound on complete cap-width change, not an exact debt in the\nall-nine observed case. -/\ndef observedWeight (g : Nat) (Y : List Nat) : Int :=\n  (g : Int) - 2 * (observedNines Y : Int)\n\nprivate theorem observed_spec (Y : List Nat) :\n    Y = motifPower [9] (observedNines Y) ++ observedCore Y ∧\n      ∀ R : List Nat, observedCore Y ≠ 9 :: R := by\n  have h := right_nine_core_spec (⟨[], [9], Y, none⟩ : Frame)\n  exact ⟨h.1, h.2.1⟩\n\nprivate theorem stop_append (V S : List Nat)\n    (hstop : ∀ R : List Nat, V ≠ 9 :: R) (hne : V ≠ []) :\n    ∀ R : List Nat, V ++ S ≠ 9 :: R := by\n  cases V with\n  | nil => exact False.elim (hne rfl)\n  | cons q V =>\n      intro R h\n      have hq : q = 9 := (List.cons.inj h).1\n      apply hstop V\n      exact congrArg (fun x : Nat => x :: V) hq\n\nprivate theorem path_high {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) : s.high ≤ 1 → t.high ≤ 1 := by\n  induction hp with\n  | nil s => exact fun h => h\n  | cons he ht ih =>\n      intro _\n      exact ih he.2.2.1\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem transition_delay_bounds {s t : State} {q : Nat}\n    (he : Transition s q t) :\n    (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  rw [he.2.2.2.2]\n  change (-1 : Int) ≤\n      (if s.overflow = 0 then (-1 : Int)\n        else Int.ofNat ((q + t.high) % 10)) ∧\n    (if s.overflow = 0 then (-1 : Int)\n      else Int.ofNat ((q + t.high) % 10)).toNat ≤ 9\n  by_cases hz : s.overflow = 0\n  · rw [if_pos hz]\n    decide\n  · rw [if_neg hz]\n    change (-1 : Int) ≤ Int.ofNat ((q + t.high) % 10) ∧\n      (q + t.high) % 10 ≤ 9\n    constructor <;> omega\n\nprivate theorem path_window_bounds {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ((-1 : Int) ≤ s.delay ∧ s.delay.toNat ≤ 9) →\n      (∀ q ∈ xs, q ≤ 18) ∧ (∀ q ∈ ys, q ≤ 18) ∧\n        (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  induction hp with\n  | nil s =>\n      intro hs\n      refine ⟨?_, ?_, hs.1, hs.2⟩\n      · intro q h\n        cases h\n      · intro q h\n        cases h\n  | @cons s t u q xs ys he ht ih =>\n      intro hs\n      obtain ⟨hxs, hys, hlu, hu⟩ := ih (transition_delay_bounds he)\n      have hem : emit s q t.high ≤ 18 := by\n        have hd := hs.2\n        unfold emit\n        split <;> omega\n      refine ⟨?_, ?_, hlu, hu⟩\n      · intro a ha\n        simp only [List.mem_cons] at ha\n        rcases ha with h | h\n        · rw [h]\n          exact he.1\n        · exact hxs a h\n      · intro a ha\n        simp only [List.mem_cons] at ha\n        rcases ha with h | h\n        · rw [h]\n          exact hem\n        · exact hys a h\n\n/-- Exact right-cap width debt from the existing original layout and\ntrue-center balance. The left cap and original terminal are not discarded. -/\ntheorem edge_right_cap_width {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow := by\n  have ht := edge_total_budget e\n  have hl := edge_left_budget e\n  have hc := edge_center_overflow_balance e\n  have hs := e.added_split\n  rw [hMotif] at ht hl\n  simp only [hBridge, List.length_cons, List.length_nil,\n    Nat.one_mul, Nat.add_zero] at ht hl\n  dsimp [capWidth]\n  omega\n\n/-- The unseen remainder is explicit in both branches. A visible strict\ncoefficient fixes the actual removed-nine count; an all-nine observation\ndoes not locate the first unseen strict coefficient or the true center. -/\ntheorem nine_output_prefix_split (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R) := by\n  have hY := observed_spec Y\n  have hh : motifPower [9] (observedNines Y) ++\n      (observedCore Y ++ S) = motifPower [9] r ++ R := by\n    rw [← List.append_assoc, ← hY.1]\n    exact hWhole\n  have hle := prefix_count_le (observedNines Y) r\n    (observedCore Y ++ S) R hStop hh\n  refine ⟨hle, ?_, ?_⟩\n  · intro hv\n    have hge := prefix_count_le r (observedNines Y) R\n      (observedCore Y ++ S) (stop_append _ _ hY.2 hv) hh.symm\n    have he : r = observedNines Y := by omega\n    refine ⟨he, ?_⟩\n    have hc : motifPower [9] (observedNines Y) ++\n        (observedCore Y ++ S) =\n      motifPower [9] (observedNines Y) ++ R := by\n      simpa only [he] using hh\n    exact (List.append_cancel_left hc).symm\n  · intro hv\n    have hy : Y = motifPower [9] (observedNines Y) := by\n      simpa only [hv, List.append_nil] using hY.1\n    have hn : observedNines Y + (r - observedNines Y) = r := by omega\n    have hp : motifPower [9] r =\n        motifPower [9] (observedNines Y) ++\n          motifPower [9] (r - observedNines Y) := by\n      rw [power_append, hn]\n    refine ⟨hy, ?_, ?_⟩\n    · have hlen := congrArg List.length hy\n      simp only [power_length, List.length_cons, List.length_nil,\n        Nat.one_mul] at hlen\n      omega\n    · apply List.append_cancel_left (as := motifPower [9] (observedNines Y))\n      calc\n        motifPower [9] (observedNines Y) ++ S =\n            motifPower [9] r ++ R := by\n          simpa only [hv, List.nil_append] using hh\n        _ = (motifPower [9] (observedNines Y) ++\n            motifPower [9] (r - observedNines Y)) ++ R := by rw [hp]\n        _ = motifPower [9] (observedNines Y) ++\n            (motifPower [9] (r - observedNines Y) ++ R) :=\n          List.append_assoc _ _ _\n\n/-- A bounded observation of a complete original edge. The actual cut\nstate has binary low and reverse carries, and the full untouched suffix,\nfinish, terminal coefficient, and true center remain explicit.\nThe observed weight is exact after a visible strict output, but only an\nupper bound when the observed output consists entirely of nines. -/\ntheorem nine_cap_window_sound {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1 := by\n  have hp : PairPath e.port (a.right.take K ++ a.right.drop K)\n      e.outRight e.finish := by\n    rw [List.take_append_drop]\n    exact e.suffix\n  obtain ⟨u, Y, Z, hYZ, hY, hZ⟩ := pairPath_split hp\n  obtain ⟨_, _, _, _, hpl⟩ := path_charge_budget e.prefixPath\n    (by simp [initial])\n  obtain ⟨_, _, _, _, hul⟩ := path_charge_budget hY hpl\n  have hph : e.port.high ≤ 1 := path_high e.prefixPath\n    (by change e.overflow ≤ 1; exact e.start_valid)\n  have huh : u.high ≤ 1 := path_high hY hph\n  have hd0 : (-1 : Int) ≤ (initial e.overflow).delay ∧\n      (initial e.overflow).delay.toNat ≤ 9 := by\n    change (-1 : Int) ≤ (if e.overflow = 0 then (-1 : Int) else 1) ∧\n      (if e.overflow = 0 then (-1 : Int) else 1).toNat ≤ 9\n    by_cases hz : e.overflow = 0\n    · simp only [if_pos hz] <;> decide\n    · simp only [if_neg hz] <;> decide\n  have hdp := (path_window_bounds e.prefixPath hd0).2.2\n  obtain ⟨hxs, hys, huld, hud⟩ := path_window_bounds hY hdp\n  have huhd : u.delay ≤ 9 := by omega\n  have hpo := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at hpo\n  have huo : u.overflow = e.overflow := (path_overflow hY).trans hpo\n  have hylen := path_length hY\n  have hyK : Y.length ≤ K := by\n    rw [hylen, List.length_take]\n    omega\n  have hright : Y ++ (Z ++ (terminalExtra e.finish a.center).toList) =\n      motifPower [9] e.rightAdded ++ b.right := by\n    have h := e.right_layout\n    simpa only [hBridge, List.nil_append, hMotif, hYZ,\n      List.append_assoc] using h\n  have hobs := nine_output_prefix_split Y\n    (Z ++ (terminalExtra e.finish a.center).toList)\n    b.right e.rightAdded hCore hright\n  have hwidth := edge_right_cap_width e hMotif hBridge\n  have hnlen : observedNines Y ≤ Y.length := by\n    have h := congrArg List.length (observed_spec Y).1\n    simp only [List.length_append, power_length, List.length_cons,\n      List.length_nil, Nat.one_mul] at h\n    omega\n  have hweight : (capWidth b : Int) - (capWidth a : Int) ≤\n      observedWeight e.overflow Y := by\n    have hn := hobs.1\n    dsimp [observedWeight]\n    omega\n  have hlo : -(2 * (K : Int)) ≤ observedWeight e.overflow Y := by\n    dsimp [observedWeight]\n    omega\n  have hhi : observedWeight e.overflow Y ≤ 1 := by\n    have hg := e.start_valid\n    dsimp [observedWeight]\n    omega\n  refine ⟨u, Y, Z, hY, hZ, hYZ, hylen, hyK, huo, hul, huh, huld, huhd,\n    hxs, hys, e.terminal, e.center_layout.symm, hobs.1, ?_,\n    hobs.2.2, hweight, hlo, hhi⟩\n  intro hv\n  obtain ⟨hr, hb⟩ := hobs.2.1 hv\n  refine ⟨hr, hb, ?_⟩\n  dsimp [observedWeight]\n  omega\n\n#print axioms P196.OriginalMotifNineCapWindow.capWidth\n#print axioms P196.OriginalMotifNineCapWindow.observedNines\n#print axioms P196.OriginalMotifNineCapWindow.observedCore\n#print axioms P196.OriginalMotifNineCapWindow.observedWeight\n#print axioms P196.OriginalMotifNineCapWindow.edge_right_cap_width\n#print axioms P196.OriginalMotifNineCapWindow.nine_output_prefix_split\n#print axioms P196.OriginalMotifNineCapWindow.nine_cap_window_sound\n\nend P196.OriginalMotifNineCapWindow\n",
+    "full_source_utf8": "import P196.OriginalMotifNineRightCore\nimport P196.OriginalMotifCycleSign\n\n/-!\nFinite observed-prefix soundness for complete original right-cap edges.\nThe observed all-nine case retains an arbitrary unobserved suffix and its\noriginal terminal: it gives only a lower bound on the removed-nine count.\nA visible strict coefficient fixes that count exactly. The complete true\ncenter contributes to the exact cap-width debt.\n\nNo cap-size bound, finite-table coverage, graph exclusion, or complete\nreturn is asserted by an observed prefix. Source only, not compiled.\nThe five private list/path adapters below are literal qualified reuse from\nOriginalMotifCycleBudget, OriginalMotifNineRightCore, and NineReturnSigns.\n-/\nnamespace P196.OriginalMotifNineCapWindow\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifSquare\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifCycleSign\nopen P196.OriginalMotifNineRightCore\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\nprivate theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n) := by\n  induction m with\n  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ m ih =>\n      rw [motifPower, List.append_assoc, ih]\n      simpa only [Nat.succ_add] using\n        (show B ++ motifPower B (m + n) =\n          motifPower B ((m + n) + 1) from rfl)\n\nprivate theorem prefix_count_le (n m : Nat) (X Y : List Nat)\n    (hstop : ∀ S : List Nat, Y ≠ 9 :: S)\n    (h : motifPower [9] n ++ X = motifPower [9] m ++ Y) :\n    n ≤ m := by\n  induction m generalizing n with\n  | zero =>\n      cases n with\n      | zero => exact Nat.le_refl 0\n      | succ n =>\n          change 9 :: (motifPower [9] n ++ X) = Y at h\n          exact False.elim (hstop _ h.symm)\n  | succ m ih =>\n      cases n with\n      | zero => exact Nat.zero_le _\n      | succ n =>\n          change 9 :: (motifPower [9] n ++ X) =\n            9 :: (motifPower [9] m ++ Y) at h\n          exact Nat.succ_le_succ (ih n (List.cons.inj h).2)\n\n/-- Full symmetric right-cap width, including the true center. -/\ndef capWidth (a : Frame) : Nat :=\n  2 * a.right.length + a.center.toList.length\n\n/-- Count only nines actually present in the supplied observed output. -/\ndef observedNines (Y : List Nat) : Nat :=\n  rightNineCount (⟨[], [9], Y, none⟩ : Frame)\n\n/-- The visible residual after those observed nines. -/\ndef observedCore (Y : List Nat) : List Nat :=\n  (rightNineCore (⟨[], [9], Y, none⟩ : Frame)).right\n\n/-- An upper bound on complete cap-width change, not an exact debt in the\nall-nine observed case. -/\ndef observedWeight (g : Nat) (Y : List Nat) : Int :=\n  (g : Int) - 2 * (observedNines Y : Int)\n\nprivate theorem observed_spec (Y : List Nat) :\n    Y = motifPower [9] (observedNines Y) ++ observedCore Y ∧\n      ∀ R : List Nat, observedCore Y ≠ 9 :: R := by\n  have h := right_nine_core_spec (⟨[], [9], Y, none⟩ : Frame)\n  exact ⟨h.1, h.2.1⟩\n\nprivate theorem stop_append (V S : List Nat)\n    (hstop : ∀ R : List Nat, V ≠ 9 :: R) (hne : V ≠ []) :\n    ∀ R : List Nat, V ++ S ≠ 9 :: R := by\n  cases V with\n  | nil => exact False.elim (hne rfl)\n  | cons q V =>\n      intro R h\n      have hq : q = 9 := (List.cons.inj h).1\n      apply hstop V\n      exact congrArg (fun x : Nat => x :: V) hq\n\nprivate theorem path_high {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) : s.high ≤ 1 → t.high ≤ 1 := by\n  induction hp with\n  | nil s => exact fun h => h\n  | cons he ht ih =>\n      intro _\n      exact ih he.2.2.1\n\nprivate theorem path_overflow {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    t.overflow = s.overflow := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    have hnext := congrArg State.overflow he.2.2.2.2\n    change t.overflow = s.overflow at hnext\n    exact ih.trans hnext\n\nprivate theorem transition_delay_bounds {s t : State} {q : Nat}\n    (he : Transition s q t) :\n    (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  rw [he.2.2.2.2]\n  change (-1 : Int) ≤\n      (if s.overflow = 0 then (-1 : Int)\n        else Int.ofNat ((q + t.high) % 10)) ∧\n    (if s.overflow = 0 then (-1 : Int)\n      else Int.ofNat ((q + t.high) % 10)).toNat ≤ 9\n  by_cases hz : s.overflow = 0\n  · rw [if_pos hz]\n    decide\n  · rw [if_neg hz]\n    change (-1 : Int) ≤ Int.ofNat ((q + t.high) % 10) ∧\n      (q + t.high) % 10 ≤ 9\n    have hNonneg : (0 : Int) ≤ Int.ofNat ((q + t.high) % 10) := by\n      change Int.NonNeg (Int.ofNat ((q + t.high) % 10))\n      exact Int.NonNeg.mk _\n    constructor <;> omega\n\nprivate theorem path_window_bounds {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ((-1 : Int) ≤ s.delay ∧ s.delay.toNat ≤ 9) →\n      (∀ q ∈ xs, q ≤ 18) ∧ (∀ q ∈ ys, q ≤ 18) ∧\n        (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  induction hp with\n  | nil s =>\n      intro hs\n      refine ⟨?_, ?_, hs.1, hs.2⟩\n      · intro q h\n        cases h\n      · intro q h\n        cases h\n  | @cons s t u q xs ys he ht ih =>\n      intro hs\n      obtain ⟨hxs, hys, hlu, hu⟩ := ih (transition_delay_bounds he)\n      have hem : emit s q t.high ≤ 18 := by\n        have hd := hs.2\n        unfold emit\n        split <;> omega\n      refine ⟨?_, ?_, hlu, hu⟩\n      · intro a ha\n        simp only [List.mem_cons] at ha\n        rcases ha with h | h\n        · rw [h]\n          exact he.1\n        · exact hxs a h\n      · intro a ha\n        simp only [List.mem_cons] at ha\n        rcases ha with h | h\n        · rw [h]\n          exact hem\n        · exact hys a h\n\n/-- Exact right-cap width debt from the existing original layout and\ntrue-center balance. The left cap and original terminal are not discarded. -/\ntheorem edge_right_cap_width {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow := by\n  have ht := edge_total_budget e\n  have hl := edge_left_budget e\n  have hc := edge_center_overflow_balance e\n  have hs := e.added_split\n  rw [hMotif] at ht hl\n  simp only [hBridge, List.length_cons, List.length_nil,\n    Nat.one_mul, Nat.add_zero] at ht hl\n  dsimp [capWidth]\n  omega\n\n/-- The unseen remainder is explicit in both branches. A visible strict\ncoefficient fixes the actual removed-nine count; an all-nine observation\ndoes not locate the first unseen strict coefficient or the true center. -/\ntheorem nine_output_prefix_split (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R) := by\n  have hY := observed_spec Y\n  have hh : motifPower [9] (observedNines Y) ++\n      (observedCore Y ++ S) = motifPower [9] r ++ R := by\n    rw [← List.append_assoc, ← hY.1]\n    exact hWhole\n  have hle := prefix_count_le (observedNines Y) r\n    (observedCore Y ++ S) R hStop hh\n  refine ⟨hle, ?_, ?_⟩\n  · intro hv\n    have hge := prefix_count_le r (observedNines Y) R\n      (observedCore Y ++ S) (stop_append _ _ hY.2 hv) hh.symm\n    have he : r = observedNines Y := by omega\n    refine ⟨he, ?_⟩\n    have hc : motifPower [9] (observedNines Y) ++\n        (observedCore Y ++ S) =\n      motifPower [9] (observedNines Y) ++ R := by\n      simpa only [he] using hh\n    exact (List.append_cancel_left hc).symm\n  · intro hv\n    have hy : Y = motifPower [9] (observedNines Y) := by\n      simpa only [hv, List.append_nil] using hY.1\n    have hn : observedNines Y + (r - observedNines Y) = r := by omega\n    have hp : motifPower [9] r =\n        motifPower [9] (observedNines Y) ++\n          motifPower [9] (r - observedNines Y) := by\n      rw [power_append, hn]\n    refine ⟨hy, ?_, ?_⟩\n    · have hlen := congrArg List.length hy\n      simp only [power_length, List.length_cons, List.length_nil,\n        Nat.one_mul] at hlen\n      omega\n    · apply List.append_cancel_left (as := motifPower [9] (observedNines Y))\n      calc\n        motifPower [9] (observedNines Y) ++ S =\n            motifPower [9] r ++ R := by\n          simpa only [hv, List.nil_append] using hh\n        _ = (motifPower [9] (observedNines Y) ++\n            motifPower [9] (r - observedNines Y)) ++ R := by rw [hp]\n        _ = motifPower [9] (observedNines Y) ++\n            (motifPower [9] (r - observedNines Y) ++ R) :=\n          List.append_assoc _ _ _\n\n/-- A bounded observation of a complete original edge. The actual cut\nstate has binary low and reverse carries, and the full untouched suffix,\nfinish, terminal coefficient, and true center remain explicit.\nThe observed weight is exact after a visible strict output, but only an\nupper bound when the observed output consists entirely of nines. -/\ntheorem nine_cap_window_sound {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1 := by\n  have hp : PairPath e.port (a.right.take K ++ a.right.drop K)\n      e.outRight e.finish := by\n    rw [List.take_append_drop]\n    exact e.suffix\n  obtain ⟨u, Y, Z, hYZ, hY, hZ⟩ := pairPath_split hp\n  obtain ⟨_, _, _, _, hpl⟩ := path_charge_budget e.prefixPath\n    (by simp [initial])\n  obtain ⟨_, _, _, _, hul⟩ := path_charge_budget hY hpl\n  have hph : e.port.high ≤ 1 := path_high e.prefixPath\n    (by change e.overflow ≤ 1; exact e.start_valid)\n  have huh : u.high ≤ 1 := path_high hY hph\n  have hd0 : (-1 : Int) ≤ (initial e.overflow).delay ∧\n      (initial e.overflow).delay.toNat ≤ 9 := by\n    change (-1 : Int) ≤ (if e.overflow = 0 then (-1 : Int) else 1) ∧\n      (if e.overflow = 0 then (-1 : Int) else 1).toNat ≤ 9\n    by_cases hz : e.overflow = 0\n    · simp only [if_pos hz] <;> decide\n    · simp only [if_neg hz] <;> decide\n  have hdp := (path_window_bounds e.prefixPath hd0).2.2\n  obtain ⟨hxs, hys, huld, hud⟩ := path_window_bounds hY hdp\n  have huhd : u.delay ≤ 9 := by omega\n  have hpo := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at hpo\n  have huo : u.overflow = e.overflow := (path_overflow hY).trans hpo\n  have hylen := path_length hY\n  have hyK : Y.length ≤ K := by\n    rw [hylen, List.length_take]\n    omega\n  have hright : Y ++ (Z ++ (terminalExtra e.finish a.center).toList) =\n      motifPower [9] e.rightAdded ++ b.right := by\n    have h := e.right_layout\n    simpa only [hBridge, List.nil_append, hMotif, hYZ,\n      List.append_assoc] using h\n  have hobs := nine_output_prefix_split Y\n    (Z ++ (terminalExtra e.finish a.center).toList)\n    b.right e.rightAdded hCore hright\n  have hwidth := edge_right_cap_width e hMotif hBridge\n  have hnlen : observedNines Y ≤ Y.length := by\n    have h := congrArg List.length (observed_spec Y).1\n    simp only [List.length_append, power_length, List.length_cons,\n      List.length_nil, Nat.one_mul] at h\n    omega\n  have hweight : (capWidth b : Int) - (capWidth a : Int) ≤\n      observedWeight e.overflow Y := by\n    have hn := hobs.1\n    dsimp [observedWeight]\n    omega\n  have hlo : -(2 * (K : Int)) ≤ observedWeight e.overflow Y := by\n    dsimp [observedWeight]\n    omega\n  have hhi : observedWeight e.overflow Y ≤ 1 := by\n    have hg := e.start_valid\n    dsimp [observedWeight]\n    omega\n  refine ⟨u, Y, Z, hY, hZ, hYZ, hylen, hyK, huo, hul, huh, huld, huhd,\n    hxs, hys, e.terminal, e.center_layout.symm, hobs.1, ?_,\n    hobs.2.2, hweight, hlo, hhi⟩\n  intro hv\n  obtain ⟨hr, hb⟩ := hobs.2.1 hv\n  refine ⟨hr, hb, ?_⟩\n  dsimp [observedWeight]\n  omega\n\n#print axioms P196.OriginalMotifNineCapWindow.capWidth\n#print axioms P196.OriginalMotifNineCapWindow.observedNines\n#print axioms P196.OriginalMotifNineCapWindow.observedCore\n#print axioms P196.OriginalMotifNineCapWindow.observedWeight\n#print axioms P196.OriginalMotifNineCapWindow.edge_right_cap_width\n#print axioms P196.OriginalMotifNineCapWindow.nine_output_prefix_split\n#print axioms P196.OriginalMotifNineCapWindow.nine_cap_window_sound\n\nend P196.OriginalMotifNineCapWindow\n",
     "full_driver_utf8": "import P196.OriginalMotifNineCapWindow\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifNineCapWindow\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : Frame → Nat := capWidth\n\nexample : List Nat → Nat := observedNines\n\nexample : List Nat → List Nat := observedCore\n\nexample : Nat → List Nat → Int := observedWeight\n\nexample {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow :=\n  edge_right_cap_width e hMotif hBridge\n\nexample (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R) :=\n  nine_output_prefix_split Y S R r hStop hWhole\n\nexample {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1 :=\n  nine_cap_window_sound e hMotif hBridge hCore K\n\n#print axioms P196.OriginalMotifNineCapWindow.capWidth\n#print axioms P196.OriginalMotifNineCapWindow.observedNines\n#print axioms P196.OriginalMotifNineCapWindow.observedCore\n#print axioms P196.OriginalMotifNineCapWindow.observedWeight\n#print axioms P196.OriginalMotifNineCapWindow.edge_right_cap_width\n#print axioms P196.OriginalMotifNineCapWindow.nine_output_prefix_split\n#print axioms P196.OriginalMotifNineCapWindow.nine_cap_window_sound\n"
   },
   "complete_declarations": {
     "document": {
-      "git_blob": "d36e2d57c1d8f1d7bc290a186dd635026e9dfdbb",
-      "bytes": 50227,
-      "sha256": "ae77f0878552b0cec3794f10c90e1501b00209b410b601b535aa5497fac50b32"
+      "git_blob": "e58a006c05d11477e2a8d2456572824113b3bafb",
+      "bytes": 50632,
+      "sha256": "65a9c24c3cfd2352188a5bd8d8655a6e841d8d1c8b1b20001fbe4db0e309d887"
     },
     "path": [
       "declarations"
@@ -35,11 +35,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.path_length",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 1146,
       "source_end_utf16": 1383,
@@ -67,11 +67,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.power_length",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 1385,
       "source_end_utf16": 1630,
@@ -99,11 +99,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.power_append",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 1632,
       "source_end_utf16": 2029,
@@ -131,11 +131,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.prefix_count_le",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 2031,
       "source_end_utf16": 2668,
@@ -163,11 +163,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.capWidth",
       "kind": "def",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 2736,
       "source_end_utf16": 2815,
@@ -195,11 +195,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.observedNines",
       "kind": "def",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 2891,
       "source_end_utf16": 2978,
@@ -227,11 +227,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.observedCore",
       "kind": "def",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3036,
       "source_end_utf16": 3134,
@@ -259,11 +259,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.observedWeight",
       "kind": "def",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3237,
       "source_end_utf16": 3331,
@@ -291,11 +291,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.observed_spec",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3333,
       "source_end_utf16": 3575,
@@ -323,11 +323,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.stop_append",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3577,
       "source_end_utf16": 3919,
@@ -355,11 +355,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.path_high",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3921,
       "source_end_utf16": 4150,
@@ -387,11 +387,11 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.path_overflow",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 4152,
       "source_end_utf16": 4475,
@@ -419,27 +419,27 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.transition_delay_bounds",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 4477,
-      "source_end_utf16": 5029,
+      "source_end_utf16": 5180,
       "source_start_byte": 4521,
-      "source_end_byte": 5093,
+      "source_end_byte": 5246,
       "full_header": "private theorem transition_delay_bounds {s t : State} {q : Nat}\n    (he : Transition s q t) :\n    (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9",
-      "full_declaration": "private theorem transition_delay_bounds {s t : State} {q : Nat}\n    (he : Transition s q t) :\n    (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  rw [he.2.2.2.2]\n  change (-1 : Int) ≤\n      (if s.overflow = 0 then (-1 : Int)\n        else Int.ofNat ((q + t.high) % 10)) ∧\n    (if s.overflow = 0 then (-1 : Int)\n      else Int.ofNat ((q + t.high) % 10)).toNat ≤ 9\n  by_cases hz : s.overflow = 0\n  · rw [if_pos hz]\n    decide\n  · rw [if_neg hz]\n    change (-1 : Int) ≤ Int.ofNat ((q + t.high) % 10) ∧\n      (q + t.high) % 10 ≤ 9\n    constructor <;> omega",
+      "full_declaration": "private theorem transition_delay_bounds {s t : State} {q : Nat}\n    (he : Transition s q t) :\n    (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  rw [he.2.2.2.2]\n  change (-1 : Int) ≤\n      (if s.overflow = 0 then (-1 : Int)\n        else Int.ofNat ((q + t.high) % 10)) ∧\n    (if s.overflow = 0 then (-1 : Int)\n      else Int.ofNat ((q + t.high) % 10)).toNat ≤ 9\n  by_cases hz : s.overflow = 0\n  · rw [if_pos hz]\n    decide\n  · rw [if_neg hz]\n    change (-1 : Int) ≤ Int.ofNat ((q + t.high) % 10) ∧\n      (q + t.high) % 10 ≤ 9\n    have hNonneg : (0 : Int) ≤ Int.ofNat ((q + t.high) % 10) := by\n      change Int.NonNeg (Int.ofNat ((q + t.high) % 10))\n      exact Int.NonNeg.mk _\n    constructor <;> omega",
       "header_identity": {
         "git_blob": "fec53a74883183af5a4aa2c95384dc5311dcb0fb",
         "bytes": 144,
         "sha256": "908dd4d7ade7899f8c2e1421f5df9e4343552a34971b3e8b01b6e3d9849aeafd"
       },
       "declaration_identity": {
-        "git_blob": "0be2ff0d4ebb25f7c0be50202d16baf299df5c29",
-        "bytes": 572,
-        "sha256": "68eb05045703b746811674bf23bf28119119b1a5449fc92e9d9d63b7d1e834e3"
+        "git_blob": "aa17727ec6e1f256bcc311bf807f27618d35a48a",
+        "bytes": 725,
+        "sha256": "c4bb4671cc11dcc7dac4bbdb8a5e078a0e1e79610e50a32acb5494a19cfbb1c6"
       },
       "usage": "OWN_DECLARATION",
       "index": 12
@@ -451,16 +451,16 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.path_window_bounds",
       "kind": "theorem",
       "private": true,
-      "visibility": "PRIVATE_LOCAL",
+      "visibility": "private_literal_donor_or_local",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 5031,
-      "source_end_utf16": 5993,
-      "source_start_byte": 5095,
-      "source_end_byte": 6109,
+      "source_start_utf16": 5182,
+      "source_end_utf16": 6144,
+      "source_start_byte": 5248,
+      "source_end_byte": 6262,
       "full_header": "private theorem path_window_bounds {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ((-1 : Int) ≤ s.delay ∧ s.delay.toNat ≤ 9) →\n      (∀ q ∈ xs, q ≤ 18) ∧ (∀ q ∈ ys, q ≤ 18) ∧\n        (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9",
       "full_declaration": "private theorem path_window_bounds {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ((-1 : Int) ≤ s.delay ∧ s.delay.toNat ≤ 9) →\n      (∀ q ∈ xs, q ≤ 18) ∧ (∀ q ∈ ys, q ≤ 18) ∧\n        (-1 : Int) ≤ t.delay ∧ t.delay.toNat ≤ 9 := by\n  induction hp with\n  | nil s =>\n      intro hs\n      refine ⟨?_, ?_, hs.1, hs.2⟩\n      · intro q h\n        cases h\n      · intro q h\n        cases h\n  | @cons s t u q xs ys he ht ih =>\n      intro hs\n      obtain ⟨hxs, hys, hlu, hu⟩ := ih (transition_delay_bounds he)\n      have hem : emit s q t.high ≤ 18 := by\n        have hd := hs.2\n        unfold emit\n        split <;> omega\n      refine ⟨?_, ?_, hlu, hu⟩\n      · intro a ha\n        simp only [List.mem_cons] at ha\n        rcases ha with h | h\n        · rw [h]\n          exact he.1\n        · exact hxs a h\n      · intro a ha\n        simp only [List.mem_cons] at ha\n        rcases ha with h | h\n        · rw [h]\n          exact hem\n        · exact hys a h",
       "header_identity": {
@@ -483,16 +483,16 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.edge_right_cap_width",
       "kind": "theorem",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 6142,
-      "source_end_utf16": 6610,
-      "source_start_byte": 6258,
-      "source_end_byte": 6726,
+      "source_start_utf16": 6293,
+      "source_end_utf16": 6761,
+      "source_start_byte": 6411,
+      "source_end_byte": 6879,
       "full_header": "theorem edge_right_cap_width {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow",
       "full_declaration": "theorem edge_right_cap_width {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow := by\n  have ht := edge_total_budget e\n  have hl := edge_left_budget e\n  have hc := edge_center_overflow_balance e\n  have hs := e.added_split\n  rw [hMotif] at ht hl\n  simp only [hBridge, List.length_cons, List.length_nil,\n    Nat.one_mul, Nat.add_zero] at ht hl\n  dsimp [capWidth]\n  omega",
       "header_identity": {
@@ -515,16 +515,16 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.nine_output_prefix_split",
       "kind": "theorem",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 6832,
-      "source_end_utf16": 8978,
-      "source_start_byte": 6948,
-      "source_end_byte": 9136,
+      "source_start_utf16": 6983,
+      "source_end_utf16": 9129,
+      "source_start_byte": 7101,
+      "source_end_byte": 9289,
       "full_header": "theorem nine_output_prefix_split (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R)",
       "full_declaration": "theorem nine_output_prefix_split (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R) := by\n  have hY := observed_spec Y\n  have hh : motifPower [9] (observedNines Y) ++\n      (observedCore Y ++ S) = motifPower [9] r ++ R := by\n    rw [← List.append_assoc, ← hY.1]\n    exact hWhole\n  have hle := prefix_count_le (observedNines Y) r\n    (observedCore Y ++ S) R hStop hh\n  refine ⟨hle, ?_, ?_⟩\n  · intro hv\n    have hge := prefix_count_le r (observedNines Y) R\n      (observedCore Y ++ S) (stop_append _ _ hY.2 hv) hh.symm\n    have he : r = observedNines Y := by omega\n    refine ⟨he, ?_⟩\n    have hc : motifPower [9] (observedNines Y) ++\n        (observedCore Y ++ S) =\n      motifPower [9] (observedNines Y) ++ R := by\n      simpa only [he] using hh\n    exact (List.append_cancel_left hc).symm\n  · intro hv\n    have hy : Y = motifPower [9] (observedNines Y) := by\n      simpa only [hv, List.append_nil] using hY.1\n    have hn : observedNines Y + (r - observedNines Y) = r := by omega\n    have hp : motifPower [9] r =\n        motifPower [9] (observedNines Y) ++\n          motifPower [9] (r - observedNines Y) := by\n      rw [power_append, hn]\n    refine ⟨hy, ?_, ?_⟩\n    · have hlen := congrArg List.length hy\n      simp only [power_length, List.length_cons, List.length_nil,\n        Nat.one_mul] at hlen\n      omega\n    · apply List.append_cancel_left (as := motifPower [9] (observedNines Y))\n      calc\n        motifPower [9] (observedNines Y) ++ S =\n            motifPower [9] r ++ R := by\n          simpa only [hv, List.nil_append] using hh\n        _ = (motifPower [9] (observedNines Y) ++\n            motifPower [9] (r - observedNines Y)) ++ R := by rw [hp]\n        _ = motifPower [9] (observedNines Y) ++\n            (motifPower [9] (r - observedNines Y) ++ R) :=\n          List.append_assoc _ _ _",
       "header_identity": {
@@ -547,16 +547,16 @@
       "qualified_name": "P196.OriginalMotifNineCapWindow.nine_cap_window_sound",
       "kind": "theorem",
       "private": false,
-      "visibility": "PUBLIC_NEW_SOURCE",
+      "visibility": "public",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 9326,
-      "source_end_utf16": 13222,
-      "source_start_byte": 9484,
-      "source_end_byte": 13528,
+      "source_start_utf16": 9477,
+      "source_end_utf16": 13373,
+      "source_start_byte": 9637,
+      "source_end_byte": 13681,
       "full_header": "theorem nine_cap_window_sound {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1",
       "full_declaration": "theorem nine_cap_window_sound {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1 := by\n  have hp : PairPath e.port (a.right.take K ++ a.right.drop K)\n      e.outRight e.finish := by\n    rw [List.take_append_drop]\n    exact e.suffix\n  obtain ⟨u, Y, Z, hYZ, hY, hZ⟩ := pairPath_split hp\n  obtain ⟨_, _, _, _, hpl⟩ := path_charge_budget e.prefixPath\n    (by simp [initial])\n  obtain ⟨_, _, _, _, hul⟩ := path_charge_budget hY hpl\n  have hph : e.port.high ≤ 1 := path_high e.prefixPath\n    (by change e.overflow ≤ 1; exact e.start_valid)\n  have huh : u.high ≤ 1 := path_high hY hph\n  have hd0 : (-1 : Int) ≤ (initial e.overflow).delay ∧\n      (initial e.overflow).delay.toNat ≤ 9 := by\n    change (-1 : Int) ≤ (if e.overflow = 0 then (-1 : Int) else 1) ∧\n      (if e.overflow = 0 then (-1 : Int) else 1).toNat ≤ 9\n    by_cases hz : e.overflow = 0\n    · simp only [if_pos hz] <;> decide\n    · simp only [if_neg hz] <;> decide\n  have hdp := (path_window_bounds e.prefixPath hd0).2.2\n  obtain ⟨hxs, hys, huld, hud⟩ := path_window_bounds hY hdp\n  have huhd : u.delay ≤ 9 := by omega\n  have hpo := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at hpo\n  have huo : u.overflow = e.overflow := (path_overflow hY).trans hpo\n  have hylen := path_length hY\n  have hyK : Y.length ≤ K := by\n    rw [hylen, List.length_take]\n    omega\n  have hright : Y ++ (Z ++ (terminalExtra e.finish a.center).toList) =\n      motifPower [9] e.rightAdded ++ b.right := by\n    have h := e.right_layout\n    simpa only [hBridge, List.nil_append, hMotif, hYZ,\n      List.append_assoc] using h\n  have hobs := nine_output_prefix_split Y\n    (Z ++ (terminalExtra e.finish a.center).toList)\n    b.right e.rightAdded hCore hright\n  have hwidth := edge_right_cap_width e hMotif hBridge\n  have hnlen : observedNines Y ≤ Y.length := by\n    have h := congrArg List.length (observed_spec Y).1\n    simp only [List.length_append, power_length, List.length_cons,\n      List.length_nil, Nat.one_mul] at h\n    omega\n  have hweight : (capWidth b : Int) - (capWidth a : Int) ≤\n      observedWeight e.overflow Y := by\n    have hn := hobs.1\n    dsimp [observedWeight]\n    omega\n  have hlo : -(2 * (K : Int)) ≤ observedWeight e.overflow Y := by\n    dsimp [observedWeight]\n    omega\n  have hhi : observedWeight e.overflow Y ≤ 1 := by\n    have hg := e.start_valid\n    dsimp [observedWeight]\n    omega\n  refine ⟨u, Y, Z, hY, hZ, hYZ, hylen, hyK, huo, hul, huh, huld, huhd,\n    hxs, hys, e.terminal, e.center_layout.symm, hobs.1, ?_,\n    hobs.2.2, hweight, hlo, hhi⟩\n  intro hv\n  obtain ⟨hr, hb⟩ := hobs.2.1 hv\n  refine ⟨hr, hb, ?_⟩\n  dsimp [observedWeight]\n  omega",
       "header_identity": {
@@ -579,9 +579,9 @@
       "name": "capWidth",
       "qualified_name": "P196.OriginalMotifNineCapWindow.capWidth",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 2736,
       "source_end_utf16": 2766,
@@ -616,9 +616,9 @@
       "name": "observedNines",
       "qualified_name": "P196.OriginalMotifNineCapWindow.observedNines",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 2891,
       "source_end_utf16": 2929,
@@ -653,9 +653,9 @@
       "name": "observedCore",
       "qualified_name": "P196.OriginalMotifNineCapWindow.observedCore",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3036,
       "source_end_utf16": 3078,
@@ -690,9 +690,9 @@
       "name": "observedWeight",
       "qualified_name": "P196.OriginalMotifNineCapWindow.observedWeight",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
       "source_start_utf16": 3237,
       "source_end_utf16": 3286,
@@ -727,14 +727,14 @@
       "name": "edge_right_cap_width",
       "qualified_name": "P196.OriginalMotifNineCapWindow.edge_right_cap_width",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 6142,
-      "source_end_utf16": 6321,
-      "source_start_byte": 6258,
-      "source_end_byte": 6437,
+      "source_start_utf16": 6293,
+      "source_end_utf16": 6472,
+      "source_start_byte": 6411,
+      "source_end_byte": 6590,
       "complete_source_type": "theorem edge_right_cap_width {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow",
       "complete_imported_type": "{a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow",
       "complete_driver_type_header": "example {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = []) :\n    capWidth b + 2 * e.rightAdded = capWidth a + e.overflow",
@@ -764,14 +764,14 @@
       "name": "nine_output_prefix_split",
       "qualified_name": "P196.OriginalMotifNineCapWindow.nine_output_prefix_split",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 6832,
-      "source_end_utf16": 7262,
-      "source_start_byte": 6948,
-      "source_end_byte": 7400,
+      "source_start_utf16": 6983,
+      "source_end_utf16": 7413,
+      "source_start_byte": 7101,
+      "source_end_byte": 7553,
       "complete_source_type": "theorem nine_output_prefix_split (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R)",
       "complete_imported_type": "(Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R)",
       "complete_driver_type_header": "example (Y S R : List Nat) (r : Nat)\n    (hStop : ∀ U : List Nat, R ≠ 9 :: U)\n    (hWhole : Y ++ S = motifPower [9] r ++ R) :\n    observedNines Y ≤ r ∧\n      (observedCore Y ≠ [] →\n        r = observedNines Y ∧ R = observedCore Y ++ S) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        S = motifPower [9] (r - observedNines Y) ++ R)",
@@ -801,14 +801,14 @@
       "name": "nine_cap_window_sound",
       "qualified_name": "P196.OriginalMotifNineCapWindow.nine_cap_window_sound",
       "source": {
-        "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
-        "bytes": 14008,
-        "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+        "git_blob": "db02d08451deb1f17a8f8e03e57fe1c2ff304274",
+        "bytes": 14161,
+        "sha256": "fece3b60e688d28dc8df12c095151c20c8fedfdc46769539a625521916a3cd8c"
       },
-      "source_start_utf16": 9326,
-      "source_end_utf16": 10679,
-      "source_start_byte": 9484,
-      "source_end_byte": 10925,
+      "source_start_utf16": 9477,
+      "source_end_utf16": 10830,
+      "source_start_byte": 9637,
+      "source_end_byte": 11078,
       "complete_source_type": "theorem nine_cap_window_sound {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1",
       "complete_imported_type": "{a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1",
       "complete_driver_type_header": "example {a b : Frame} (e : MotifEdge a b)\n    (hMotif : b.motif = [9]) (hBridge : e.bridge = [])\n    (hCore : ∀ R : List Nat, b.right ≠ 9 :: R) (K : Nat) :\n    ∃ (u : State) (Y Z : List Nat),\n      PairPath e.port (a.right.take K) Y u ∧\n      PairPath u (a.right.drop K) Z e.finish ∧\n      e.outRight = Y ++ Z ∧\n      Y.length = (a.right.take K).length ∧ Y.length ≤ K ∧\n      u.overflow = e.overflow ∧ u.low ≤ 1 ∧ u.high ≤ 1 ∧\n      (-1 : Int) ≤ u.delay ∧ u.delay ≤ 9 ∧\n      (∀ q ∈ a.right.take K, q ≤ 18) ∧ (∀ q ∈ Y, q ≤ 18) ∧\n      Terminal e.finish a.center ∧\n      b.center = terminalCenter e.finish a.center ∧\n      observedNines Y ≤ e.rightAdded ∧\n      (observedCore Y ≠ [] →\n        e.rightAdded = observedNines Y ∧\n        b.right = observedCore Y ++\n          (Z ++ (terminalExtra e.finish a.center).toList) ∧\n        (capWidth b : Int) - (capWidth a : Int) =\n          observedWeight e.overflow Y) ∧\n      (observedCore Y = [] →\n        Y = motifPower [9] (observedNines Y) ∧\n        observedNines Y = Y.length ∧\n        Z ++ (terminalExtra e.finish a.center).toList =\n          motifPower [9] (e.rightAdded - observedNines Y) ++ b.right) ∧\n      (capWidth b : Int) - (capWidth a : Int) ≤\n        observedWeight e.overflow Y ∧\n      -(2 * (K : Int)) ≤ observedWeight e.overflow Y ∧\n      observedWeight e.overflow Y ≤ 1",
@@ -836,9 +836,9 @@
   ],
   "full_type_packet": {
     "document": {
-      "git_blob": "10fd5fa8fcec85ee250eeabf180c112cd0da3699",
+      "git_blob": "ee9d9708953b9b03b87b178d6ef5b15ac639a674",
       "bytes": 24082,
-      "sha256": "eeb09943600a2cb8c5eac6e448a9660e283af596dfd9ec8340ff5fa7bee56847"
+      "sha256": "006d3b2f7337347878bead79afd33a0c9bc4c01346cdcbdd486c283ee3bae7f6"
     },
     "path": [
       "types"
@@ -869,9 +869,9 @@
   ],
   "used_defining_contracts": {
     "document": {
-      "git_blob": "da715952b94f254bf05e7e0d50640a096c450474",
+      "git_blob": "2ae442a5d2d0320b2cb84df7cbe4c8d3e1d998c1",
       "bytes": 359096,
-      "sha256": "6fbf8916eef8ad0ccd2bd3a8da09c084ca71cb7b72e8339c2d57da9abe8d7621"
+      "sha256": "5f9e6fb2424d65746348e671cb1ca93bc08267e65822c3f0ca86eeb810f49950"
     },
     "path": [
       "contracts"
@@ -5205,9 +5205,9 @@
   ],
   "standard_library_contracts": {
     "document": {
-      "git_blob": "501a519d4fdac30495742acbe51c5f7e889352c4",
-      "bytes": 753219,
-      "sha256": "38a243a32ff3c01e25314a0658945f82c3ea880f4f1bc9f9df553733651603dc"
+      "git_blob": "b701008fd1db7e81f3033c1ec5c6a5d932998e19",
+      "bytes": 767528,
+      "sha256": "98f4697d8782b8677a026ab844194fdcfb1fb86ea0b7365a3ef2da6591b85d57"
     },
     "path": [
       "contracts"
@@ -5215,9 +5215,9 @@
   },
   "dependency_closure": {
     "document": {
-      "git_blob": "06d9de6ddada347b861527ad0701f7f22db686d2",
-      "bytes": 739175,
-      "sha256": "13b24ab2192c3b3539bff4c591883fa2ea2765aa1a2724d1e7448f12f77b62ac"
+      "git_blob": "a87eff33d33bfcc4641e5680906e9a1362c9eabe",
+      "bytes": 740285,
+      "sha256": "37bb8dbba83b504c83ca48dd13f347966b2b0fe0871c92681ebbab0c92683be9"
     },
     "path": [
       "nodes"
@@ -5246,9 +5246,9 @@
     }
   },
   "current_qualification": {
-    "git_blob": "b390ffc2236ea64438ff5c6af448876976def3fb",
-    "bytes": 171723,
-    "sha256": "2a82e594eaab209fa06a4620bbf586e5a2d86c739f0704c3bc95c18a2848365d"
+    "git_blob": "dec6a37e1ba152b3f71791c9aca37335cf49a6b0",
+    "bytes": 172537,
+    "sha256": "8c60cd1769703f8e2e65fec6c28a5d7eb4efba7e77aa305eef65b3821ab82b22"
   },
   "parents": [
     {
@@ -5265,9 +5265,9 @@
       },
       "qualification": {
         "document": {
-          "git_blob": "7f32f927023d9216a707089157d6717bcbcc5702",
-          "bytes": 904918,
-          "sha256": "976500d6f7da63d3c8f144ac96589d61c67a0e4fa1b81712c4824d8a73e39fc0"
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
         },
         "path": [
           "providers",
@@ -5440,7 +5440,7 @@
           ]
         }
       },
-      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_QUALIFIED"
+      "status": "ACTUAL195_QUALIFIED_SOURCE_AND_IMPORTED_TYPES"
     },
     {
       "module": "P196.OriginalMotifCycleSign",
@@ -5456,9 +5456,9 @@
       },
       "qualification": {
         "document": {
-          "git_blob": "7f32f927023d9216a707089157d6717bcbcc5702",
-          "bytes": 904918,
-          "sha256": "976500d6f7da63d3c8f144ac96589d61c67a0e4fa1b81712c4824d8a73e39fc0"
+          "git_blob": "c440817a18a48edc104b80ad1e46a1a5bb7876d4",
+          "bytes": 922424,
+          "sha256": "9aad97fea4351e0486f71b8b851e161a8fb1886bfab8d0cb74610954db7d7726"
         },
         "path": [
           "providers",
@@ -5627,7 +5627,7 @@
           ]
         }
       },
-      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_QUALIFIED"
+      "status": "ACTUAL195_QUALIFIED_SOURCE_AND_IMPORTED_TYPES"
     }
   ],
   "direct_imports": [
@@ -5635,29 +5635,29 @@
     "P196.OriginalMotifCycleSign"
   ],
   "whole_addition": {
-    "git_blob": "1bf3cfe5ce610b2e3c427db9cef904696b66aac2",
-    "bytes": 19161,
-    "sha256": "9579377365d94a8f2695e4a88cf200f257c3177677291f4d0275d20fbc13a486"
+    "git_blob": "97ec64f7b83b16d38ca8c7ecea0fb583fdba1b8a",
+    "bytes": 19940,
+    "sha256": "e192dcb12f52cb3e29e826270f46f5a75a31f4e1ff68185e7a5a8bf07b6b9818"
   },
   "literal_reuse": {
-    "git_blob": "cda8bda933079a88187c1a1d2ad62b3c3392eb7f",
-    "bytes": 54095,
-    "sha256": "a9e908439a038ad45288651ce8c1fbd5c148f5d88a06582af42db374bdc92cef"
+    "git_blob": "8ac7d0210ddced240ef92687f78eef5344874c6c",
+    "bytes": 55145,
+    "sha256": "62ec5d2200d566a946c27acb312b8e8d20c1c2c79e5ab3605512a1e77ab8aabb"
   },
   "source_packet": {
-    "git_blob": "7fdf1359c6a329a386b8b9323273bb8b6723f236",
-    "bytes": 26686,
-    "sha256": "afd93300648c34b9e5812d68d5131ce0a738836324e8086e6a0d7aea021805e8"
+    "git_blob": "d7488484bf3a75b3a25eaf3e46ac870af1aae0cb",
+    "bytes": 28570,
+    "sha256": "12c2e735ae3b835402bd5508974ef6c4c555a59c30d5568a22cca46bdae5c3c3"
   },
   "source_inverse": {
-    "git_blob": "3751ad3243c03babd65b5023aa51645020f40efa",
-    "bytes": 30248,
-    "sha256": "328e7d6e06273951a6ec52a858cb4cf8434ede20f46b87cf59d6e32188187f1a"
+    "git_blob": "1ca5435373a0478fbf5737aaa568ba09a4201433",
+    "bytes": 30457,
+    "sha256": "85b192bf7596723d82c6c259761dbbdd8dc85064aa6fed94e00569a73c996171"
   },
   "WORK": {
-    "git_blob": "7120c2967a5af81bcbc8e631c74eeb263800fa89",
-    "bytes": 3579,
-    "sha256": "b7afcfed0c46107cc827930130eb1a2f7bd53bbb9a88bfbd1232ed223edf6371"
+    "git_blob": "04a214497c6b4607a9e236867e724fcb66e6ba29",
+    "bytes": 4552,
+    "sha256": "448c1c401bc130c56e79e8b312d85ad6cd01bbfaba5d51a541fec00995dadf1a"
   },
   "mathematical_scope": [
     "Exact cap width includes the true center; complete edge budget yields capWidth(target)+2*rightAdded=capWidth(source)+overflow.",
@@ -5687,26 +5687,26 @@
     "axiom_audits": 7,
     "project_contracts": 25,
     "whole_project_suppliers": 9,
-    "SDK_contracts": 30,
+    "SDK_contracts": 38,
     "whole_SDK_sources": 11,
     "literal_private_donors": 5,
     "qualified_parents": 29,
     "pending_parents": 0,
     "own": 1,
     "closure_modules": 30,
-    "source_bytes": 14008,
+    "source_bytes": 14161,
     "driver_bytes": 3016
   },
   "static_checks": {
     "checker": {
-      "git_blob": "da6a9bfa3dbf11c3a1a3acf8e1ab49a63ad771f7",
-      "bytes": 10828,
-      "sha256": "5ca0a29d3d35b87f465f93bcf0c2872e95e5635780cc18f797887333e4818c5c"
+      "git_blob": "709daf083147804317f715645c3ce806e9f0eb0f",
+      "bytes": 11765,
+      "sha256": "5f2889352898a9e586468b245fc0f1be3ef9751b369aaf9a74ea34058434586b"
     },
     "inputs": {
-      "git_blob": "6fc62c39765d7c39f396ee414582d4f4510712ad",
-      "bytes": 3858,
-      "sha256": "0cd5274b5f36f0f2ed758d17ade4764bc0b818fd686189faa79cd071470b4dbc"
+      "git_blob": "7a038e2550aaea6f60f5dd37470297ad3ab21a22",
+      "bytes": 4779,
+      "sha256": "593ba5610031c10072fd40d8f41bd6a6b011d3cee8945f86dcf5c413bea084bb"
     },
     "entrypoint": "audit(input,rawByBlob,H)",
     "hash_helper": {
@@ -5715,21 +5715,26 @@
       "sha256": "02fc114713d98fb1ecd7fd4e8d6ff9b4567bc17bb15decef5f8f3c02eda0015a"
     },
     "checks": {
-      "git_blob": "3ea7c5b9c1fac6a29c5632c5355c816e7af5d78e",
-      "bytes": 130943,
-      "sha256": "b059c9f54bf09dad7c12a59d1fdb3fb447823627d57ccf6b7856f40a61dab2ab"
+      "git_blob": "b8f87b677ea9966f57437b9b045eff55ba9f6845",
+      "bytes": 137432,
+      "sha256": "5d53f582c2c24b91506d7f98237b300149de9277f6f520588ed97ae77cf03818"
     },
-    "comparisons": 1316,
-    "findings": []
+    "comparisons": 1393,
+    "findings": [],
+    "complete_checker_derivation": {
+      "git_blob": "1855cab4b8d47603ff6b959961adc301bafd831c",
+      "bytes": 29000,
+      "sha256": "e0d9f45342b5be58602e58751b194decd0477a44a7769fdf350b79613a213fd9"
+    }
   },
   "distinct_peer": {
-    "status": "PENDING_ROOT_NARROW_REPAIR_JOIN",
+    "status": "PENDING_ROOT_MEASURED_REPAIR_AND_CURRENT_API_JOIN",
     "retained_whole_peer": {
-      "git_blob": "8918f25bf39a0644d175b6cc33c728f44377029d",
-      "bytes": 3855,
-      "sha256": "12b4940ae1e6ea1a96a34d199a3e1729a76866c378e9193ba4dfdcf881310bab"
+      "git_blob": "5f5aae0621e217f21d1ce035140c4519b0088dc6",
+      "bytes": 4578,
+      "sha256": "d19bcaf77ee15861bfe0d6324fee6b25ccf0a4e1854a18b024c94342b0c27101"
     },
-    "note": "Only the exact center-layout symmetry correction and current metadata join need fresh review; no previous body review or compiler run is repeated."
+    "note": "The previous whole source/type review remains historical. The prior source was rejected in Native37; the exact one-site successor and current complete API require distinct review. No native qualification is claimed."
   },
   "authorship": {
     "author": "/root/frontier_audit",
@@ -5780,5 +5785,40 @@
     "driver_literal": true,
     "source_invoked": false,
     "native_failure_claimed": false
-  }
+  },
+  "native37_repair": {
+    "previous_source": {
+      "git_blob": "79471d27c1ffc183b5772b119012d9e4a9804da4",
+      "bytes": 14008,
+      "sha256": "472cb29299ae1df2f1a7482acbe478ebb10f039ef9282692acde1738d15fa570"
+    },
+    "previous_API": {
+      "git_blob": "495eec8d15f743cdbc3896b8652857ceff522a9d",
+      "bytes": 282454,
+      "sha256": "9e703295c95750e6c9b34d25efa1d87014895d5cdd017ba25119a678aa7bdd0a"
+    },
+    "original_stdout": {
+      "git_blob": "b0736acd96afe25accfd1e8e6ceab3c28d082053",
+      "bytes": 830,
+      "sha256": "464e5e04fe508681c012798961bd2c9876902e9377595f4ca407c2065298c820"
+    },
+    "whole_source_inverse": {
+      "git_blob": "1ca5435373a0478fbf5737aaa568ba09a4201433",
+      "bytes": 30457,
+      "sha256": "85b192bf7596723d82c6c259761dbbdd8dc85064aa6fed94e00569a73c996171"
+    },
+    "changed_private_declaration": "transition_delay_bounds",
+    "exact_change": "Introduce nonnegativity of the identical Int.ofNat((q+t.high)%10) atom by the public Int.NonNeg.mk constructor before the retained omega proof.",
+    "headers_literal": 17,
+    "other_declarations_literal": 16,
+    "full_public_types_literal": 7,
+    "ordered_audits_literal": 7,
+    "driver_literal": true,
+    "old_source_status": "ACTUAL_NATIVE37_SOURCE_REJECTED",
+    "current_source_status": "SOURCE_ONLY_UNCOMPILED",
+    "dependent_Reset_status": "EXPLICIT_UNENTERED_AFTER_PARENT_REJECTION",
+    "source_compiler_invocations_by_author": 0,
+    "original_endpoint_requests": 0
+  },
+  "previous_preentry_repair_is_historical": true
 }
