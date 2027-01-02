@@ -1,0 +1,34 @@
+return async function(tools,H,T,store,load,planRaw,selectedPlanPin,options){
+"use strict";
+const selectedLane=options?.selected_lane;
+if(selectedLane!=="A"&&selectedLane!=="B")throw Error("EXACT_SINGLE_DISJOINT_LANE");
+const same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+if(!same(H.pin(planRaw),selectedPlanPin))throw Error("EXACT_SELECTED350_RANGE_PLAN");
+const P=JSON.parse(planRaw),N=options?.maximum_stages_per_lane??8;
+if(P.schema!=="p196.later350.disjoint-history-supervisor-plan.v1"||P.interval.base!=="534005cb99baf7d837df84f73d9c6eb4458262dd"||P.interval.target!=="4f7344d0b8a11825287814853dc0651163a47c64"||P.lanes.length!==2||P.lanes[0].first!==1||P.lanes[0].last!==175||P.lanes[1].first!==176||P.lanes[1].last!==350||P.maximum_stages_per_lane_per_dispatch!==8||!Number.isSafeInteger(N)||N<1||N>8)throw Error("DISJOINT350_EXACT_DOMAIN");
+if(!same(H.pin(load("recovery534c:raw:H")),P.shared.H)||!same(H.pin(load("recovery534c:raw:T")),P.shared.T))throw Error("LITERAL_HASH_TREE_PRIMITIVES");
+const dg=load("L350:DAG"),D=JSON.parse(dg);
+if(!same(H.pin(dg),P.DAG)||D.edges.length!==350||D.providers.length!==351)throw Error("COMPLETE350_PARENT_GRAPH");
+function state(q){
+const S=load(q.namespace+"collection");
+if(!S||S.schema!=="p196.fixed-later-main-complete-tree-collection.v1"||S.stages.length>q.last-q.first+1)throw Error("RANGE_STATE:"+q.name);
+for(let i=0;i<S.stages.length;i++){const n=q.first+i,s=S.stages[i],e=D.edges[n-1];if(s.label!==String(n).padStart(3,"0")||s.before.commit!==e.parent||s.after.commit!==e.child)throw Error("EXACT_CLOSED_EDGE:"+q.name+":"+n);}
+const next=q.first+S.stages.length;
+if(S.current!==null){const e=D.edges[next-1];if(next>q.last||S.current.label!==String(next).padStart(3,"0")||S.current.before.commit!==e.parent||S.current.after.commit!==e.child)throw Error("EXACT_ACTIVE_EDGE:"+q.name);}
+return S;
+}
+const tasks=P.lanes.map(async q=>{
+if(q.name!==selectedLane)return{name:q.name,status:"NOT_SELECTED_IN_THIS_DISPATCH"};
+if(!same(H.pin(load(q.caller_key)),q.caller)||!same(H.pin(load(q.input_key)),q.input))throw Error("EXACT_RANGE_CALLER_INPUT:"+q.name);
+for(const [k,r]of [["collector","collector"],["checker","checker"],["io-helper","IO"]])if(!same(H.pin(load(q.control+k)),P.shared[r]))throw Error("LITERAL_SHARED_CONTROL:"+q.name+":"+r);
+const S=state(q),next=q.first+S.stages.length;
+if(next>q.last)return{name:q.name,status:"ALREADY_COMPLETE_EXCLUSIVE_RANGE"};
+if(load(q.control+"blocked-publication")||load(q.control+"pending-checkpoint"))throw Error("RESOLVE_UNCERTAIN_PUBLICATION_FIRST:"+q.name);
+const count=Math.min(N,q.last-next+1),r=await new Function(load(q.caller_key))()(tools,H,T,store,load,load(q.input_key),q.input,{maximum_stages:count});
+store("later350:split:last-result:"+q.name,r);state(q);return{name:q.name,status:r.status,error:r.error||null};
+});
+const settled=await Promise.allSettled(tasks),out=settled.map((x,i)=>x.status==="fulfilled"?x.value:{name:P.lanes[i].name,status:"RETAINED_CALLER_FAILURE",error:String(x.reason)});
+const states=P.lanes.map(q=>{const s=state(q),cp=load(q.control+"checkpoint-index")||[];return{name:q.name,first:q.first,last:q.last,stages:s.stages.length,durable_edges:cp.length,current:s.current?.label||null,pending:s.pending.length,packs:s.provider_packs.length,providers:Object.keys(s.provider_index).length,failures:s.failures.length,head:load(q.control+"checkpoint-head"),blocked:!!load(q.control+"blocked-publication"),pending_checkpoint:load(q.control+"pending-checkpoint")?.identity||null};});
+const complete=states.every(x=>x.durable_edges===175&&x.stages===175&&x.current===null&&!x.pending&&!x.blocked&&!x.pending_checkpoint);
+return{schema:"p196.later350.disjoint-history-supervisor-result.v1",results:out,states,complete_pairwise350:complete,aggregate_version_join:false,original_Actions_requests:0,ref_writes:0};
+};

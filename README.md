@@ -1,15 +1,23 @@
-# P196 repository reorganization — recovery checkpoint 72
+# P196 repository reorganization
 
-This branch preserves the in-progress physical reorganization and its verification evidence. The completed reorganization has not been published to `main`; P196 remains unresolved.
+This branch preserves the ongoing physical repository migration and its exact recovery evidence. The completed reorganization has not yet been published to main.
 
 ## Current physical candidate
 
-The actual candidate is [`9b9a1bbec801ca474d59749b1b3bc505cd177105`](https://github.com/taco-jpg/p196-algorithm/tree/9b9a1bbec801ca474d59749b1b3bc505cd177105), with 146,864 tracked files and 7,768 active Lean modules. Source and history are physically placed under mathematical subjects. Since checkpoint 71, seven earlier-history batches and four latest-intake batches added 4,380 unchanged historical artifacts; exact duplicate aliases remain explicitly recorded. Three separately reviewed proof-local lint repairs preserve all 45 declaration headers and 11 original queries.
+[9b9a1bbec801ca474d59749b1b3bc505cd177105](https://github.com/taco-jpg/p196-algorithm/tree/9b9a1bbec801ca474d59749b1b3bc505cd177105) contains 146,864 tracked files and 7,768 active Lean modules. The latest newer350, frozen273 and fixed103 endpoint research batches have been physically integrated under mathematical subjects. Their exact old paths, original versions, duplicate aliases and native-tree transitions remain in the recovery records.
 
-## Recovery and verification
+## Recovery checkpoint73
 
-Read [the current state](recovery-72/STATE.json), [the immutable role index](recovery-72/INDEX.json), and [the checkpoint guide](recovery-72/README.md). Every one of the 11,692 prior index records remains literal; the index retains all 23 parts-only qualifications. The interrupted 398-file batch was recovered by reading all 64 completed native directory trees, without repeating tree writes.
+[STATE.json](recovery-73/STATE.json) records current source and CI identities, ownership, precise remaining obligations and closed original endpoint requests. [INDEX.json](recovery-73/INDEX.json) preserves all 12,296 preceding records and adds the latest whole evidence, retaining 23 explicitly parts-only streams.
 
-The full verification continuation is running on immutable CI source `4e5bee3a2bbef4058de0c82254d7ea5860cd1b7e`: [run 53228609906](https://github.com/taco-jpg/p196-algorithm/actions/runs/53228609906). Selected new-module verification is retained separately. This checkpoint grants no whole-repository native success.
+The frozen273 seven-batch actual migration review passed: 3,026 additions, 94 exact aliases, 439 complete directory occurrences and all recorded inverses. The fixed103 actual review and later350 intermediate-version closure continue.
 
-Canonical manifest/reference integration, remaining intermediate history, strict current-source native union, final maintenance gates, independent full-tree review, and normal publication to `main` remain incomplete. Exact owners, source identities, failed readbacks, closed endpoint requests, and executable recovery inputs are in the state and index.
+## Verification status
+
+[Fresh356 run53230639466](https://github.com/taco-jpg/p196-algorithm/actions/runs/53230639466) runs the reviewed source with unchanged strict compilation and official replay gates. Native9 stopped in historical fixture loading with a MemoryError before Lean compilation; the exact failure is preserved and its original log request is closed. Full current native acceptance, canonical multi-origin reference integration, final maintenance and independent whole-repository review remain pending.
+
+P196 remains unresolved. A verified conditional result is not a construction satisfying its hypotheses.
+
+## Coordination
+
+[Issue506 coordination](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8245650627) records ownership and concurrent intake. Serotine registration remains blocked by the recorded agent limit; no session identity is invented. Existing source ancestry and original attribution remain preserved.
