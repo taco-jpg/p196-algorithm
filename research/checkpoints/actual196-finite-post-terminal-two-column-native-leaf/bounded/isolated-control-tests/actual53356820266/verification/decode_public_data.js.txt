@@ -1,0 +1,7 @@
+function decode(log,H,U){
+ const mark="P196_PUBLIC_DATA_EVENT ",ev=log.split("\n").filter(l=>/^\d{4}-.* P196_PUBLIC_DATA_EVENT \{/.test(l)).map(l=>{const raw=l.slice(l.indexOf(mark)+mark.length);return {raw,e:JSON.parse(raw)}});
+ if(ev.length<2)throw Error("missing events");const h=ev[0].e,t=ev.at(-1).e,s=ev.slice(0,-1).map(x=>mark+x.raw+"\n").join("");
+ if(t.schema!=="p196-isolated-data-public-complete-v1"||h.schema!=="p196-isolated-data-public-manifest-v1"||H(s).bytes!==t.stream_bytes_before_trailer||H(s).sha256!==t.stream_sha256_before_trailer||t.events_before_trailer!==ev.length-1)throw Error("stream");
+ const fs={};for(const f of h.files){if(f.path in fs)throw Error("duplicate");const cs=ev.filter(x=>x.e.path===f.path).map(x=>x.e),bs=[];if(cs.length!==f.chunks)throw Error("chunks");for(let i=0;i<cs.length;i++){const c=cs[i],b=U.b64decode(c.base64);if(c.index!==i||c.offset!==i*12288||b.length!==c.bytes||U.sha256(b)!==c.sha256)throw Error("chunk");bs.push(...b);}const raw=new Uint8Array(bs),text=U.utf8decode(raw),pin=H(text);if(pin.bytes!==f.pin.bytes||pin.sha256!==f.pin.sha256||pin.git_blob!==f.pin.git_blob||U.utf8encode(text).length!==raw.length)throw Error("file");fs[f.path]=text;}
+ if(Object.keys(fs).length!==t.files||Object.values(fs).reduce((n,x)=>n+H(x).bytes,0)!==t.total_raw_bytes||t.total_raw_bytes!==h.total_raw_bytes)throw Error("total");return {files:fs,manifest:h,trailer:t,log:H(log)};
+}

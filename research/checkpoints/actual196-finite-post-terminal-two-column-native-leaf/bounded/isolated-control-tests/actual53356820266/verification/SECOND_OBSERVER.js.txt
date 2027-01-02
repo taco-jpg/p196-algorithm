@@ -1,0 +1,30 @@
+function verify(F,H,decode,U){
+ const checks=[],need=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const d=decode(F["JOB_LOG.txt"],H,U),r=JSON.parse(F["files/RESULT.json"]),c=JSON.parse(F["files/test.stdout.log"]),sel=JSON.parse(F["references/SELECTION.json"]);
+ need(d.manifest.head==="a9f630b42197b678284196a4c60d924bc08e135b"&&d.manifest.run==="53356820266"&&d.manifest.attempt==="1","exact-current-head-run-attempt");
+ need(d.manifest.absent.length===0&&d.manifest.redactions===0&&d.manifest.native_authorization===false,"complete-unredacted-data-only-export");
+ for(const p of ["RESULT.json","test.stdout.log","test.stderr.log"])need(d.files[p]===F["files/"+p],"whole-direct-export:"+p);
+ need(eq(d.manifest,JSON.parse(F["PUBLIC_MANIFEST.json"]))&&eq(d.trailer,JSON.parse(F["PUBLIC_TRAILER.json"])),"literal-public-envelope");
+ need(r.status==="PASS_DATA_ONLY_ISOLATED_CONTROL_TESTS_NOT_NATIVE_AUTHORIZATION"&&r.head===d.manifest.head&&r.run===d.manifest.run&&r.attempt==="1","current-data-pass");
+ need(c.status==="PASS_OFFLINE_CONTROL_TESTS_NOT_AUTHORIZATION"&&c.passed===353&&c.failed===0&&c.checks.length===353&&c.checks.every(x=>x.status==="PASS"),"all353-child-controls");
+ need(eq(r.test_result,c),"literal-child-result");
+ need(F["files/test.stderr.log"]===""&&eq(H(F["files/test.stderr.log"]),r.stderr_pin)&&eq(H(F["files/test.stdout.log"]),r.stdout_pin),"whole-empty-stderr-and-stdout");
+ need(r.python_test_processes_started===1&&r.python_test_returncode===0&&r.test_process_cleanup.started===true&&r.test_process_cleanup.returncode===0&&r.test_process_cleanup.signals.length===0,"one-successful-child-cleanup");
+ need(eq(c.real_network_or_process_attempts,[])&&c.native===0&&c.provider_execution===0&&c.claim_mutations===0&&c.repository_mutations===0,"offline-child-no-real-side-effects");
+ for(const k of ["native","provider_execution","runtime_execution","source_claim_creation","live_ref_mutation"])need(r[k]===0,"data-zero:"+k);
+ need(r.native_envelope_reset===false&&r.data_elapsed_ns===30633983220&&r.ended_monotonic_ns-r.started_monotonic_ns===r.data_elapsed_ns,"separate-exact-data-elapsed");
+ need(sel.files.length===85&&r.downloads.length===85&&r.fixture_blob_gets===85,"exact85-fixtures");
+ for(let i=0;i<85;i++)need(r.downloads[i].path===sel.files[i].path&&eq(r.downloads[i].identity,sel.files[i].pin),"ordered-fixture:"+sel.files[i].path);
+ need(eq(r.runner_pin,sel.runner_pin)&&eq(c.runner_pin,sel.runner_pin)&&eq(r.engine_pin,sel.engine_pin)&&eq(c.engine_pin,sel.engine_pin)&&eq(r.test_pin,sel.test_pin)&&eq(r.selection_pin,H(F["references/SELECTION.json"])),"matching-native-controls-and-test-pins");
+ need(r.fixture_http_bytes<=sel.limits.http_payload_bytes&&r.download_transport.token_passed_to_test_child===false&&r.download_transport.retries===0&&r.download_transport.redirects===0,"bounded-authenticated-input-transport");
+ need(r.owner_projection_regressions.passed===23&&r.owner_projection_regressions.failed===0&&r.owner_projection_regressions.checks.length===23&&r.owner_projection_regressions.checks.every(x=>x.status==="PASS"),"all23-current-wrapper-regressions");
+ need(eq(r.owner_output_projection,{status:"PASS_EXACT_ORDERED_99_OWNER_ROUTES",count:99,unique_urls:99,absent_fresh_claim_routes:1,all_authenticated:true,all_single_attempt:true}),"current99-owner-route-result");
+ need(c.owner_positive_expected_requests.length===99&&c.owner_positive_observed_requests.length===99,"whole99-owner-route-lists");
+ for(let i=0;i<99;i++){const a=c.owner_positive_expected_requests[i],b=c.owner_positive_observed_requests[i];need(Object.keys(b).length===4&&["url","status","authenticated","attempt"].every(k=>Object.prototype.hasOwnProperty.call(b,k))&&b.url===a[0]&&b.status===a[1]&&b.authenticated===true&&b.attempt===1,"ordered-synthetic-owner-route:"+i);}
+ need(c.transport_plan_tests.passed===34&&c.transport_plan_tests.failed===0&&c.transport_plan_tests.native===0&&c.transport_plan_tests.provider_execution===0&&c.transport_plan_tests.real_network_or_process_attempts.length===0,"original-plan34-controls");
+ need(c.literal_engine_entry_tests.checks===15&&c.literal_engine_entry_tests.failures===0&&c.literal_engine_entry_tests.native===0&&c.literal_engine_entry_tests.providers===0,"literal15-entry-controls");
+ need(eq(c.literal_target_input_gate,{input_gate_reached:true,reads:["source","audit"],native:0,provider_payloads:0}),"literal-current-source-audit-input-gate");
+ need(c.bounded_public_export_tests.synthetic_only===true&&c.bounded_public_export_tests.current_files===28&&c.bounded_public_export_tests.whole_object_roundtrip===true&&c.bounded_public_export_tests.no_native_admission===true,"synthetic-export-qualification");
+ need(sel.prior_native_charge_ns===587295194697&&sel.arithmetic_remaining_ns===162704805303&&sel.original_native_cap_ns===750000000000,"native-accounting-unmodified");
+ return {schema:"p196-post-terminal-actual-data-custody-verification-v1",passed:checks.length,failed:0,checks,native:0,provider_execution:0,source_claim_creation:0,qualification:"Whole current public DATA evidence;353 Python controls and23 wrapper regressions, no Lean execution or mathematical admission."};
+}
