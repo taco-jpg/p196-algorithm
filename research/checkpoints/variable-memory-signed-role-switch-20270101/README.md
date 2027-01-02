@@ -110,3 +110,11 @@ Read [run7.md](run7.md). Exact second-retention classification for all units9 B=
 - Paper derivation: 5594f2f4f32d5690712e53325ed96a9ec7049b5c.
 - [run7_check.py](run7_check.py): b6dbb22d5286596e420fefe5ab7393205911b591, SHA256 of executed local script 6b6ee8ae6adce7b7a23259bafbf5c1941c8ec5aa03f9275d38b928ed15abae10; 52 selected cases passed plus four B=9 boundary checks, no expanded grid. No Lean executable or formal acceptance.
 Next: solve literal higher-rank congruence of general H2 subject to exact digit-pair inequalities, explore mixed high-central W and same-next aliases with genuinely nonzero physical carry/true width change. Do not repeat binary-positive branch or expand grids. P196 unresolved.
+
+
+## Run 8 continuation (2027-01-01)
+
+Read [run8.md](run8.md). Mixed high-central units9 W, r=2l+1, l even, odd digits1, nondecreasing even digits in1..6 with reflected shifted pair sum7. Exact run7 second retention produces y=11(R+1)P=(10R-1)H, H=(R+1)(11R/10+11rev(W)+8), so actual higher negative rank acquisition while retaining old positive factor. Actual y normalization carries interval r+1..2r+1, giving z=(10R-1)(2H-11X^2), X=10^l. Exact next folded carry counts are all1 except residue l; central carry repairs it iff even stock jumps1->6 at half. In unique full-jump branch f=T(z) still retains higher negative rank, with quotient cap a=(440X^2+101X-10)/90, remainder D=(881X^2+101X+35)/9. Physical D-a has no initial borrow but definite borrow at digit l+1 (9 versus0); run4 D>=a classification forces T(f) to lose higher negative rank. Five safe actual rows in this branch, no induction. Other monotone branches lose higher rank one clock earlier.
+- Derivation: 9565e12be89cee29ba9fbdcf15ee4b60ce326505.
+- [run8_check.py](run8_check.py): ed46861e93eab8d3a1fa1be5ba19932c61226ca8, SHA256 8423cc1ce5138bbc819ae8f58c36c088bd7d67ae8c06eac36ef6e174f4a24256. 18 executed representative checks PASS, no expanded grid. Lean executable absent, no formal acceptance.
+Next: solve literal higher signed factor or physical same-next repair after exceptional f's forced borrow exit; alternatively drop monotonicity while preserving shifted alternating pair sum 7/2, allowing nonuniform central carry residue repair. Do not repeat monotone sector or increase finite grids. P196 unresolved.
