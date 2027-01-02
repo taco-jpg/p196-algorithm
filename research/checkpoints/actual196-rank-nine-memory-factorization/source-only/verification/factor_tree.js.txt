@@ -1,0 +1,25 @@
+function parseTreeExpression(text,refs=new Map()){
+ let pos=0;const ws=()=>{while(pos<text.length&&/\s/.test(text[pos]))pos++;},need=(ok,msg)=>{if(!ok)throw Error(msg+" at "+pos);};
+ function nat(){ws();const m=text.slice(pos).match(/^\d+/);need(m,"natural");pos+=m[0].length;const n=Number(m[0]);need(Number.isSafeInteger(n),"exact integer");return n;}
+ function word(){ws();need(text[pos++]==="[","word open");const w=[];ws();if(text[pos]!=="]")for(;;){w.push(nat());ws();if(text[pos]==="]")break;need(text[pos++]===",","word comma");}pos++;return w;}
+ function tree(){ws();const start=pos;if(text[pos]==="("){pos++;const n=tree();ws();need(text[pos++]===")","tree close");return {...n,start,end:pos};}
+ if(text.startsWith(".empty",pos)){pos+=6;return{kind:"empty",size:0,start,end:pos};}
+ if(text.startsWith(".node",pos)){pos+=5;const pivot=nat(),w=word(),rank=nat(),left=tree(),right=tree();return{kind:"node",pivot,word:w,rank,left,right,size:1+left.size+right.size,start,end:pos};}
+ const m=text.slice(pos).match(/^rankPart_\d+/);need(m,"tree constructor or exact part");pos+=m[0].length;need(refs.has(m[0]),"prior part");return{...refs.get(m[0]),start,end:pos};}
+ const root=tree();ws();need(pos===text.length,"complete tree expression");return root;
+}
+function normalizedTree(t){return t.kind==="empty"?null:[t.pivot,t.word,t.rank,normalizedTree(t.left),normalizedTree(t.right)];}
+function generate(original,declarations,limit=32){
+ const d=declarations.find(x=>x.name==="rankTree"),all=declarations.find(x=>x.name==="all_rows_checked");if(!d||!all)throw Error("original declarations");
+ const ast=parseTreeExpression(d.body),parts=[],postorder=[];let serial=0;
+ function split(t,path){const p={id:serial++,path,size:t.size,name:"",check:"",kind:t.size<=limit?"leaf":"branch",ast:t};p.name="rankPart_"+String(p.id).padStart(4,"0");p.check="checkedPart_"+String(p.id).padStart(4,"0");parts.push(p);if(p.kind==="branch"){p.left=split(t.left,path+"L");p.right=split(t.right,path+"R");}postorder.push(p);return p;}
+ const root=split(ast,"");
+ const data=postorder.map(p=>"private def "+p.name+" : RankTree :=\n  "+(p.kind==="leaf"?d.body.slice(p.ast.start,p.ast.end):".node "+p.ast.pivot+" ["+p.ast.word.join(",")+"] "+p.ast.rank+" "+p.left.name+" "+p.right.name)).join("\n\n")+"\n\nprivate def rankTree : RankTree := "+root.name;
+ const row="private abbrev RowOK (p : Word) (r : Nat) : Prop :=\n  checkRow rankTree (fastLongPred 9) p r = true";
+ const proofs=postorder.map(p=>{const head="private theorem "+p.check+" : RankTree.All RowOK "+p.name+" := by\n";if(p.kind==="leaf")return head+"  decide";return head+"  change RankTree.All RowOK "+p.left.name+" ∧\n    RowOK ["+p.ast.word.join(",")+"] "+p.ast.rank+" ∧\n    RankTree.All RowOK "+p.right.name+"\n  exact ⟨"+p.left.check+", by decide, "+p.right.check+"⟩";}).join("\n\n");
+ const closing="private theorem all_rows_checked"+all.raw_type+" := by\n  exact "+root.check;
+ if(original.split(d.whole_declaration).length!==2||original.split(all.whole_declaration).length!==2)throw Error("unique original fragments");
+ const source=original.replace(d.whole_declaration,data).replace(all.whole_declaration,row+"\n\n"+proofs+"\n\n"+closing);
+ return {source,original_tree:normalizedTree(ast),parts:parts.map(p=>({name:p.name,check:p.check,path:p.path,kind:p.kind,size:p.size,pivot:p.ast.pivot,word:p.ast.word,rank:p.ast.rank,left:p.left?.name,right:p.right?.name})),postorder:postorder.map(p=>p.name),limit,node_count:ast.size,root:root.name,root_check:root.check,leaf_count:parts.filter(p=>p.kind==="leaf").length,branch_count:parts.filter(p=>p.kind==="branch").length};
+}
+module.exports={parseTreeExpression,normalizedTree,generate};

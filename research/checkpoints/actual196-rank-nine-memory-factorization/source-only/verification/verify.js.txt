@@ -1,0 +1,31 @@
+function verify(F){
+ const hm={exports:{}},pm={exports:{}},gm={exports:{}};Function("module",F["verification/HashHelpers.js.txt"])(hm);Function("module",F["verification/SourceParser.js.txt"])(pm);Function("module",F["verification/factor_tree.js.txt"])(gm);
+ const H=hm.exports.H,P=pm.exports,G=gm.exports,old=F["references/OriginalSource.lean.txt"],s=F["P196/Actual196NongrowthAdjacency/FreshFourteenNineColumnRankBound.lean"],o=P.declarations(old),d=P.declarations(s),parts=d.filter(x=>/^rankPart_\d+$/.test(x.name)),proofs=d.filter(x=>/^checkedPart_\d+$/.test(x.name)),plan=JSON.parse(F["FACTORIZATION.json"]),checks=[],ck=(name,ok)=>checks.push({name,ok:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ws=s=>s.replace(/\s/g,"");
+ ck("exact-original160507-source",H(old).git_blob==="bdfd4c93caeb8f0f9d224c84f855b76f123a822f"&&H(old).bytes===160507);
+ ck("original702-audit-literal",F["Audits/FreshFourteenNineColumnRankBound.lean"]===F["references/OriginalAudit.lean.txt"]&&H(F["references/OriginalAudit.lean.txt"]).git_blob==="0ef9ef90d853c7bf6ee73b9be47ae73f09666a2d");
+ const originalTree=G.parseTreeExpression(o.find(x=>x.name==="rankTree").body),refs=new Map();
+ for(const p of parts){ck("private-closed-tree-part:"+p.name,p.private&&p.kind==="def"&&ws(p.raw_type)===":RankTree");refs.set(p.name,G.parseTreeExpression(p.body,refs));}
+ const repairedRoot=G.parseTreeExpression(d.find(x=>x.name==="rankTree").body,refs);
+ ck("all1697-original-nodes-identical",originalTree.size===1697&&eq(G.normalizedTree(originalTree),G.normalizedTree(repairedRoot)));
+ ck("complete127-data-and127-proof-parts",parts.length===127&&proofs.length===127&&plan.parts.length===127&&new Set(parts.map(x=>x.name)).size===127);
+ const predicate=d.find(x=>x.name==="RowOK");
+ ck("global-original-complete-row-predicate",predicate.private&&predicate.kind==="abbrev"&&ws(predicate.raw_type)==="(p:Word)(r:Nat):Prop"&&ws(predicate.body)==="checkRowrankTree(fastLongPred9)pr=true");
+ let covered=0,leaves=0,branches=0;
+ for(const p of plan.parts){const actual=refs.get(p.name),proof=proofs.find(x=>x.name===p.check);ck("exact-part-size-and-complete-proof-type:"+p.name,actual&&actual.size===p.size&&proof&&proof.private&&ws(proof.raw_type)===":RankTree.AllRowOK"+p.name);
+ if(p.kind==="leaf"){leaves++;covered+=actual.size;ck("bounded-whole-subtree-decision:"+p.name,actual.size<=32&&proof.body==="by\n  decide"&&!/rankPart_\d+/.test(parts.find(x=>x.name===p.name).body));}
+ else{branches++;covered++;const expected="by change RankTree.All RowOK "+p.left+" ∧ RowOK ["+p.word.join(",")+"] "+p.rank+" ∧ RankTree.All RowOK "+p.right+" exact ⟨"+p.left.replace("rankPart_","checkedPart_")+", by decide, "+p.right.replace("rankPart_","checkedPart_")+"⟩";
+ ck("root-and-both-children-composed:"+p.name,actual.kind==="node"&&eq(actual.word,p.word)&&actual.rank===p.rank&&actual.pivot===p.pivot&&eq(G.normalizedTree(actual.left),G.normalizedTree(refs.get(p.left)))&&eq(G.normalizedTree(actual.right),G.normalizedTree(refs.get(p.right)))&&ws(proof.body)===ws(expected));}}
+ ck("all-original-nodes-covered64leaves63roots",covered===1697&&leaves===64&&branches===63);
+ for(const name of ["initials_checked","surviving_nine_column_paths_bound"])ck("original-whole-declaration:"+name,o.find(x=>x.name===name).whole_declaration===d.find(x=>x.name===name).whole_declaration);
+ const rows=d.find(x=>x.name==="all_rows_checked");
+ ck("original-CheckedRows-type-and-complete-root",rows.raw_type===o.find(x=>x.name==="all_rows_checked").raw_type&&rows.body==="by\n  exact checkedPart_0000");
+ ck("original13-public-positions",P.binders(d.find(x=>x.name==="surviving_nine_column_paths_bound").raw_type).args.length===13);
+ ck("only-required-declarations",d.length===259&&d.every(x=>x.name==="rankTree"||x.name==="RowOK"||/^rankPart_\d+$|^checkedPart_\d+$/.test(x.name)||["all_rows_checked","initials_checked","surviving_nine_column_paths_bound"].includes(x.name)));
+ ck("original-imports-options-and-query",eq([...old.matchAll(/^import .*$/gm)].map(x=>x[0]),[...s.matchAll(/^import .*$/gm)].map(x=>x[0]))&&eq([...old.matchAll(/^set_option .*$/gm)].map(x=>x[0]),[...s.matchAll(/^set_option .*$/gm)].map(x=>x[0]))&&eq([...old.matchAll(/^#.*$/gm)].map(x=>x[0]),[...s.matchAll(/^#.*$/gm)].map(x=>x[0])));
+ ck("ordinary-Lean-without-bypass",!/(^|\W)(sorry|admit|axiom|native_decide|unsafe)(\W|$)/.test(P.mask(s)));
+ const API=JSON.parse(F["FULL_API.json"]);ck("complete259-literal-declaration-interfaces",eq(API.declarations,d.map(x=>({...x,ordered_arguments:P.binders(x.raw_type).args})))&&eq(API.source,H(s))&&eq(API.audit,H(F["Audits/FreshFourteenNineColumnRankBound.lean"])));
+ const regenerated=G.generate(old,o,32);
+ ck("reproducible-syntactic-factorization",regenerated.source===s&&eq(regenerated.parts,plan.parts));
+ return {schema:"root95-rank9-memory-factorization-author-result-v1",passed:checks.filter(x=>x.ok).length,failed:checks.filter(x=>!x.ok).length,checks,original_nodes:1697,leaf_proofs:64,branch_proofs:63,maximum_leaf_nodes:Math.max(...plan.parts.filter(x=>x.kind==="leaf").map(x=>x.size)),source:H(s),audit:H(F["Audits/FreshFourteenNineColumnRankBound.lean"]),native:"NOT_RUN",inverse_evaluations:0,qualification:"Author source-structure checks only. Full original tree, complete global inverse checker, original initials and public theorem are retained. Actual compile/default kernel replay/full audit remain required under the original resource limits."};
+}
+module.exports={verify};
