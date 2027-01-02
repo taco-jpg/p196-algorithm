@@ -1,6 +1,6 @@
 # Source-linked nonidentical GFGF switch after two GFFFGF returns
 
-2027-01-02 UTC. Original reverse-and-add, exact physical finite continuation of the published normalized center source (main 4ed259ea181842f81f095ee680821872829a30a3, adjacent README). Paper proof with selected literal checker and source-only local arithmetic Lean file, not a recurring construction.
+2027-01-02 UTC. Original reverse-and-add, exact physical finite continuation of the published normalized center source (main 4ed259ea181842f81f095ee680821872829a30a3, adjacent README). Paper proof with selected literal checker and independently verified local arithmetic Lean file, not a recurring construction.
 
 ## Selected switch, not a prescribed center-only clock
 
@@ -41,4 +41,4 @@ Each F complements without trim; each G flips. The residue after five is5 but th
 
 ## Verification scope
 
-Selected exact literal replay for original L=M=40 (base) and L=53,M=47 (independent inflation) verifies all t0..16 rows, the original first two GFFFGF blocks, the new GFGF switch, full true-center normalization and both-front ledger. Exact executed checker: 34 safe literal rows / 32 actual original steps. No additional literal ordinary steps beyond t16. Local arithmetic CycleSwitch.lean has concrete central table, modular selector and head bounds only, source draft pending independent strict Lean4.19/official lean4checker; physical family induction is paper-only. No repeating multi-calendar family or all-time seed proved.
+Selected exact literal replay for original L=M=40 (base) and L=53,M=47 (independent inflation) verifies all t0..16 rows, the original first two GFFFGF blocks, the new GFGF switch, full true-center normalization and both-front ledger. Exact executed checker: 34 safe literal rows / 32 actual original steps. No additional literal ordinary steps beyond t16. Local arithmetic CycleSwitch.lean has concrete central table, modular selector and head bounds only. Exact blob 9303beab03d2d30e14b97ad4e5cefb03b47b896f independently passed strict Lean 4.19.0 warnings-as-errors compilation and official lean4checker replay, both exit 0 (4 endpoints, standard axioms or none); physical family induction is paper-only. No repeating multi-calendar family or all-time seed proved.
