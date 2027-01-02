@@ -1,0 +1,31 @@
+function run(maxT=14,cap=10000,maxP=6){
+ const enc=(l,h,z)=>22*l+11*h+z+1,key=a=>String.fromCharCode(...a),un=s=>Array.from(s,c=>c.charCodeAt(0));
+ const tables=[0,1].map(g=>{let a=Array.from({length:44},()=>Array.from({length:19},()=>[]));for(let l=0;l<2;l++)for(let h=0;h<2;h++)for(let z=g?0:-1;z<=(g?9:-1);z++)for(let q=0;q<19;q++)for(let v=0;v<2;v++){let u=+(q+l>=10),A=q+l-10*u,B=q+v-10*h;if(B<0||B>9)continue;let C=g?z:B;a[enc(l,h,z)][q].push([A+C,enc(u,v,g?B:-1),+(A!==C)])}return a});
+ const tiles=[];
+ for(let p=3;p<=maxP;p++){
+  const M=new Map(),idx=[Array.from({length:44},()=>[]),Array.from({length:44},()=>[])];
+  function code(r,q){return key([r,...q])}
+  for(let r=0;r<p;r++){let pairs=[],seen=new Set;for(let j=0;j<p;j++){if(seen.has(j))continue;let k=(r-1-j+p)%p;pairs.push([j,k]);seen.add(j);seen.add(k)}let q=Array(p);
+   function gen(i){if(i<pairs.length){let [j,k]=pairs[i];for(let a=0;a<=18;a+=j===k?2:1){q[j]=q[k]=a;gen(i+1)}return}if(q.every(v=>v===q[0]))return;
+    for(let c0=0;c0<2;c0++){let c=c0,d=[],cs=[c];for(let x of q){let y=x+c;d.push(y%10);c=+(y>=10);cs.push(c)}if(c!==c0)continue;let id=code(r,q),node={id,r,q:q.slice(),ports:[],next:[]};if(M.has(id))throw Error("nonconstant carry ambiguity");for(let g=0;g<2;g++){let rr=(r+g)%p,qq=d.map((v,j)=>v+d[(rr-1-j+p)%p]);node.ports[g]=enc(c0,cs[r],g?d[r]:-1);node.next[g]=code(rr,qq)}M.set(id,node)}
+   }gen(0);
+  }
+  for(let n of M.values())for(let g=0;g<2;g++)idx[g][n.ports[g]].push(n);
+  tiles.push({p,M,idx});
+ }
+ let tested=0,terminalQueries=0,matched=0;
+ function tileMatch(a,G){terminalQueries++;let weight=G.reduce((a,b)=>a+b,0),T=G.length;
+  for(let {p,M,idx} of tiles){if(weight%p)continue;let j=0;for(let t=1;t<T;t++)if(idx[G[t]][a[t]].length<idx[G[j]][a[j]].length)j=t;
+   for(let n of idx[G[j]][a[j]]){tested++;let z=n,ok=true;for(let s=0;s<T;s++){let t=(j+s)%T;if(!z||z.ports[G[t]]!==a[t]){ok=false;break}z=M.get(z.next[G[t]])}if(ok&&z===n){matched++;let row=Array(T);z=n;for(let s=0;s<T;s++){let t=(j+s)%T;row[t]={r:z.r,q:z.q};z=M.get(z.next[G[t]])}return {p,row}}}
+  }return null;
+ }
+ function* adj(a,G,first){let T=G.length,ts=un(a).map((x,t)=>tables[G[t]][x]),out=Array(T),qs=Array(T),R=Array(T+1);for(let q0=+first;q0<19;q0++){R[T]=1<<q0;for(let j=T-1;j>=0;j--){let mask=0;for(let q=+first;q<19;q++)if(ts[j][q].some(([k])=>R[j+1]&(1<<k)))mask|=1<<q;R[j]=mask}if(!(R[0]&(1<<q0)))continue;function* walk(j,q,m){if(j===T){yield [key(out),m,qs.slice()];return}qs[j]=q;for(let [k,y,b] of ts[j][q])if(R[j+1]&(1<<k)){out[j]=y;yield*walk(j+1,k,m|(b<<j))}}yield*walk(0,q0,0)}}
+ function check(G,heads,tile){let T=G.length,p=tile.p,rev=a=>a.slice().reverse();for(let t=0;t<T;t++)for(let k of [2,3,9,31]){let {r,q}=tile.row[t],m=p*k+r,h=heads[t],Q=h.concat(Array.from({length:m},(_,i)=>q[i%p]),rev(h)),d=[],c=0;if(Q.join()!=rev(Q).join()||(Q.length%2&&Q[(Q.length-1)/2]%2))throw Error('center');for(let x of Q){let y=x+c;d.push(y%10);c=+(y>=10)}if(c!==G[t])throw Error('growth');if(c)d.push(c);let n=BigInt(rev(d).join('')),rn=BigInt(rev(n.toString().split('')).join(''));if(n===rn||n.toString().length!==d.length)throw Error('pal or width');let H=heads[(t+1)%T],qn=tile.row[(t+1)%T].q,R=H.concat(Array.from({length:m+c},(_,i)=>qn[i%p]),rev(H));let a=d.map((x,i)=>x+d[d.length-1-i]);if(a.join()!=R.join()||n+rn!==R.reduceRight((s,q)=>s*10n+BigInt(q),0n))throw Error('row');}return 4*T}
+ function closure(G){let T=G.length,full=(1<<T)-1,root=key(G.map(g=>enc(0,g,g?1:-1))),Q=[{a:root,m:0,p:-1,qs:null}],S=new Set,edges=0,processed=0;for(let i=0;i<Q.length;i++){let {a,m}=Q[i];processed++;for(let [b,z,qs] of adj(a,G,i===0)){edges++;let m2=m|z,k=b+String.fromCharCode(m2);if(S.has(k))continue;S.add(k);let n={a:b,m:m2,p:i,qs};if(m2===full){let tile=tileMatch(un(b),G);if(tile){let path=[n];for(let j=i;j>0;j=Q[j].p)path.push(Q[j]);path.reverse();let heads=G.map((_,t)=>path.map(x=>x.qs[t]));return{states:S.size,edges,processed,witness:{G,heads,tile,controls:check(G,heads,tile)}}}}Q.push(n);if(S.size>=cap)return{states:S.size,edges,processed,truncated:true}}}return{states:S.size,edges,processed,truncated:false}}
+ // Independent physical controls, construct symmetric tile, choose actual exterior by random symmetric coefficients.
+ let seed=729181,rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n},controls=0,attempts=0;
+ for(let {p,M} of tiles){let nodes=Array.from(M.values());for(let i=0;i<5000;i++){attempts++;let node=nodes[rand(nodes.length)],w=1+rand(8),h=Array.from({length:w},()=>rand(19));h[0]=1+rand(18);let m=p*(2+rand(9))+node.r,Q=h.concat(Array.from({length:m},(_,j)=>node.q[j%p]),h.slice().reverse());let d=[],cs=[0],c=0;for(let x of Q){let y=x+c;d.push(y%10);c=+(y>=10);cs.push(c)}let g=c,z=g?d[w+m]:-1;if(enc(cs[w],cs[w+m],z)!==node.ports[g])continue;if(g)d.push(1);let qn=d.slice(w,w+p).map((x,j)=>x+d[d.length-1-w-j]);let nextId=node.next[g];if(nextId!==key([(node.r+g)%p,...qn]))throw Error("tile transition control");for(let j=0;j<m+g;j++)if(d[w+j]+d[d.length-1-w-j]!==qn[j%p])throw Error("tile periodic control");let n=BigInt(d.slice().reverse().join(''));if(n.toString().length!==d.length)throw Error("width control");let qnew=d.map((x,j)=>x+d[d.length-1-j]);if(n+BigInt(n.toString().split('').reverse().join(''))!==qnew.reduceRight((s,x)=>10n*s+BigInt(x),0n))throw Error("integer control");controls++}}
+ let stats=[],total={calendars:0,states:0,edges:0,processed:0,truncated:0};for(let T=3;T<=maxT;T++){let row={T,calendars:0,states:0,edges:0,processed:0,truncated:0};for(let x=1;x<1<<T;x++){let s=x.toString(2).padStart(T,'0');if(Array.from({length:T},(_,j)=>s.slice(j)+s.slice(0,j)).some(a=>a<s))continue;let G=Array.from(s,Number),wt=G.reduce((a,b)=>a+b,0);if(!tiles.some(t=>wt%t.p===0))continue;let r=closure(G);row.calendars++;for(let k of ['states','edges','processed'])row[k]+=r[k];row.truncated+=+!!r.truncated;if(r.witness)return{stats,total,partial:row,witness:r.witness,terminalQueries,tested,matched,controls,attempts};}stats.push(row);for(let k in total)total[k]+=row[k]}
+ return{stats,total,witness:null,terminalQueries,tested,matched,controls,attempts,tileCounts:tiles.map(t=>[t.p,t.M.size])};
+}
+console.log(JSON.stringify(run(+(process.argv[2]||14),+(process.argv[3]||10000),+(process.argv[4]||6)),null,2));
