@@ -1,0 +1,69 @@
+# Compressed rank relay: literal K and 30K
+
+For j ≥ 0 define X = 10^(j+1), P = 10^(j+2), R = 10^(j+3). The ordinary rank parameter is r = j+3. Set
+
+    K(j) = (R−1)(P−1)
+    S(j) = 11 X (R−1).
+
+The checked theorem states, using the original numerical reverse-and-add and palindrome definitions,
+
+    step (K j) = S j
+    ¬ Palindrome (K j)
+    ¬ Palindrome (S j)
+    orbit (30*K j) 3 = S (j+1)
+    ∀ t ≤ 3, ¬ Palindrome (orbit (30*K j) t).
+
+No altered folded equality is used. The first equality reaches the actual pure factor target, and the second is a literal three-clock path, not a common-fold surrogate.
+
+## Arithmetic certificate
+
+In X notation the four numbers along the 30K path are
+
+    C0 = 30000 X² − 3300 X + 30
+    C1 = 33000 X² − 2530 X + 22
+    C2 = 55000 X² + 4950 X − 55
+    C3 = 110000 X² − 110 X = S(j+1).
+
+Their genuine decimal templates (juxtaposition denotes concatenation of padded blocks) are
+
+    K  = 9^(j+1) 89 0^(j+1) 1
+    C0 = 2 9^(j+1) 67 0^(j+1) 30
+    C1 = 32 9^j 747 0^j 22
+    C2 = 55 0^j 494 9^j 45
+    S  = 10 9^(j+1) 89 0^(j+1).
+
+The module defines a generic bounded decimal block pack; its exact fixed-width reversal follows from the original repository's `reverse_blocks`. A separate full-width predicate shows the top block is genuinely canonical and makes the ordinary `reverse10` equal the padded reversal, including trailing zeros. This proves full leading/terminal width for every input and target.
+
+For variable arithmetic, the proof uses balanced quadratic identities, e.g. writing x=10^j,
+
+    C1 + 25300x = 3300000x² + 22,
+    rev(C1) + 77 = 2200000x² + 74800x.
+
+Together their sum is exactly C2. All other steps and nonpalindrome tests use the corresponding exact ordinary reversals, with no finite horizon or bounded j assumption.
+
+## Scope and replay
+
+Lean 4.19, warnings-as-errors, standard axioms only, no sorry/admit/native_decide. Import the existing `P196.RenewalSourceObstructions.SourceRigidity.Padded` dependency closure. Independently hash-matched strict compilation and official kernel replay returned exit 0 for exact source blob `0ad15817952104d8324601507c50724a422ed291`. The five printed endpoints (`compressed_links`, `step_K`, `step_0`, `step_1`, `step_2`) use only `propext, Classical.choice, Quot.sound`.
+
+The known graph-theoretic unbounded-component criterion would complete the proof if actual safe connections `K_j ↔ 30K_j` were established along an unbounded chain of ranks. This module supplies the two genuine directed legs only; it does **not** prove that missing connection or existence of any decimal Lychrel number.
+
+
+## Independent 179K rank-two relay
+
+For j ≥ 0 write w=j+4, H=10^w. The companion checked module establishes
+
+    orbit (179*K (j+1)) 5 = S (j+3)
+    ∀ t ≤ 5, ¬ Palindrome (orbit (179*K (j+1)) t).
+
+The literal values along this five-clock path are
+
+    179(H−1)(H/10−1)
+    115H²−66H+50
+    165H²+374H−539
+    330H²−253H+22
+    550H²+495H−55
+    1100H²−11H.
+
+All are original numeric iterates. The first three steps use independent true-width block reversal (literal inputs of widths 2w+2, 2w+3, 2w+3). The last two reuse the verified C1/C2 balances at shifted rank. Thus the actual calendar is GFFFG, with genuine endpoint S1(w+2,gap2).
+
+`CompressedRankRelay179.lean`, exact blob `48cffc964978dee038ece223a4345b8b8116427e`: independent strict Lean 4.19 and official kernel replay both returned exit 0; the four printed endpoints use standard axioms `propext, Classical.choice, Quot.sound`. This module supplies another actual rank-gain leg, not the missing link from K itself to 179K. There is still no all-time conclusion.

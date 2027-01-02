@@ -1,0 +1,4 @@
+(()=>{
+const rev=n=>BigInt([...String(n)].reverse().join('')),F=n=>n+rev(n),P=n=>10n**BigInt(n),out=[];
+for(let [r,a]of[[8,6],[10,7],[12,10],[18,15],[24,22],[60,58],[128,126]]){if(a<4||a>r-2||a<r-a+2)throw Error('scope');let H=55n*(P(r)-1n),N=P(a)*H,y=F(N),z=F(y);if(H!==rev(H)||N===rev(N)||y===rev(y)||z===rev(z)||z!==2n*N||String(y).length!==String(N).length||String(z).length!==String(y).length+1)throw Error('homothety');let ts=[];for(let t=2;2*t<=r;t++)if(r%(2*t)===0&&a>=r-t+2){let C=H/(P(t)+1n),words=Array(r/(2*t)).fill('54'+'9'.repeat(t-2)+'45').join('0'.repeat(t-2)),Q=(P(a)+1n)*C,M=P(t)*Q;if(C!==BigInt(words)||C!==rev(C)||String(C).length!==r-t+2||Q!==rev(Q)||M===rev(M)||F(M)!==y||String(M).length!==String(N).length)throw Error('swap');ts.push(t)}if(!ts.length)throw Error('no swap');out.push({r,a,width:String(N).length,rankSwaps:ts,allSameNumericImage:true,homothety:'FG×2'});}
+return out;})()
