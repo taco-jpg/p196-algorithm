@@ -1,0 +1,51 @@
+function verifyOriginal533347(f,index,H,U,c){
+ const checks=[],add=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);},j=p=>JSON.parse(f[p]),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const base="native533347/files/p196-root95-evidence/",ctl="native533347/files/p196-zero-four-k2-control/",rank=base+"targets/NonfullBThirteenOneTenthRankBound/",identity=base+"targets/Original533072PrivateIdentities/";
+ const recovery=j("RECOVERY_RESULT.json"),members=j("native533347/ORIGINAL_MEMBER_INDEX.json"),carriers=j("native533347/ORIGINAL_BINARY_CARRIERS.json"),state=j(base+"STATE.json"),result=j(ctl+"RESULT.json"),rt=j(rank+"RESULT.json"),bad=j(identity+"RESULT.json"),manifest=j(base+"MANIFEST.json");
+ add("92 whole reconstructed public files",Object.keys(f).length===92&&index.length===92&&new Set(index.map(x=>x.path)).size===92);
+ for(const item of index)add("public bytes "+item.path,pin(H(f[item.path]),item.pin));
+ add("recovery only acquired original data",recovery.status==="PASS_ORIGINAL_DATA_RECOVERY_NOT_NATIVE_ACCEPTANCE"&&recovery.native_invocations===0&&recovery.provider_invocations===0&&recovery.original_job_log_requests===0&&recovery.automatic_retries===0);
+ add("one original archive acquisition",recovery.cumulative_original_archive_acquisitions===1&&recovery.archive_api_requests===1&&recovery.signed_delivery_requests===1);
+ add("fixed original archive identity",recovery.originals[0].archive.bytes===2912766&&recovery.originals[0].archive.sha256==="c7192d4d454fce670833623a4544c764752820e440c2b840fbbc019b41113053");
+ add("one original binary and no execution",carriers.objects.length===1&&members.file_count===84&&members.files.length===84&&members.binary_objects_executed===0&&!carriers.native_acceptance_by_recovery);
+ const bc=carriers.objects[0],hex=f[bc.carrier_path];add("canonical whole hex carrier",/^(?:[0-9a-f]{2})+\n$/.test(hex)&&pin(H(hex),bc.carrier_pin));
+ const binary=new Uint8Array((hex.length-1)/2);for(let i=0;i<binary.length;i++)binary[i]=parseInt(hex.slice(2*i,2*i+2),16);
+ const object={bytes:binary.length,sha256:U.sha256(binary),git_blob:U.gitBlob(binary)};
+ add("independently decoded original rank object",pin(object,bc.pin)&&object.bytes===585120&&object.git_blob==="927908e5ed689c2fd824528a6e76db7c6490bd01"&&object.sha256==="857bdb28d8c7d87b6365f517e667c772c460ec1d991ad54ba3fd21b926fe90d5");
+ for(const m of members.files){const p="native533347/files/"+m.path;add("original member "+m.path,pin(m.path===bc.original_path?object:H(f[p]),m));}
+ const fi=j(base+"FILE_INDEX.json");for(const [p,q] of Object.entries(fi))add("original engine index "+p,pin("p196-root95-evidence/"+p===bc.original_path?object:H(f[base+p]),q));
+ for(const [p,q] of Object.entries(c.FIXED_INPUTS))add("original fixed input "+p,pin(H(f[ctl+p]),q));
+ add("literal engine unchanged",pin(H(f[base+"run_exact.py"]),c.ENGINE_PIN)&&f[base+"run_exact.py"]===f[ctl+"run_exact.py"]);
+ add("literal manifest unchanged",pin(H(f[base+"MANIFEST.json"]),c.MANIFEST_PIN)&&f[base+"MANIFEST.json"]===f[ctl+"MANIFEST.json"]);
+ add("original native provenance",state.head==="d86f277d7523fd0ffcc962f603cbcf561d795e5c"&&state.run_id==="53334727775"&&state.attempt==="1"&&state.execution_kind==="GITHUB_ACTIONS_EXACT_RUNTIME"&&state.status==="FAILED"&&result.status==="FAILED_NATIVE_ATTEMPT");
+ add("target records equal complete state",state.targets.length===2&&same(rt,state.targets[0])&&same(bad,state.targets[1]));
+ add("one accepted rank target",rt.accepted&&rt.status==="COMPILE_REPLAY_FULL_AUDIT_PASS"&&same(result.accepted_modules,[rt.module])&&pin(rt.object,object));
+ add("exact source and full audit",rt.source.git_blob==="75adfbe6527477c3768dc1dbbea8e4f8e2b99baf"&&rt.audit.git_blob==="66d3b59ab7c22da34565011a2c63a991cd6479a8"&&pin(H(f[rank+"source.lean.txt"]),rt.source)&&pin(H(f[rank+"audit.lean.txt"]),rt.audit));
+ add("actual whole public declaration preserved",rt.endpoints.length===1&&f[rank+"source.lean.txt"].includes(rt.endpoints[0].whole_declaration)&&same(rt.endpoints[0].arguments,["n","a","b","c","q","choice","path"]));
+ add("no forbidden source proof shortcuts",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(f[rank+"source.lean.txt"]+"\n"+f[rank+"audit.lean.txt"]));
+ add("exact compile replay audit sequence",same(rt.stages.map(x=>x.kind),["compile","replay","audit"]));
+ const allowed=["propext","Classical.choice","Quot.sound"];
+ for(const st of rt.stages){
+  const stage=j(rank+st.kind+".json"),proc=j(rank+st.kind+".process.json");
+  add(st.kind+" original receipt equality",same(stage,st));
+  add(st.kind+" process passed",proc.returncode===0&&!proc.timed_out&&stage.status==="PASS"&&stage.returncode===0&&!stage.timed_out&&same(proc.command,stage.command));
+  add(st.kind+" unchanged inputs/providers",stage.inputs_unchanged&&stage.providers_unchanged&&pin(stage.source,rt.source)&&pin(stage.audit,rt.audit));
+  add(st.kind+" exact whole original output",pin(H(f[rank+st.kind+".stdout.log"]),stage.stdout)&&pin(H(f[rank+st.kind+".stderr.log"]),stage.stderr)&&stage.stderr.bytes===0);
+  add(st.kind+" only permitted axioms",stage.only_permitted_axioms&&Object.values(stage.observed_axioms).every(xs=>xs.every(x=>allowed.includes(x))));
+  add(st.kind+" identical generated object",pin(stage.object_after,object)&&(st.kind==="compile"?stage.object_before===null:pin(stage.object_before,object)));
+  if(st.kind!=="replay"){const q=j(rank+st.kind+".queries.json");add(st.kind+" all ordered queries",same(q,stage.ordered_query_result)&&q.status==="PASS_ALL_ORDERED_QUERIES"&&q.events.length===q.expected_output_count);
+   add(st.kind+" query raw whole log binding",H(f[rank+st.kind+".stdout.log"]+"\n").bytes===q.raw_log_bytes&&H(f[rank+st.kind+".stdout.log"]+"\n").sha256===q.raw_log_sha256);
+  }
+ }
+ add("default kernel replay exact command",rt.stages[1].command.length===3&&rt.stages[1].command[0].endsWith("/lean4checker")&&rt.stages[1].command[1]==="-v"&&rt.stages[1].command[2]===rt.module);
+ const aq=j(rank+"audit.queries.json"),types=aq.events.filter(x=>x.kind==="check");
+ add("complete audit outputs contain exact endpoints",types.length===3&&types[0].complete_type_output.includes("CheckedRows")&&types[0].complete_type_output.includes("(fastLongPred 10)")&&types[1].complete_type_output.includes("checkInitial")&&types[1].complete_type_output.includes("3) =")&&types[2].complete_type_output.includes("(n a b c : Nat)")&&types[2].complete_type_output.includes("(q : List Nat)")&&types[2].complete_type_output.includes("(choice : a = 5 ∧ b = 9 ∧ (c = 3 ∨ c = 4) ∨ (a = 5 ∨ a = 14) ∧ b = 18 ∧ (c = 3 ∨ c = 4 ∨ c = 12 ∨ c = 13))")&&types[2].complete_type_output.includes("(path : BackPath (LongEdge 10) n [10, 12, 18, 11, 17, 17, 13, a, b, c] q) : n ≤ 3"));
+ add("private certificate facts axiom free",aq.events[1].axioms.length===0&&aq.events[3].axioms.length===0&&same(aq.events[5].axioms,allowed));
+ const rv=j(base+"runtime/RUNTIME_VERIFICATION.json"),pr=j(base+"PROVIDER_RESTORATION.json");
+ add("exact Lean 4.19 runtime verified",rv.status==="PASS"&&rv.version==="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)"&&pin(H(f[base+"runtime/runtime_manifest.json"]),manifest.runtime.manifest)&&pin(rv.official_manifest,manifest.runtime.manifest)&&rv.checker_source_commit===manifest.runtime.checker_source_commit&&rv.checker.bytes===manifest.runtime.checker.bytes&&rv.checker.sha256===manifest.runtime.checker.sha256);
+ add("accepted provider closure import only",pr.providers.length===5&&pr.received.length===10&&pr.accepted_provider_builds===0&&pr.accepted_provider_replays===0&&pr.physical_provider_copies===0&&state.accepted_provider_builds===0&&state.accepted_provider_replays===0);
+ add("identity companion honestly rejected",bad.accepted===false&&bad.status==="FAILED"&&bad.stages.length===1&&bad.stages[0].returncode===1&&bad.stages[0].only_permitted_axioms===false&&bad.stages[0].object_after===null);
+ add("both observed printer errors preserved",f[identity+"compile.stdout.log"].includes("Name.toStringWithSep")&&f[identity+"compile.stdout.log"].includes("64:")&&f[identity+"compile.stdout.log"].includes("69:")&&Object.values(bad.stages[0].observed_axioms).filter(xs=>xs.includes("sorryAx")).length===2);
+ add("exact charges and no reset refund",result.prior_attempt_charge_ns===462248424273&&result.current_runner_charge_ns===79643833007&&result.fresh_scope_measured_charge_ns===541892257280&&result.fresh_scope_cap_ns===750000000000&&result.remaining_ns===208107718185&&result.refund===false&&result.reset===false);
+ return {schema:"Root95Original533347IndependentCustody_v1",passed:checks.length,failed:0,checks,object,accepted_module:rt.module,public_endpoint:rt.endpoints[0],original_native_run:53334727775,original_native_job:165173201170,recovery_run:53339085066,recovery_job:165187108703,public_files:92,original_members:84,original_binary_executions:0,native_invocations_by_review:0,provider_invocations_by_review:0,recovery_is_not_native_acceptance:true,companion_status:"REJECTED_NO_OBJECT_NO_ADMISSION",arithmetic_remaining_ns:750000000000-541892257280};
+}
