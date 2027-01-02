@@ -1,0 +1,3 @@
+const ck=(x,s)=>{if(!x)throw Error(s)};let even=0,odd=0;for(let sign of [-1,1]){for(let r=0;r<=18;r++){let v=sign-9*(r-9);ck(v%100!==0&&Math.abs(v)<=82,"even");even++}for(let r=0;r<=18;r+=2){let v=11*sign-9*(r-9);ck(v%100!==0&&Math.abs(v)<=92,"odd");odd++}}
+const rev=(n,u)=>Number(String(n).padStart(u,"0").split("").reverse().join(""));let mismatch=0,bad=0;for(let u=2;u<=4;u++){let U=10**u;for(let e=0;e<U;e++){let x=rev(e,u);for(let ep of [-1,1])if(x+ep>=0&&x+ep<U){let d=rev(x+ep,u),a=Math.abs(e-d),j=0;while(a%10===0){a/=10;j++}let r=(e-d)%U;if(r<0)r+=U;let v=11*10**j%U;ck(r===v||r===(U-v)%U,"marker");mismatch++;if(u>=2*j+2){let s=d+rev(d,u);ck(ep===1?s<U:s>=U-1,"valid bound");bad++}}}}
+console.log(JSON.stringify({even,odd,mismatch,bad}));

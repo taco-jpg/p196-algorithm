@@ -1,0 +1,11 @@
+# Exact all-tail-width middle projection for u=3
+
+Same prescribed two-ended literal cap map + two-G gauge + both-cap rank alias as b8528fd2b525aa02186c6263e25ba4c42c7a98f9. Use verified valuation necessity b02797f36e47514b7da8f37dc23ff229ef919cb4: nonzero reversal mismatch e−d modulo U must v10≥ceil(u/2) to reach two G. For u=3 this implies divisible100, including matched zero. At a rank emission the old H−d remains divisible100, so gauge old H tens=d tens; both-cap alias gate H_tilde units+new d leading=9 implies new d outer digit sum9. Thus any infinite rank-chain eventually lies in starts (e,d) with 3 padded digits, d outer sum9, reversal difference0/±1 with valid branch gamma and nonzero marker divisible100. 190 starts.
+
+Exact middle-only transition: write H=K U+e, U=10^u. Branch j=0 if d+Rd≥U, j=1 if d+Rd≤U−2, else invalid. Valid tail carry γ=Rd−Re+j∈{0,1}. Compute a=e+Re+γ, β=floor(a/U), e0=a modU, d0=d+Rd−U+(U+1)j. For F, e′=e0,d′=d0, same u. For G, u′=u+1, e′=e0+τ U where τ is units of actual K+RW+β; d′=d0+9Uj. We allow arbitrary g∈{0,1} and τ∈0..9 on G (conservative over all tail widths w, not assuming actual cap feasibility), enforce ≤4 consecutive F and exactly two G, check every possible trailing F before third G. All integer digits exact.
+
+At u_old5 after two G, old d digits [9−x,z_0,z_1,z_2,x], old e units=x, old e tens+z_0=9 (literal gauge and both-cap rank gate). New d=z (3 digits). New e digits = first3 old e digits plus [x−z_2, z_2−z_1, z_1−z_0], require 0..9, then restored e/d must be a valid necessary start. This follows the exact digit shear formula. No high K/low W choices can alter these middle conditions.
+
+Complete finite projection:190 starts;45,280 explored middle trajectories including partial;36,500 stages after two G;0 restored valid start, no live cycle. No tail-width or cap scan, no state cap. Thus no infinite u=3 prescribed rank emission chain for ANY w, even allowing arbitrary outer cap growth/carry choices. Does not exclude u=1/2, other rank/alias mechanisms, or Lychrel existence.
+
+Independent root exact replay8870a8c0ffdd91591bb649a2a0ebb075e702e1d7 PASS. No all-u≤2 claim.
