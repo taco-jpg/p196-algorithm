@@ -1,0 +1,64 @@
+module.exports=function(F){
+ const hm={exports:{}},pm={exports:{}};Function("module",F["verification/HashHelpers.js.txt"])(hm);Function("module",F["verification/SourceParser.js.txt"])(pm);
+ const {H}=hm.exports,{declarations:D,binders:B,auditExamples:E,mask}=pm.exports;
+ const C=[],add=(name,pass)=>C.push({name,pass:!!pass}),norm=s=>s.replace(/\s+/g,""),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),key=w=>w.join(",");
+ const graph=JSON.parse(F["HELD_GRAPH.json"]),closed=JSON.parse(F["CLOSED_SUBGRAPH.json"]),selection=JSON.parse(F["SELECTED_PARENTS.json"]);
+ add("original-graph-pin",H(F["HELD_GRAPH.json"]).git_blob==="496fda918bceb660a7caeb6772255bb17789559e");
+ const rows=new Map(graph.rows.map(r=>[key(r.word),r])),ranks=new Map(graph.ranks.map(r=>[key(r.word),r.rank]));
+ const root=rows.get(key(selection.word)),all=new Set(root.predecessors.map(key)),rejected=new Set(selection.rejected.map(key)),surviving=new Set(selection.surviving.map(key));
+ add("same-original-complete-root",root.status==="COMPLETE_ROW"&&root.predecessors.length===96);
+ add("exact34-62-partition",rejected.size===34&&surviving.size===62&&[...rejected].every(k=>all.has(k)&&!surviving.has(k))&&[...surviving].every(k=>all.has(k))&&rejected.size+surviving.size===all.size);
+ add("no-original-inverse-execution",selection.original_inverse_calls===0&&selection.enlargement===false);
+ const union=new Set(),pending=[...rejected];while(pending.length){const k=pending.pop();if(union.has(k))continue;union.add(k);const r=rows.get(k);if(!r||r.status!=="COMPLETE_ROW")throw Error("Unclosed row "+k);pending.push(...r.predecessors.map(key));}
+ add("exact233-closure",union.size===233&&closed.length===233&&closed.every(r=>union.has(key(r.word))));
+ for(const r of closed){const k=key(r.word),o=rows.get(k);add("literal-row:"+k,o.status==="COMPLETE_ROW"&&eq(r.predecessors,o.predecessors)&&r.rank===ranks.get(k));add("strict-rank:"+k,r.predecessors.every(w=>union.has(key(w))&&ranks.get(key(w))<r.rank));}
+ for(const k of rejected)add("initial-rank:"+k,ranks.has(k)&&ranks.get(k)<=3);
+ add("unresolved-preserved",selection.surviving.every(w=>!ranks.has(key(w))));
+ const s=F["Lean/NonfullBSelectedEarlierFourteenParentRanks.lean"],a=F["Audits/NonfullBSelectedEarlierFourteenParentRanks.lean"],as=F["Lean/NonfullBSelectedEarlierFourteenActualParent.lean"],aa=F["Audits/NonfullBSelectedEarlierFourteenActualParent.own.lean.txt"];
+ const ds=D(s),da=D(a),dt=D(as),de=E(a),ae=E(aa),ad=D(aa);
+ add("pure-8-declarations",ds.length===8);
+ add("literal-rejected-list",eq(JSON.parse(ds.find(x=>x.name==="rejectedParents").body.trim()),selection.rejected));
+ add("literal-surviving-list",eq(JSON.parse(ds.find(x=>x.name==="survivingParents").body.trim()),selection.surviving));
+ const wordCode=w=>w.reduce((n,x)=>n*19n+BigInt(x),1n).toString(),nodes=[...s.matchAll(/\(\.node ([0-9]+) (\[[0-9,]+\]) ([0-9]+)/g)].map(x=>({key:x[1],word:JSON.parse(x[2]),rank:Number(x[3])}));
+ add("all233-source-nodes",nodes.length===233&&new Set(nodes.map(x=>key(x.word))).size===233);
+ for(const n of nodes)add("node:"+key(n.word),union.has(key(n.word))&&n.key===wordCode(n.word)&&n.rank===ranks.get(key(n.word)));
+ add("ordinary-decide-three-certificates",(s.match(/\n  decide\n/g)||[]).length===3);
+ add("source-no-placeholders",![s,as].some(x=>/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(mask(x))));
+ add("pure-only-original-fastrows",s.match(/^import /gm).length===1&&s.startsWith("import P196.Agent104P620Witness.FastRowsBase"));
+ const pub=ds.filter(x=>x.kind==="theorem"&&!x.private);
+ add("pure-public5-and2",pub.length===2&&B(pub[0].raw_type).args.length===5&&B(pub[1].raw_type).args.length===2);
+ for(let i=0;i<2;i++){add("pure-public-complete-type:"+i,norm(pub[i].raw_type)===norm(de[i].raw_type));add("pure-public-application:"+i,de[i].body.includes(pub[i].name+" "+B(pub[i].raw_type).args.join(" ")));}
+ for(const name of ["all_rows_checked","initials","parent_partition"]){const source=ds.find(x=>x.name===name),audit=da.find(x=>x.name==="audited_"+name);add("pure-private-type:"+name,norm(source.raw_type).replaceAll("rankTree","selectedW2Original[rankTree]")===norm(audit.raw_type));add("pure-private-application:"+name,audit.body.includes("selectedW2Original["+name+"]"));}
+ add("public-audit-wrappers",da.every(x=>!x.private)&&ad.every(x=>!x.private));
+ add("actual-one-public7",dt.length===1&&!dt[0].private&&B(dt[0].raw_type).args.length===7);
+ add("actual-complete-type",ae.length===1&&norm(dt[0].raw_type)===norm(ae[0].raw_type));
+ add("actual-complete-application",ae[0].body.includes(dt[0].owner+" "+B(dt[0].raw_type).args.join(" ")));
+ const factory=D(F["references/OriginalHeadOneFactory.lean"]).find(x=>x.name==="actual_head_one_growing_predecessor"),canonical=D(F["references/CanonicalAncestry.lean"]).find(x=>x.name==="actual_recent_prefix_predecessors");
+ add("factory-source-pin",H(F["references/OriginalHeadOneFactory.lean"]).git_blob==="710c670e9801aca1de8fbd1b0980676cd495e54e");
+ add("canonical-source-pin",H(F["references/CanonicalAncestry.lean"]).git_blob==="6ac819f905029877bd93741c1554e631a4533fd7");
+ add("factory-full-seven-type",B(factory.raw_type).args.length===7&&norm(factory.raw_type)===norm(ad[0].raw_type));
+ add("canonical-full-nine-type",B(canonical.raw_type).args.length===9&&norm(canonical.raw_type)===norm(ad[1].raw_type));
+ add("actual-import-arity",ad.map(x=>B(x.raw_type).args.length).join(",")==="7,9,6,5,4,6");
+ add("same-actual-predecessor-retained",as.includes("⟨e,K,earlier,width,mapped,growing⟩")&&as.includes("exact ⟨canonical,e,K,earlier,oneWidth,width,mapped,growing,surviving⟩"));
+ add("true-prefix-transport",as.includes("actual_longCompatible (columnSum e K) K 14")&&as.includes("projectK_congr 14")&&as.includes("rw [prefixEq,word] at compatible"));
+ add("same-predecessor-four-actual-ancestors",as.includes("(t-1) K 14 4 e (by decide) (by omega) (by omega) earlier")&&as.includes("rejected_parent_paths_bound 4 (wordPrefix (columnSum e K) 14)"));
+ add("no-extra-history-premises",B(dt[0].raw_type).args.join(" ")==="t L d late room canonical word");
+ add("50-time-bound-sufficient",4*14<=((50-1)-4)+11&&4<=50-1&&50<=98);
+ add("15-width-bound-sufficient",14<=15-1&&15<=24);
+ const full=F["Audits/NonfullBSelectedEarlierFourteenActualParent.lean"],strip=x=>x.replace(/^import [^\n]+\n/gm,"").trim();
+ add("parent-audit-body-literal",full.includes(strip(F["references/CanonicalAncestryFullAudit.lean"])));
+ add("pure-audit-body-literal",full.includes(strip(a)));add("own-audit-body-literal",full.includes(strip(aa)));
+ add("pure-seven-pairs",(a.match(/^#check /gm)||[]).length===7&&(a.match(/^#print axioms /gm)||[]).length===7);
+ add("actual-seven-pairs",(aa.match(/^#check /gm)||[]).length===7&&(aa.match(/^#print axioms /gm)||[]).length===7);
+ add("new-actual-no-reserved-prefix-binder",!/\(prefix\s*:/.test(mask(as)));
+ add("new-own-audit-no-reserved-prefix-binder",!/\(prefix\s*:/.test(mask(aa)));
+ const repair=JSON.parse(F["ALPHA_REPAIR.json"]);
+ for(const [key,current,originalFile] of [["source",as,"references/PreRepairActual.lean.txt"],["own_audit",aa,"references/PreRepairActualOwnAudit.lean.txt"]]){
+  let restored=current;for(const frame of [...repair[key].frames].reverse()){add("alpha-inverse-occurrence:"+key+":"+frame.after,restored.split(frame.after).length===2);restored=restored.replace(frame.after,frame.before);}
+  add("alpha-inverse-whole:"+key,restored===F[originalFile]);
+  add("alpha-original-pin:"+key,eq(H(F[originalFile]),repair[key].original));add("alpha-current-pin:"+key,eq(H(current),repair[key].current));
+ }
+ add("pure-source-immutable",H(s).git_blob==="a039c4c321a535419c4883a64ef99bd6cf26ec17");
+ add("pure-audit-immutable",H(a).git_blob==="70aff9e18c5c98a63e09e6f17f17f8e02e5e5cdd");
+ const failed=C.filter(x=>!x.pass);return{schema:"root95-w2-parent-source-author-result-v1",status:failed.length?"FAIL":"PASS",passed:C.length-failed.length,failed:failed.length,checks:C,native:"NOT_RUN",inverse_calls:0,original196:"OPEN"};
+};
