@@ -1,0 +1,22 @@
+function run(maxPairs=4,randomTrials=120000,maxWidth=56,maxClocks=384){
+const A=[2,11,1,1,11,17,14,3,9,3,0,0,12,13,16,4,9,6,6,4,6,4,8,14,12,18,14,0,12,11,0,16,14,12,7,4,2,0,0,12,3,11,11,3,6,6,14,12,14,12,12,11,14];
+const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const key=a=>String.fromCharCode(...a);
+const rev=a=>a.slice().reverse();
+function norm(a,l){let d=[],c=l;for(const x of a){const v=x+c;d.push(v%10);c=v/10|0}return[d,c]}
+function head(a){let [d,p]=norm(a,0),[e,g]=norm(rev(a),1-p);e.reverse();if(g){d.push(9*(1-p));e.unshift(1)}let b=d.map((x,i)=>x+e[i]);while(b.at(-1)===9)b.pop();if(!b.length||b[0]===0)throw Error("head");return {a:b,p,g}}
+let H=[],P=[],G=[],a=A;do{H.push(a);let z=head(a);P.push(z.p);G.push(z.g);a=z.a;if(H.length>120)throw Error("head not closed")}while(!eq(a,A));
+const T=H.length,mod=x=>((x%9)+9)%9;let chargeShift=0;for(let p of P)chargeShift=mod(2*(chargeShift+2*p-1));
+const chargeMultiplier=(()=>{let x=1;for(let i=0;i<T;i++)x=mod(2*x);return x})();
+function cap(C,t){let p=P[t],g=G[t];if(!C.length||C[0]===9||+(C[0]<9)!==p)return null;let [d,h]=norm(C,p);if(h!==1-p)return null;if(g)d.push(9*p);let b=d.map((x,i)=>x+d[d.length-1-i]);let i=0;while(i<b.length/2&&b[i]===9)i++;let B=b.slice(i,b.length-i);if(!B.length||B[0]===9)return null;return B}
+function full(t,C,k){let h=H[t],s=Array(k).fill(9);return h.concat(s,C,s,rev(h))}
+function physical(t,C,D,k){let Q=full(t,C,k),[d,g]=norm(Q,0);if(g)d.push(1);if(g!==G[t])throw Error("growth");let n=BigInt(rev(d).join("")),r=BigInt(n.toString().split("").reverse().join(""));let z=d.map((x,i)=>x+d[d.length-1-i]),nphase=(t+1)%T,delta=H[t].length-H[nphase].length+(C.length+g-D.length)/2;if(k+delta<0)throw Error("reserve");let expected=full(nphase,D,k+delta);if(!eq(z,expected)||n===r||n+r!==BigInt(expected.reduceRight((s,x)=>s*10n+BigInt(x),0n)))throw Error("arithmetic");return delta}
+let rng=196270101;function rand(n){rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return(rng>>>0)%n}
+let stats={exhaustiveRoots:0,randomRoots:0,clocks:0,guardFailures:0,widthCutoffs:0,timeCutoffs:0,cycles:0,physicalControls:0,chargeChecks:0,maxClocks:0,maxFullCapWidth:0,blockSurvivors:0,nontrivialBlockReturns:0};let byRoot={},witness=null,best=null;
+function orbit(C,kind){if(witness)return;let origin=C.slice(),t=0,seen=new Map(),hist=[],deltas=[];stats[kind]++;let steps=0;for(;steps<maxClocks;steps++){if(C.length>maxWidth){stats.widthCutoffs++;break}stats.maxFullCapWidth=Math.max(stats.maxFullCapWidth,C.length);let k=t+":"+key(C);if(seen.has(k)){let i=seen.get(k);stats.cycles++;let gain=0,minimum=0,physicalChecks=0;for(let j=i;j<hist.length;j++){let [tt,c]=hist[j],D=j+1<hist.length?hist[j+1][1]:C;let delta=physical(tt,c,D,Math.max(8,c.length+D.length+8));gain+=delta;minimum=Math.min(minimum,gain);physicalChecks++}if(gain<=0)throw Error("nonpositive cycle");witness={initialPhase:hist[i][0],cap:hist[i][1],cycle:hist.slice(i),gain,minReserve:2-minimum,physicalChecks};break}seen.set(k,hist.length);hist.push([t,C]);let D=cap(C,t);if(!D){stats.guardFailures++;break}let S=C.reduce((x,y)=>x+y,0),U=D.reduce((x,y)=>x+y,0);if(mod(U)!==mod(2*(S+2*P[t]-1)))throw Error("charge");stats.chargeChecks++;if(stats.physicalControls<25000 && (steps===0||rand(8)===0)){for(let k of [8,17]){physical(t,C,D,k);stats.physicalControls++}}stats.clocks++;if((steps+1)%T===0)stats.blockSurvivors++;C=D;t=(t+1)%T}
+if(steps===maxClocks)stats.timeCutoffs++;if(steps>stats.maxClocks){stats.maxClocks=steps;best={origin,steps,endpoint:C,phase:t}}let w=origin.length;let b=byRoot[w]??(byRoot[w]={roots:0,longest:0});b.roots++;b.longest=Math.max(b.longest,steps)}
+let cs=[-1,0,2,4,6,8,10,12,14,16,18];for(let w=0;w<=maxPairs&&!witness;w++){let a=Array(w).fill(0);function generate(i){if(witness)return;if(i===w){for(let c of cs){if(w===0&&(c<0||+(c<9)!==P[0]))continue;let C=a.concat(c<0?[]:[c],rev(a));orbit(C,"exhaustiveRoots")}return}for(let q=0;q<=18;q++){if(i===0&&(q===9||+(q<9)!==P[0]))continue;a[i]=q;generate(i+1)}}generate(0)}
+for(let i=0;i<randomTrials&&!witness;i++){let w=maxPairs+1+rand(18),a=Array.from({length:w},(_,j)=>j?rand(19):P[0]?rand(9):10+rand(9));let c=cs[rand(cs.length)];orbit(a.concat(c<0?[]:[c],rev(a)),"randomRoots")}
+return{settings:{maxPairs,randomTrials,maxWidth,maxClocks},head:{T,P,G,widths:H.map(x=>x.length),chargeMultiplier,chargeShift},stats,byRoot,best,witness,rng:rng>>>0}
+}
+console.log(JSON.stringify(run(...process.argv.slice(2).map(Number)),null,2));
