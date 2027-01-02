@@ -1,0 +1,7 @@
+# Focused independent review: GrowingNineOneZeroBoundary
+
+Root independently reviewed the complete new source and own imported audit from c5ae57be. The new private step has17 caller positions; the public boundary theorem has18. No source or audit body was edited. Exact original contracts were compared against whole31e5754a and whole8a865176, including the original source/target widths, reflection indices, source bound18, and complete Admissible symmetry/parity definition.
+
+At a supplied source/target nine with source ordinary1 and both relevant reflected carries0, the two reverse carry transitions force next reflected0. The original growing-row formula then gives P(i+1)=(S(i+1)+1)%10+9. Its true following reflected transition bounds that value by9, forcing P(i+1)=S(i+1)=9. Strong induction only uses the step under i+1<K and propagates to K-1; original symmetry yields S0=9, contradicting the explicit head premise.
+
+The independent observer passes35 checks and722 bounded substitutions for that local arithmetic, with unique tuple(Snext,Pnext,followingTargetBit)=(9,9,0). This is a review of the new source and its own complete API, not execution of Lean. The source remains SOURCE_ONLY_UNCOMPILED. The original Native238 growing-row supplier is reused without recompilation; the opposite-port endpoint is not substituted. The larger actual V9sixteen/V10zero continuation and its transitive audit remain outside this peer scope.
