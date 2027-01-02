@@ -35,3 +35,13 @@ The exact proof module `BinaryPalBorrowGauge.lean` formalizes the all-width theo
 The proof establishes a balanced natural-number digit equation for both multipliers 1 and 9, telescopes it to exact positional values, and uses the padded binary palindrome to reflect the shifted source digits. The exact width guard is an equivalence with `10^(t+r-1) ≤ N`; sufficient disjoint and leading-11 guards are proved separately. The principal theorem supplies both true canonical source numerals, their equal full physical column sums, literal common original next value, nonpalindromicity of both inputs and their common successor, and a canonical representation of that successor at width `t+r+1`.
 
 Exact source SHA `23feda340c73d9554e5239b7e6069e7c34ec3eb0` independently passed hash-matched strict Lean 4.19, warnings-as-errors, and official kernel replay (exit 0). All five printed endpoints (`width_guard_iff`, `raw_eq`, `disjoint_guard`, `leading11_guard`, `binary_pal_mask_gauge`) use only standard axioms. This confirms the exact finite safe coalescence for every admitted width; it does not establish an unbounded component.
+
+## Exact borrow-word quotient and safe component
+
+The companion `BinaryPalBorrowWord.lean` defines B as the positional value of the reflected incoming borrow tape over the complete padded width L=t+r. Its top padded bit is borrow 0=0, so this is precisely the word of L−1 reflected internal borrow bits in the mathematical description. Under the same true-width guard it proves the literal original identity
+
+    step N = 99 B.
+
+The reflected digit balance cancels the signed shift and unshifted mask contributions; the reverse shift of the borrow tape multiplies its value by ten because both the first and final borrow bits vanish. No assumption of independent borrow choices is made. It also proves `SafeComponent.Connected Lychrel196.step Lychrel196.Palindrome N (9*N)` with the original safe-component definition, using the two actual nonpalindromic common-next edges.
+
+Exact source SHA `c025dcd50566d2d7f815aebe36127ce502830810` independently passed strict Lean 4.19 and the official kernel checker (exit 0). All four printed endpoints use standard axioms: `reflected_borrow_next` and `reflected_digit_balance` use `propext, Quot.sound`; `step_borrow_word` and `mask_connected` additionally use `Classical.choice`. Again, this certifies a genuine finite component join, not that the component is unbounded.
