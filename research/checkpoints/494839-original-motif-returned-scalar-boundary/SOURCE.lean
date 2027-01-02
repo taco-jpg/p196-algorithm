@@ -68,6 +68,25 @@ private def edge_source_transport {a b a' : Frame}
   cases h
   exact e
 
+private def edge_transport {a b a' b' : Frame}
+    (e : MotifEdge a b) (ha : a = a') (hb : b = b') : MotifEdge a' b' := by
+  cases ha
+  cases hb
+  exact e
+
+private theorem edge_transport_overflow {a b a' b' : Frame}
+    (e : MotifEdge a b) (ha : a = a') (hb : b = b') :
+    (edge_transport e ha hb).overflow = e.overflow := by
+  cases ha
+  cases hb
+  rfl
+
+private theorem edge_source_transport_overflow {a b a' : Frame}
+    (e : MotifEdge a b) (h : a = a') :
+    (edge_source_transport e h).overflow = e.overflow := by
+  cases h
+  rfl
+
 private theorem packed_caps
     (S L x y d n : Nat)
     (hx : x < 10^S) (hd : d ≤ 9)
@@ -94,7 +113,7 @@ private theorem packed_caps
 /-- A finite full original scalar return supplies a legal cap return.
 Every cap is the canonical quotient or remainder of the same projected
 original row. The positive period supplies the outgoing edge at the seam. -/
-theorem returned_scalar_core_legal_calendar
+theorem returned_scalar_core_legal_calendar_with_growth
     (p : Nat) (hp : 0 < p) (f : Nat → Frame)
     (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
     (hreturn : f p = f 0)
@@ -108,6 +127,8 @@ theorem returned_scalar_core_legal_calendar
     0 < S ∧
       x p = x 0 ∧ y p = y 0 ∧ d p = d 0 ∧
       ∃ grow : Nat → Nat,
+        (∀ j (hj : j < p),
+          grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow) ∧
         ∀ j, j < p →
           LegalScalarBoundary S (x j) (y j) (d j)
             (x (j+1)) (y (j+1)) (d (j+1)) (grow j) := by
@@ -120,6 +141,8 @@ theorem returned_scalar_core_legal_calendar
     (f j).motif.getD 0 0-9*((f j).motif.getD 0 0/10)
   change 0 < S ∧ x p=x 0 ∧ y p=y 0 ∧ d p=d 0 ∧
     ∃ grow : Nat → Nat,
+      (∀ j (hj : j < p),
+        grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow) ∧
       ∀ j, j < p → LegalScalarBoundary S (x j) (y j) (d j)
         (x (j+1)) (y (j+1)) (d (j+1)) (grow j)
   have hlen : ∀ j, j ≤ p → (f j).left.length = (f 0).left.length := by
@@ -141,29 +164,48 @@ theorem returned_scalar_core_legal_calendar
       · exact Or.inl (edge_scalar_target (e j (by omega)) 12 (Or.inr rfl) h12)
   obtain ⟨c, v, hc, hcore, hfields⟩ :=
     returned_scalar_core_projection p f e hreturn hinitial
-  have ve : ∀ j, j < p →
-      MotifEdge (scalarCore (f j)) (scalarCore (f (j+1))) := by
+  let ve : ∀ j, j < p →
+      MotifEdge (scalarCore (f j)) (scalarCore (f (j+1))) :=
+    fun j hj => edge_transport (v j hj) (hcore j) (hcore (j+1))
+  have hve : ∀ j (hj : j < p), (ve j hj).overflow = (e j hj).overflow := by
     intro j hj
-    simpa only [hcore j, hcore (j+1)] using v j hj
+    exact (edge_transport_overflow (v j hj) (hcore j)
+      (hcore (j+1))).trans (hfields j hj).1
   let next : ∀ j, j < p →
-      Σ b : Frame, MotifEdge (scalarCore (f (j+1))) b := by
-    intro j hj
-    by_cases hnext : j+1 < p
-    · exact ⟨scalarCore (f ((j+1)+1)), ve (j+1) hnext⟩
-    · have heq : j+1=p := by omega
-      have hs : scalarCore (f 0) = scalarCore (f (j+1)) := by
-        rw [heq, hreturn]
-      exact ⟨scalarCore (f 1), edge_source_transport (ve 0 hp) hs⟩
+      Σ b : Frame, MotifEdge (scalarCore (f (j+1))) b :=
+    fun j hj =>
+      if hnext : j+1 < p then
+        ⟨scalarCore (f ((j+1)+1)), ve (j+1) hnext⟩
+      else
+        ⟨scalarCore (f 1), edge_source_transport (ve 0 hp) (by
+          have heq : j+1=p := by omega
+          rw [heq, hreturn])⟩
   let grow : Nat → Nat := fun j =>
     if hj : j < p then (next j hj).2.overflow else 0
   have hnreturn : n p = n 0 := by
     dsimp only [n]
     rw [hreturn]
-  refine ⟨by dsimp only [S]; omega, ?_, ?_, ?_, grow, ?_⟩
+  refine ⟨by dsimp only [S]; omega, ?_, ?_, ?_, grow, ?_, ?_⟩
   · exact congrArg (fun z : Nat => z % 10^S) hnreturn
   · exact congrArg (fun z : Nat => z / 10^(decimalLength z-S)) hnreturn
   · dsimp only [d]
     rw [hreturn]
+  · intro j hj
+    have hgr : grow j=(next j hj).2.overflow := by
+      simp only [grow, dif_pos hj]
+    rw [hgr]
+    by_cases hn : j+1 < p
+    · have hmod : (j+1)%p=j+1 := Nat.mod_eq_of_lt hn
+      simp only [next, dif_pos hn, hmod]
+      exact hve (j+1) hn
+    · have heq : j+1=p := by omega
+      have hmod : (j+1)%p=0 := by rw [heq, Nat.mod_self]
+      have hs : scalarCore (f 0) = scalarCore (f (j+1)) := by
+        rw [heq, hreturn]
+      have he : (next j hj).2.overflow=(ve 0 hp).overflow := by
+        simpa only [next, dif_neg hn] using
+          edge_source_transport_overflow (ve 0 hp) hs
+      simpa only [hmod] using he.trans (hve 0 hp)
   · intro j hj
     let q := (f j).motif.getD 0 0
     have hq : q=6 ∨ q=12 := by
@@ -215,6 +257,30 @@ theorem returned_scalar_core_legal_calendar
     rw [← hx, ← hy, ← hx', ← hy', ← hd, ← hd', ← hgrow] at legal
     exact legal
 
+/-- The cap-return projection of the full growth-aware correspondence. -/
+theorem returned_scalar_core_legal_calendar
+    (p : Nat) (hp : 0 < p) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
+    (hreturn : f p = f 0)
+    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12]) :
+    let S := (f 0).left.length+1
+    let n := fun j => V ((scalarCore (f j)).word 1)
+    let x := fun j => n j % 10^S
+    let y := fun j => n j / 10^(decimalLength (n j)-S)
+    let d := fun j =>
+      (f j).motif.getD 0 0-9*((f j).motif.getD 0 0/10)
+    0 < S ∧
+      x p = x 0 ∧ y p = y 0 ∧ d p = d 0 ∧
+      ∃ grow : Nat → Nat,
+        ∀ j, j < p →
+          LegalScalarBoundary S (x j) (y j) (d j)
+            (x (j+1)) (y (j+1)) (d (j+1)) (grow j) := by
+  have h := returned_scalar_core_legal_calendar_with_growth
+    p hp f e hreturn hinitial
+  dsimp only at h ⊢
+  obtain ⟨hS, hx, hy, hd, grow, hGrow, hLegal⟩ := h
+  exact ⟨hS, hx, hy, hd, grow, hLegal⟩
 end P196.OriginalMotifReturnedScalarBoundary
 
+#print axioms P196.OriginalMotifReturnedScalarBoundary.returned_scalar_core_legal_calendar_with_growth
 #print axioms P196.OriginalMotifReturnedScalarBoundary.returned_scalar_core_legal_calendar

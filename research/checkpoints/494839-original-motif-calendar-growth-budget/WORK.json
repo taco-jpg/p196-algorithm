@@ -1,0 +1,94 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_CALENDAR_GROWTH_BUDGET_WORKING_SOURCE_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifCalendarGrowthBudget",
+  "source": {
+    "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+    "bytes": 4656,
+    "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+  },
+  "driver": {
+    "git_blob": "af4fd939b1572e6785fd43c6c43fe44484963a54",
+    "bytes": 1673,
+    "sha256": "a50b1e796c7b8ec9169b4273b53daba98f93ff8133252ef1c990fb57873324ba"
+  },
+  "full_source_utf8": "import P196.OriginalMotifCycleSign\nimport P196.OriginalMotifReturnSeam\n\n/-!\nThe numeric growth bit in a scalar cap calendar is the NEXT original\nedge's overflow. A complete Frame return therefore rotates the overflow\nschedule, including the last-to-first seam, without changing its sum.\n\nThe existing CycleSign overflow/copy budget is used unchanged. Only a\nfinite-sum adapter is added, using the qualified DecimalMass wordSum\nshift theorem. Original caps, true centers, ports and edge layouts remain\nin the supplied complete MotifEdges. Individual projected-core copy gains\nare not identified with the original gains.\n\nSOURCE_ONLY_UNCOMPILED. No compiler or native execution.\n-/\nnamespace P196.OriginalMotifCalendarGrowthBudget\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCycleSign\nopen P196.OriginalMotifReturnSeam\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem budgetSum_wordSum (h : Nat → Nat) (n : Nat) :\n    budgetSum h n = DecimalMass.wordSum h n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      simp only [budgetSum, DecimalMass.wordSum, ih]\n\nprivate theorem budgetSum_congr_bounded (a b : Nat → Nat) (p : Nat)\n    (he : ∀ j, j < p → a j = b j) :\n    budgetSum a p = budgetSum b p := by\n  exact (budgetSum_wordSum a p).trans\n    ((DecimalMass.wordSum_congr a b p he).trans\n      (budgetSum_wordSum b p).symm)\n\n/-- The next-phase rotation preserves the finite sum, including p = 1. -/\ntheorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p := by\n  obtain ⟨n, rfl⟩ : ∃ n, p = n+1 := ⟨p-1, by omega⟩\n  have hshort :\n      budgetSum (fun j => h ((j+1) % (n+1))) n =\n        budgetSum (fun j => h (j+1)) n := by\n    apply budgetSum_congr_bounded\n    intro j hj\n    rw [Nat.mod_eq_of_lt (by omega : j+1 < n+1)]\n  have hshift := DecimalMass.wordSum_shift h n\n  rw [← budgetSum_wordSum h (n+1),\n    ← budgetSum_wordSum (fun j => h (j+1)) n] at hshift\n  change budgetSum (fun j => h ((j+1) % (n+1))) n +\n    h ((n+1) % (n+1)) = budgetSum h (n+1)\n  rw [Nat.mod_self, hshort]\n  omega\n\n/-- The exact next-edge schedule of a returned calendar has the original\ncopy-gain budget. No growth-budget theorem is reproved here. -/\ntheorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) := by\n  let h : Nat → Nat := fun j =>\n    if hj : j < p then (e j hj).overflow else 0\n  have hh : ∀ j (hj : j < p), h j = (e j hj).overflow := by\n    intro j hj\n    simp only [h, dif_pos hj]\n  have hnext : ∀ j, j < p → grow j = h ((j+1) % p) := by\n    intro j hj\n    rw [hh ((j+1) % p) (Nat.mod_lt (j+1) hp)]\n    exact hgrow j hj\n  have hs := budgetSum_congr_bounded grow\n    (fun j => h ((j+1) % p)) p hnext\n  rw [budgetSum_cyclic_next h p hp] at hs\n  exact hs.trans (returned_cycle_overflow_budget\n    p f e hreturn h gain hh hgain)\n\n/-- For singleton full Frame returns, any supplied actual next edges give\ntotal numeric growth exactly twice the original total copy gain. The\nqualified source-carry identity fixes the final seam as well as interiors. -/\ntheorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p := by\n  have hnext : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow := by\n    intro j hj\n    exact (hgrow j hj).trans\n      (returned_next_edge_overflow p hp f e hreturn j hj (next j hj).2)\n  have hb := returned_calendar_growth_budget\n    p hp f e hreturn grow gain hnext hgain\n  simpa only [hsingleton, Nat.one_mul] using hb\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth\n\nend P196.OriginalMotifCalendarGrowthBudget\n",
+  "full_driver_utf8": "import P196.OriginalMotifCalendarGrowthBudget\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCalendarGrowthBudget\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p :=\n  @P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth\n",
+  "public_headers": [
+    {
+      "name": "budgetSum_cyclic_next",
+      "full_header": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p"
+    },
+    {
+      "name": "returned_calendar_growth_budget",
+      "full_header": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)"
+    },
+    {
+      "name": "returned_next_edges_singleton_growth",
+      "full_header": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p"
+    }
+  ],
+  "declaration_count": 5,
+  "private_declaration_count": 2,
+  "public_type_count": 3,
+  "source_audit_count": 3,
+  "driver_audit_count": 3,
+  "suppliers": [
+    {
+      "module": "P196.OriginalMotifCycleSign",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "theorem": "returned_cycle_overflow_budget",
+      "status": "ACTUAL214_QUALIFIED"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "theorems": [
+        "DecimalMass.wordSum",
+        "DecimalMass.wordSum_congr",
+        "DecimalMass.wordSum_shift"
+      ],
+      "status": "ACTUAL214_QUALIFIED"
+    },
+    {
+      "module": "P196.OriginalMotifReturnSeam",
+      "source": {
+        "git_blob": "43b4116f7e40b3951b145f1c28d956af74e39825",
+        "bytes": 3029,
+        "sha256": "f8bccd8b3ec19c617e474d279e867e1b2f6101be6fe011572c03c72ca7fa6834"
+      },
+      "theorem": "returned_next_edge_overflow",
+      "status": "SOURCE_ONLY_UNCOMPILED"
+    }
+  ],
+  "mathematical_scope": {
+    "general": "A supplied complete Frame return with the cyclic NEXT-overflow identity has total calendar growth 2 * initial motif length * original total copy gain.",
+    "singleton": "Actual next edges and singleton initial motif give total numeric growth exactly twice original copy gain, including the final seam and p=1.",
+    "reuse": "CycleSign supplies the complete growth/copy budget unchanged. DecimalMass.wordSum_shift supplies the existing shift identity; only budgetSum conversion and bounded cyclic reindexing are new.",
+    "restrictions": [
+      "No equality of individual original and projected-core copy gains.",
+      "No original-196 ancestry or safety transfer.",
+      "No all-S exclusion, small-period obstruction, or new search."
+    ]
+  },
+  "calendar_integration": {
+    "existing_source": "a51df010fb9cecc87f171b9a6ed6ba899c3bfdfb",
+    "requested_explicit_clause": "∀ j (hj : j < p), grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow",
+    "owner": "Root strengthens the existing calendar result and retains the old theorem as projection."
+  },
+  "actual_execution": {
+    "Lean": false,
+    "native": false,
+    "controller": false,
+    "observer": false,
+    "adopter": false
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "schema": "P196_SCALAR_CORE_BOUNDARY_WORKING_PACKET_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifScalarCoreBoundary",
+  "source": {
+    "git_blob": "4124dabcf46427c04039a8e42ca4f3c0e142d28c",
+    "bytes": 8778,
+    "sha256": "905ef09e8cfb6fc6b15a2a2cc0f625409facd95ee47b714b79f093ade00ecdde"
+  },
+  "driver": {
+    "git_blob": "c7ae7fa3b1ad12edf967637cacfb684d34011970",
+    "bytes": 1824,
+    "sha256": "76d01c85810242346657ce1a6abe22b835d7e36925b040832298b66a56c92430"
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarCoreFixedCaps\nimport P196.OriginalMotifScalarBoundaryForward\n\n/-!\nForward original scalar-core boundary correspondence.\nConsecutive original edges give the true next numeric growth. Equal left\nlengths turn the exact fixed scalar-core caps into a complete legal edge.\nThe same cap constants represent every original exponent.\nNo assertion of an actual returned cap cycle or196 attachment is included.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarCoreBoundary\nopen DecimalDigits FoldedDecimal DecimalQuantitativeMass\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCarryBudget\nopen P196.OriginalArithmeticGuard (V value_stepWord)\nopen P196.OriginalMotifDecimalWidth\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifScalarCoreFixedCaps\nopen P196.OriginalMotifScalarBoundaryLift\nopen P196.OriginalMotifScalarBoundaryForward\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n-- Literal private adapter from qualified WidthBudget c7cd9f99; no imported private name.\nprivate theorem folded_width (q : Nat → Nat) (L : Nat) :\n    width (foldPrefix L q) = L := by\n  by_cases h : L % 2 = 0\n  · simp only [width, fullCoefficients, foldPrefix, inputCenter, if_pos h,\n      List.length_append, List.length_reverse, List.length_ofFn,\n      Option.toList, List.length_nil]\n    omega\n  · simp only [width, fullCoefficients, foldPrefix, inputCenter, if_neg h,\n      List.length_append, List.length_reverse, List.length_ofFn,\n      Option.toList, List.length_cons, List.length_nil]\n    omega\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem scalar_repunit_quotient (L : Nat) :\n    scalarRepunit L = (10^L-1)/9 := by\n  have hn : 9*scalarRepunit L+1=10^L := by\n    induction L with\n    | zero => rfl\n    | succ L ih =>\n      have hs : scalarRepunit (L+1)=scalarRepunit L+10^L := by\n        simp only [scalarRepunit,value,Nat.one_mul]\n      rw [hs,Nat.pow_succ,Nat.mul_add]\n      omega\n  omega\n\nprivate theorem scalar_packed_quotient (S L x y d : Nat) :\n    scalarPacked S L x y d =\n      x+10^S*(d*((10^L-1)/9)+10^L*y) := by\n  unfold scalarPacked\n  rw [scalar_repunit_quotient]\n\n/-- Consecutive full original edges identify the actual numeric step\nand its growth. The next edge's overflow is the numeric growth bit. -/\ntheorem consecutive_motif_numeric_step\n    {a b c : Frame} (e : MotifEdge a b) (v : MotifEdge b c) (k : Nat) :\n    Lychrel196.step (V (a.word k)) = V (b.word (k+e.added)) ∧\n    decimalLength (V (b.word (k+e.added))) =\n      decimalLength (V (a.word k)) + v.overflow := by\n  obtain ⟨hr, he⟩ := motif_edge_sound e k\n  have ha := ready_admissible hr\n  have hw : width (stepWord (a.word k)) =\n      nextWidth (columns (a.word k)) (width (a.word k)) := by\n    unfold stepWord\n    exact folded_width _ _\n  have hc := admissible_value_decimalLength (width (a.word k))\n    (columns (a.word k)) ha\n  change decimalLength (V (a.word k)) =\n    nextWidth (columns (a.word k)) (width (a.word k)) at hc\n  have hwb : width (b.word (k+e.added)) =\n      nextWidth (columns (a.word k)) (width (a.word k)) := by\n    rw [← he, hw]\n  have ht := motif_edge_value_decimalLength v (k+e.added)\n  rw [hwb, ← hc] at ht\n  refine ⟨?_, ht⟩\n  calc\n    _ = V (stepWord (a.word k)) := (value_stepWord (a.word k) hr).symm\n    _ = _ := congrArg V he\n\n/-- Equal-width original scalar-core caps define a legal boundary edge.\nThe constants represent the SAME rows at every exponent. The growth bit\nis supplied by the next complete original edge, not guessed from e. -/\ntheorem scalar_core_edge_legal\n    {a b c : Frame}\n    (e : MotifEdge (scalarCore a) (scalarCore b))\n    (v : MotifEdge (scalarCore b) c)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hlen : b.left.length = a.left.length) :\n    ∃ S x y d x' y' d' : Nat,\n      S = a.left.length+1 ∧\n      d = q-9*(q/10) ∧ d' = (18-q)-9*((18-q)/10) ∧\n      LegalScalarBoundary S x y d x' y' d' v.overflow ∧\n      ∀ k : Nat,\n        decimalLength (V ((scalarCore a).word k)) =\n          2*S+(2*k+(scalarCore a).center.toList.length+e.overflow) ∧\n        V ((scalarCore a).word k) =\n          scalarPacked S (2*k+(scalarCore a).center.toList.length+e.overflow)\n            x y d ∧\n        decimalLength (V ((scalarCore b).word k)) =\n          2*S+(2*k+(scalarCore b).center.toList.length+v.overflow) ∧\n        V ((scalarCore b).word k) =\n          scalarPacked S (2*k+(scalarCore b).center.toList.length+v.overflow)\n            x' y' d' := by\n  have hm' : b.motif = [18-q] :=\n    edge_scalar_target e q hq hm\n  have hq' : 18-q=6 ∨ 18-q=12 := by\n    rcases hq with rfl | rfl <;> decide\n  let L := a.left.length\n  let S := L+1\n  let d := q-9*(q/10)\n  let d' := (18-q)-9*((18-q)/10)\n  let x := value (fun i => a.left.getD i 0) L+(q-10*(q/10))*10^L\n  let y := if e.overflow=0 then\n      10*(value (fun i => a.left.reverse.getD i 0) L+q/10)+d\n    else value (fun i => a.left.reverse.getD i 0) L+q/10\n  let x' := value (fun i => b.left.getD i 0) L+\n    ((18-q)-10*((18-q)/10))*10^L\n  let y' := if v.overflow=0 then\n      10*(value (fun i => b.left.reverse.getD i 0) L+(18-q)/10)+d'\n    else value (fun i => b.left.reverse.getD i 0) L+(18-q)/10\n  have ha := scalar_core_fixed_caps e q hq hm\n  have hb := scalar_core_fixed_caps v (18-q) hq' hm'\n  dsimp only at ha hb\n  simp only [List.length_reverse] at ha\n  simp only [List.length_reverse, hlen] at hb\n  have hS : 0 < S := ha.1\n  have hx : x < 10^S := ha.2.1\n  have hx' : x' < 10^S := hb.2.1\n  have hd : d=3 ∨ d=6 := by\n    dsimp only [d]\n    rcases hq with rfl | rfl <;> decide\n  have hd' : d'=9-d := by\n    dsimp only [d,d']\n    rcases hq with rfl | rfl <;> decide\n  have packs : ∀ k : Nat,\n      decimalLength (V ((scalarCore a).word k)) =\n        2*S+(2*k+(scalarCore a).center.toList.length+e.overflow) ∧\n      V ((scalarCore a).word k) =\n        scalarPacked S (2*k+(scalarCore a).center.toList.length+e.overflow)\n          x y d ∧\n      decimalLength (V ((scalarCore b).word k)) =\n        2*S+(2*k+(scalarCore b).center.toList.length+v.overflow) ∧\n      V ((scalarCore b).word k) =\n        scalarPacked S (2*k+(scalarCore b).center.toList.length+v.overflow)\n          x' y' d' := by\n    intro k\n    have aa := ha.2.2.2 k\n    have bb := hb.2.2.2 k\n    dsimp only at aa bb\n    refine ⟨aa.1, ?_, bb.1, ?_⟩\n    · exact aa.2.1.trans (scalar_packed_quotient S\n        (2*k+(scalarCore a).center.toList.length+e.overflow) x y d).symm\n    · exact bb.2.1.trans (scalar_packed_quotient S\n        (2*k+(scalarCore b).center.toList.length+v.overflow) x' y' d').symm\n  have aa := ha.2.2.2 1\n  have bb := hb.2.2.2 (1+e.added)\n  dsimp only at aa bb\n  obtain ⟨_, _, _, _, _, hyl, hyu⟩ := aa\n  obtain ⟨_, _, _, _, _, hyl', hyu'⟩ := bb\n  let ell := 2*1+(scalarCore a).center.toList.length+e.overflow\n  have hL : 0 < ell := by dsimp only [ell]; omega\n  have pa := packs 1\n  have pb := packs (1+e.added)\n  obtain ⟨hnum, hwidth⟩ := consecutive_motif_numeric_step e v 1\n  have hell :\n      2*(1+e.added)+(scalarCore b).center.toList.length+v.overflow =\n        ell+v.overflow := by\n    have hwa := pa.1\n    have hwb := pb.2.2.1\n    dsimp only [ell]\n    omega\n  have hstep :\n      Lychrel196.step (scalarPacked S ell x y d) =\n        scalarPacked S (ell+v.overflow) x' y' d' := by\n    rw [pa.2.1, pb.2.2.2, hell] at hnum\n    exact hnum\n  have hlegal := scalar_packed_step_legal S ell x y d x' y' d'\n    v.overflow hS hL hx hyl hyu hx' hyl' hyu' hd hd'\n    v.start_valid hstep\n  exact ⟨S, x, y, d, x', y', d', rfl, rfl, rfl, hlegal, packs⟩\n\nend P196.OriginalMotifScalarCoreBoundary\n\n#print axioms P196.OriginalMotifScalarCoreBoundary.consecutive_motif_numeric_step\n\n#print axioms P196.OriginalMotifScalarCoreBoundary.scalar_core_edge_legal\n",
+  "full_driver_utf8": "import P196.OriginalMotifScalarCoreBoundary\nopen DecimalDigits DecimalQuantitativeMass\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nset_option autoImplicit false\nset_option Elab.async false\n\nexample :\n  ∀ {a b c : Frame} (e : MotifEdge a b) (v : MotifEdge b c) (k : Nat),\n    Lychrel196.step (V (a.word k)) = V (b.word (k+e.added)) ∧\n    decimalLength (V (b.word (k+e.added))) =\n      decimalLength (V (a.word k)) + v.overflow :=\n  P196.OriginalMotifScalarCoreBoundary.consecutive_motif_numeric_step\n\n#print axioms P196.OriginalMotifScalarCoreBoundary.consecutive_motif_numeric_step\n\nopen P196.OriginalMotifScalarCoreProjection\nopen P196.OriginalMotifScalarBoundaryLift\n\nexample :\n  ∀ {a b c : Frame}\n    (e : MotifEdge (scalarCore a) (scalarCore b))\n    (v : MotifEdge (scalarCore b) c)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hlen : b.left.length = a.left.length),\n    ∃ S x y d x' y' d' : Nat,\n      S = a.left.length+1 ∧\n      d = q-9*(q/10) ∧ d' = (18-q)-9*((18-q)/10) ∧\n      LegalScalarBoundary S x y d x' y' d' v.overflow ∧\n      ∀ k : Nat,\n        decimalLength (V ((scalarCore a).word k)) =\n          2*S+(2*k+(scalarCore a).center.toList.length+e.overflow) ∧\n        V ((scalarCore a).word k) =\n          scalarPacked S (2*k+(scalarCore a).center.toList.length+e.overflow)\n            x y d ∧\n        decimalLength (V ((scalarCore b).word k)) =\n          2*S+(2*k+(scalarCore b).center.toList.length+v.overflow) ∧\n        V ((scalarCore b).word k) =\n          scalarPacked S (2*k+(scalarCore b).center.toList.length+v.overflow)\n            x' y' d' :=\n  P196.OriginalMotifScalarCoreBoundary.scalar_core_edge_legal\n\n#print axioms P196.OriginalMotifScalarCoreBoundary.scalar_core_edge_legal\n",
+  "public_headers": [
+    {
+      "name": "P196.OriginalMotifScalarCoreBoundary.consecutive_motif_numeric_step",
+      "full_header": "theorem consecutive_motif_numeric_step\n    {a b c : Frame} (e : MotifEdge a b) (v : MotifEdge b c) (k : Nat) :\n    Lychrel196.step (V (a.word k)) = V (b.word (k+e.added)) ∧\n    decimalLength (V (b.word (k+e.added))) =\n      decimalLength (V (a.word k)) + v.overflow"
+    },
+    {
+      "name": "P196.OriginalMotifScalarCoreBoundary.scalar_core_edge_legal",
+      "full_header": "theorem scalar_core_edge_legal\n    {a b c : Frame}\n    (e : MotifEdge (scalarCore a) (scalarCore b))\n    (v : MotifEdge (scalarCore b) c)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hlen : b.left.length = a.left.length) :\n    ∃ S x y d x' y' d' : Nat,\n      S = a.left.length+1 ∧\n      d = q-9*(q/10) ∧ d' = (18-q)-9*((18-q)/10) ∧\n      LegalScalarBoundary S x y d x' y' d' v.overflow ∧\n      ∀ k : Nat,\n        decimalLength (V ((scalarCore a).word k)) =\n          2*S+(2*k+(scalarCore a).center.toList.length+e.overflow) ∧\n        V ((scalarCore a).word k) =\n          scalarPacked S (2*k+(scalarCore a).center.toList.length+e.overflow)\n            x y d ∧\n        decimalLength (V ((scalarCore b).word k)) =\n          2*S+(2*k+(scalarCore b).center.toList.length+v.overflow) ∧\n        V ((scalarCore b).word k) =\n          scalarPacked S (2*k+(scalarCore b).center.toList.length+v.overflow)\n            x' y' d'"
+    }
+  ],
+  "counts": {
+    "declarations": 6,
+    "private": 4,
+    "types": 2,
+    "audits": 2,
+    "source_bytes": 8778,
+    "driver_bytes": 1824
+  },
+  "parents": [
+    {
+      "role": "direct_fixed_caps",
+      "module": "P196.OriginalMotifScalarCoreFixedCaps",
+      "source": {
+        "git_blob": "5dbbd4b43e354a555ba60890b475c2a294361fa7",
+        "bytes": 15857,
+        "sha256": "10760f0f1bd6d01f22c20f4b4238b297457a3e19fe3473ca6c8f2638625a62ab"
+      },
+      "driver": {
+        "git_blob": "585ee1aba8694863e7b4dae491f718ad5adeb62c",
+        "bytes": 2118,
+        "sha256": "2281131db8d615e25fc2b93a285d68aca92738d85bf8d46c75f3e4bfff3a86cc"
+      },
+      "API": {
+        "git_blob": "459b4a51b7da52e1b3640c35071c378badcc76e4",
+        "bytes": 282943,
+        "sha256": "6e1eb57cc6749d5963c3ba9ffa7c7f6d7375d804deaf78b69d0bc19c4c1ab84b"
+      },
+      "peer": {
+        "git_blob": "83183009ec88e345cbedbfe536e9c5fe67465e0b",
+        "bytes": 2651,
+        "sha256": "ee624f3c4bca4d661481893861f0a655122cf7eb4473694bdfdc28b92b21a348"
+      },
+      "closure": {
+        "git_blob": "e5ff53176a29e7982ff327fed43f49768eccca21",
+        "bytes": 761570,
+        "sha256": "ad2eece0a0467e1dd0ad797eeaac10342ff48456c98193f7c0afb897568d54ec"
+      }
+    },
+    {
+      "role": "direct_forward",
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "driver": {
+        "git_blob": "a1f4ff7bd7bcaa4ab1ac07b476216e951a34da66",
+        "bytes": 1274,
+        "sha256": "aaf69a2cabe6f1df230d6e22c386532f4878c84a528a08f7b5c20ce667196ec9"
+      },
+      "API": {
+        "git_blob": "e65f72b138eb8a6d33455e8fdd92915816fa3280",
+        "bytes": 63208,
+        "sha256": "14ab740f85df2471255b697e0cef4800d7fcd4e3557579acf22a8d237f15ac10"
+      },
+      "peer": {
+        "git_blob": "06f6f09036eda607441660bb7dc86f072b2f4e20",
+        "bytes": 5541,
+        "sha256": "aa92dc368d7959a328b5998edc869c2cb0de3d3e3b53d7ef78ebe5781b17c511"
+      },
+      "closure": {
+        "git_blob": "0d81ceb551a18ad99afb97bb3600e4312968f1d2",
+        "bytes": 257691,
+        "sha256": "138333bcdad95f6a4b2052087cad6bb95343f898a6b4566ad722b9eececcaca6"
+      }
+    },
+    {
+      "role": "transitive_lift",
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "driver": {
+        "git_blob": "50f6d3234fafd3c187c9eb1da697b13dba313c28",
+        "bytes": 3051,
+        "sha256": "ff37deba74e15516f5882340275ad76a654f6620b19a56f09436abcd5ea5da12"
+      },
+      "API": {
+        "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+        "bytes": 138052,
+        "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+      },
+      "peer": {
+        "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+        "bytes": 5241,
+        "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+      },
+      "closure": {
+        "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+        "bytes": 247821,
+        "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+      }
+    },
+    {
+      "role": "transitive_decimal_width",
+      "module": "P196.OriginalMotifDecimalWidth",
+      "source": {
+        "git_blob": "1962a661de5d6403ce3a3c8f8b95d523757a2185",
+        "bytes": 2578,
+        "sha256": "6b7fd4ffe1f56bb9f91950a354a0509e1ac261f28e1703859aa9dd56687993d6"
+      },
+      "driver": {
+        "git_blob": "5ddbcdcbd8ccd0a8b4c3c631710e3e2aaa30cb77",
+        "bytes": 828,
+        "sha256": "a449de4a513bc6582554f12f4f9ee90aa419565d7d005ab3d0b679e0a3f07702"
+      },
+      "API": {
+        "git_blob": "67ce8d0fc40efddb748c0421fcae7e213b35cc9b",
+        "bytes": 87576,
+        "sha256": "511587ceb84f60a5810f4a918f8f7acd627b9302db95a1b3b806ce5753230f3b"
+      },
+      "peer": {
+        "git_blob": "7b57c21e7785661450d6e45032ca42a5dd4c4f9f",
+        "bytes": 2329,
+        "sha256": "60082ef50425db490cb5218341df179556df5c66d615bdb324ee0e78a251fcf0"
+      },
+      "closure": {
+        "git_blob": "4a541e59b1176db85cb3e76de3ed3f142d3c20e0",
+        "bytes": 441053,
+        "sha256": "76edb169e5a37355a69adc7b980eb834c416857098f23d51b05945f252d5cf28"
+      }
+    }
+  ],
+  "scope": {
+    "conditional": true,
+    "original_complete_edges": true,
+    "source_core_and_target_core": true,
+    "next_overflow_is_actual_numeric_growth": true,
+    "all_exponents_including_zero": true,
+    "canonical_high_cap_lower_bound": true,
+    "same_left_length_explicit": true,
+    "full_return_existence": false,
+    "safety_transfer": false,
+    "actual196_ancestry": false,
+    "all_S_cycle_exclusion": false,
+    "compilation": "SOURCE_ONLY_UNCOMPILED"
+  },
+  "ownership": {
+    "source_author": "root",
+    "reviewer_and_packet_author": "semantic_review",
+    "parent_authorship_disclosure": "semantic_review authored FixedCaps. Root independently reviewed that exact parent at831830. This distinct review covers Root's CoreBoundary composition, complete types and contract bindings.",
+    "external_lift_and_all_S_search": "external owner8290517137",
+    "forward_source_author": "root",
+    "parent_packet_reviewer": "frontier_audit"
+  },
+  "source_author_work": {
+    "git_blob": "3187c529981c6ae4b8ab06fd042b2bc6268c75f4",
+    "bytes": 14566,
+    "sha256": "1f21138aa1ea4bd2fd473cd2be3c62c91aacbf2455b3aaa1c3b070ebc7a5d549"
+  },
+  "source_core_review": {
+    "git_blob": "f58f747e1f4e620d2bddad22ee715a93c483865c",
+    "bytes": 17750,
+    "sha256": "5ba1235737f06706c010808f44531d948077fd9cfff314768fbbf220a85d87cc"
+  },
+  "mathematical_topics": [
+    {
+      "topic": "Consecutive original edges",
+      "finding": "The first endpoint retains arbitrary complete MotifEdges and derives the original numeric step through value_stepWord and motif_edge_sound."
+    },
+    {
+      "topic": "Current and next widths",
+      "finding": "The source current decimal length equals the folded step width. The next complete edge supplies the target current overflow, hence the actual numeric growth bit is v.overflow."
+    },
+    {
+      "topic": "Literal width adapter",
+      "finding": "folded_width is an exact qualified donor, using the original foldPrefix and inputCenter definitions for every width; it imports no private name."
+    },
+    {
+      "topic": "Scalar phase transport",
+      "finding": "The qualified carry-mass and motif-length contracts force the target singleton 18-q. No right-cap or center premise is discarded."
+    },
+    {
+      "topic": "Fixed canonical caps",
+      "finding": "Both phases use exactly FixedCaps's seven-field per-k conclusion, including 10^(S-1)≤y and y<10^S."
+    },
+    {
+      "topic": "Positive chosen middle",
+      "finding": "The legal-boundary proof selects source exponent1 and target exponent1+e.added, ensuring a positive middle without a new caller hypothesis."
+    },
+    {
+      "topic": "Actual exponent and growth alignment",
+      "finding": "The width equations and same-left-length premise derive the precise target middle length ell+v.overflow, then rewrite the actual numeric step."
+    },
+    {
+      "topic": "Full legal predicate and scope",
+      "finding": "Forward supplies both low-carry and high-discard equations under all canonical bounds. The final witnesses represent both original core families at every exponent. No full cycle existence, Safe transfer, original196 ancestry, or universal obstruction is claimed."
+    }
+  ],
+  "current_authority": {
+    "providers": {
+      "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+      "bytes": 1056947,
+      "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+    },
+    "current": {
+      "git_blob": "99388247734025c8ff469ccea6333b5c40b81fb4",
+      "bytes": 59573,
+      "sha256": "4cd1a66e4e489d4f0b7ff5c35a5b91d729903fa441c2b1ed184336a976251768"
+    },
+    "adoption": {
+      "git_blob": "06f99307115f6f6e67896cfc9f1b0f10065c856e",
+      "bytes": 207311,
+      "sha256": "2e4edb04d1bb97f47d76c7e2bdbbe4ddd8f35b7cfbd152b4d8029b15d8973c96"
+    },
+    "ratification": {
+      "git_blob": "bfe4d3040d0a0d3058006cb046be0bfc92ee8c78",
+      "bytes": 8269,
+      "sha256": "a6c20a1eee21215c2b872355fc11ed945edecd4f3ff10f2447f7e1b73e3b8235"
+    }
+  },
+  "execution": {
+    "Lean": 0,
+    "compiler": 0,
+    "native": 0,
+    "observer": 0,
+    "adopter": 0,
+    "original_endpoints": 0,
+    "grid": 0
+  },
+  "full_API": "Pending final static identity assembly only."
+}
