@@ -21,6 +21,7 @@ theorem even_base_interior (b r : Nat) (hb : 2≤b) (he : b%2=0)
 
 theorem even_base_phase (b r : Nat) (hb : 2≤b) (hr : r<b-1) :
     phase b (2*r)=2*((2*r)%(b-1)) := by
+  have _ := hb
   by_cases hl : 2*r<b-1
   · rw [phase,if_pos hl,Nat.mod_eq_of_lt hl]
   · have hs : b-1≤2*r := by omega
