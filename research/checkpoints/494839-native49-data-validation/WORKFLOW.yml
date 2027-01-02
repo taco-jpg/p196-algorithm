@@ -1,0 +1,154 @@
+name: P196 Root494839 Native49 complete data validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/checkpoints/494839-native49-data-validation/ACTIVATE.json'
+permissions:
+  contents: write
+jobs:
+  validate-inputs-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Evaluate all exact controller data predicates without Lean or native entry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, concurrent.futures, hashlib, json, os, pathlib, subprocess, sys, urllib.request
+          
+          REPO = "taco-jpg/p196-algorithm"
+          CHECKER_PIN = {"git_blob":"424020fe9660fabdc394caa1816be8aa7ae6da83","bytes":26859,"sha256":"6dd12690608a662f36798c908f1f07d930f9dfca163c14be5861124d74740140"}
+          INPUT_PIN = {"git_blob":"75df74f2fb4165ad68868b9cc508a305a724ce4f","bytes":373276,"sha256":"67f328162ecb23cac305fdab2e291cafc33ec8ffba30d934176154ddc6d2eb7b"}
+          CONTROLLER_PIN = {"git_blob":"ce08d147a0dab9f6d5262044ea09c397e4efb45a","bytes":2627709,"sha256":"600c4f717ac60888e7c389c98c82b0b48c76f1c4cdf12d4924ed33ec0374f29c"}
+          RAW_HELPER_PIN = {"git_blob":"a19866445f6664a061e0dc1a46078d31736a7d87","bytes":1131,"sha256":"a7190ef5d1af2b445b233ea21efffcb5aba81ba9f298ba073619736aa1166126"}
+          RAW_TESTS_PIN = {"git_blob":"cf41968a11c9ab5bff59a3633912fcae9386608a","bytes":4484,"sha256":"266b5574ce7e64903a87d40117ad3c3a3fa6d100b448172b4202b899dd0c491d"}
+          assert os.environ["GITHUB_REPOSITORY"] == REPO
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert os.environ["GITHUB_REF"] == "refs/heads/main"
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert os.environ["GITHUB_RUN_NUMBER"] == "1"
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-native49-data-validation"
+          root.mkdir(exist_ok=False)
+          documents = root / "documents"
+          documents.mkdir()
+          api_base = "https://api.github.com/repos/" + REPO + "/"
+          headers = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                     "Accept": "application/vnd.github+json",
+                     "User-Agent": "p196-root494839-data-validation"}
+          def identity(raw):
+              return {"git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          def get_document(pin):
+              assert set(("git_blob", "bytes", "sha256")) <= set(pin)
+              assert len(pin["git_blob"]) == 40 and all(c in "0123456789abcdef" for c in pin["git_blob"])
+              assert 0 <= pin["bytes"] <= 64 * 1024**2
+              limit = 4 * ((pin["bytes"] + 2) // 3) + 1024 * 1024
+              req = urllib.request.Request(api_base + "git/blobs/" + pin["git_blob"], headers=headers)
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  encoded = response.read(limit + 1)
+              assert len(encoded) <= limit
+              doc = json.loads(encoded)
+              assert doc["sha"] == pin["git_blob"] and doc["encoding"] == "base64" and doc["size"] == pin["bytes"]
+              raw = base64.b64decode("".join(doc["content"].split()), validate=True)
+              assert identity(raw) == {k: pin[k] for k in ("git_blob", "bytes", "sha256")}
+              return raw
+          def publish_document(raw):
+              pin = identity(raw)
+              payload = json.dumps({"content": base64.b64encode(raw).decode("ascii"),
+                                    "encoding": "base64"}).encode("utf-8")
+              request_headers = dict(headers, **{"Content-Type": "application/json"})
+              req = urllib.request.Request(api_base + "git/blobs", data=payload, headers=request_headers, method="POST")
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  result = json.loads(response.read(1048577))
+              assert result["sha"] == pin["git_blob"]
+              assert get_document(pin) == raw
+              return pin
+          checker = get_document(CHECKER_PIN)
+          spec_bytes = get_document(INPUT_PIN)
+          (root / "ValidateInputsOnly.py").write_bytes(checker)
+          (root / "INPUT.json").write_bytes(spec_bytes)
+          spec = json.loads(spec_bytes)
+          assert spec["schema"] == "P196_COMPLETE_VALIDATE_INPUTS_DATA_ONLY_SPEC_V1"
+          assert spec["mode"] == "EXACT_FUNCTION_OFFLINE_PINNED_DATA_ONLY"
+          assert len(spec["documents"]) == spec["document_count"] <= 1126
+          assert sum(r["pin"]["bytes"] for r in spec["documents"]) == spec["document_bytes"] <= 209218174
+          assert len({r["pin"]["git_blob"] for r in spec["documents"]}) == spec["document_count"]
+          assert len(spec["cases"]) == 1
+          raw_helper_bytes = get_document(RAW_HELPER_PIN)
+          raw_tests_bytes = get_document(RAW_TESTS_PIN)
+          fixture_namespace = {}
+          exec(compile(raw_tests_bytes.decode("utf-8", errors="strict"),
+                       RAW_TESTS_PIN["git_blob"], "exec"), fixture_namespace)
+          raw_fixture_result = fixture_namespace["verify_native49_raw_transport_fixtures"](
+              raw_helper_bytes, RAW_HELPER_PIN)
+          assert raw_fixture_result["status"] == "PASS_EXACT_RAW_HELPER_BOUNDARIES"
+          assert raw_fixture_result["case_count"] == 6 and raw_fixture_result["findings"] == []
+          assert raw_fixture_result["actual_network_calls"] == 0
+          raw_fixture_pin = publish_document((json.dumps(raw_fixture_result, ensure_ascii=False,
+              indent=2) + "\n").encode("utf-8"))
+          raw_namespace = {"urllib": urllib, "hashlib": hashlib, "os": os}
+          exec(compile(raw_helper_bytes.decode("utf-8", errors="strict"),
+                       RAW_HELPER_PIN["git_blob"], "exec"), raw_namespace)
+          raw_controller_receipts = []
+          def acquire(row):
+              pin = row["pin"]
+              if pin == CONTROLLER_PIN:
+                  raw, actual = raw_namespace["fetch_exact_native49_controller_raw"](pin)
+                  assert actual == pin
+                  raw_controller_receipts.append(actual)
+              elif pin == RAW_HELPER_PIN:
+                  raw = raw_helper_bytes
+              elif pin == RAW_TESTS_PIN:
+                  raw = raw_tests_bytes
+              else:
+                  raw = get_document(pin)
+              path = documents / pin["git_blob"]
+              with path.open("xb") as out:
+                  out.write(raw)
+              path.chmod(0o444)
+              return identity(raw)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              readback = list(pool.map(acquire, spec["documents"]))
+          assert len(readback) == spec["document_count"]
+          assert raw_controller_receipts == [CONTROLLER_PIN]
+          execution = {"checker_invocations": 1, "controller_main": 0, "source": 0, "type": 0,
+                       "provider_restore": 0, "runtime_install": 0, "git_ref_changes": 0}
+          result_path = root / "RESULT.json"
+          child_environment = dict(os.environ)
+          child_environment.pop("GITHUB_TOKEN", None)
+          completed = subprocess.run(
+              [sys.executable, str(root / "ValidateInputsOnly.py"), str(root / "INPUT.json"),
+               str(documents), str(result_path)],
+              capture_output=True, text=True, timeout=300, env=child_environment)
+          stdout = completed.stdout.encode("utf-8")
+          stderr = completed.stderr.encode("utf-8")
+          stdout_pin = publish_document(stdout)
+          stderr_pin = publish_document(stderr)
+          result_pin = publish_document(result_path.read_bytes()) if result_path.exists() else None
+          result = json.loads(result_path.read_bytes()) if result_path.exists() else None
+          envelope = {
+              "schema": "P196_ROOT_NATIVE49_DATA_VALIDATION_ORIGINAL_ENVELOPE_V1",
+              "origin": {"run_id": int(os.environ["GITHUB_RUN_ID"]), "head": os.environ["GITHUB_SHA"],
+                         "attempt": 1, "run_number": 1},
+              "checker": CHECKER_PIN, "input": INPUT_PIN, "exit_code": completed.returncode,
+              "stdout": stdout_pin, "stderr": stderr_pin, "result": result_pin,
+              "result_status": result.get("status") if result else "NO_RESULT",
+              "result_findings": len(result["findings"]) if result else None,
+              "documents": len(readback), "document_bytes": spec["document_bytes"],
+              "execution": execution,
+              "raw_transport": {"helper": RAW_HELPER_PIN, "tests": RAW_TESTS_PIN,
+                  "synthetic_result": raw_fixture_pin, "synthetic_case_count": 6,
+                  "actual_controller": raw_controller_receipts[0],
+                  "actual_controller_requests": 1, "raw_byte_cap": 3145728,
+                  "retry": False, "fallback": False},
+              "qualification": "Exact offline data validation only. No Lean, accepted provider, native controller main, observer or adopter execution."}
+          envelope_raw = (json.dumps(envelope, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+          envelope_pin = publish_document(envelope_raw)
+          print("P196_NATIVE49_DATA_VALIDATION_RESULT " + json.dumps(
+              {"pin": envelope_pin, "envelope": envelope}, sort_keys=True), flush=True)
+          assert completed.returncode == 0 and result is not None and result["findings"] == []
+          assert result["status"] == "PASS_COMPLETE_PINNED_VALIDATION"
+          
+          PY

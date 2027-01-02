@@ -1,0 +1,38 @@
+function reviewNative49FinalSupplierQualification(I,H){
+ const checks=[],c=(name,ok)=>checks.push({name,ok:ok===true}),same=(a,b)=>H.equal(a,b),whole=(w,n)=>c("whole."+n,typeof w?.raw==="string"&&same(H.textPin(w.raw),w.pin));
+ for(const [k,w]of Object.entries(I.documents))whole(w,k);
+ const D=I.documents,Q=JSON.parse(D.qualification.raw),B=JSON.parse(D.base.raw),P=JSON.parse(D.parent.raw),T=JSON.parse(D.targets.raw),M=JSON.parse(D.input_map.raw),R=JSON.parse(D.primary.raw),A=JSON.parse(D.author_checks.raw);
+ c("final.only_two_additions",same(Object.keys(Q),[...Object.keys(B),"static","static_linkage"]));
+ for(const k of Object.keys(B))c("final.retained."+k,same(Q[k],B[k]));
+ c("static.checker",same(Q.static.checker,D.checker.pin));
+ c("static.builder",same(Q.static.builder,D.builder.pin));
+ c("static.helper",same(Q.static.helper,I.helper));
+ c("static.entry",Q.static.entry==="checkNative49Current236Supplier(I,O,H)");
+ c("static.input_map",same(Q.static.input_map,D.input_map.pin));
+ c("static.logical_input",same(Q.static.input,M.input)&&same(M.input,I.hydration.input)&&I.hydration.logical_input_exact===true&&M.whole_input_blob_saved===false&&Q.static.whole_input_blob_saved===false);
+ c("static.result",same(Q.static.checks,D.author_checks.pin)&&A.comparisons===3409&&A.findings.length===0&&A.checks.every(x=>x.ok===true));
+ c("static.exact_reproduction",I.reproduction.byte_identical===true&&same(I.reproduction.actual_checks,D.author_checks.pin)&&I.reproduction.comparisons===3409&&I.reproduction.findings.length===0);
+ c("static.projection",same(Q.static.projection_checks,D.projection_checker.pin)&&Q.static.projection_documents===18&&Q.static.projection_comparisons===1393&&same(Q.static.findings,[]));
+ c("link.base",same(Q.static_linkage.qualification_base,D.base.pin));
+ c("link.builder",same(Q.static_linkage.builder,D.builder.pin));
+ c("link.parent",same(Q.static_linkage.parent_bindings,D.parent.pin));
+ c("link.targets",same(Q.static_linkage.target_bindings,D.targets.pin));
+ c("link.source_inverses",same(Q.static_linkage.normalized_repair_inverses,I.source_inverses));
+ c("link.driver_inverses",same(Q.static_linkage.normalized_driver_inverses,I.driver_inverses));
+ for(const [field,key]of [["qualification","qualification"],["qualification_base","base"],["parent_bindings","parent"],["target_bindings","targets"],["builder","builder"],["checker","checker"],["input_map","input_map"],["checks","author_checks"],["projection_checker","projection_checker"],["projection_input_map","stream_input_map"],["author_accessor_history","history"]])c("primary."+field,same(R[field],D[key].pin));
+ c("primary.fixed",same(R.exact_fixed_tuple,I.fixed_tuple)&&same(R.exact_current_target_selectors,I.fixed_selectors));
+ c("primary.authority",same(R.authority,Q.authority)&&same(R.authority,P.authority)&&same(R.authority,T.authority));
+ c("primary.counts",same(R.counts,Q.counts)&&same(R.counts,T.counts)&&R.counts.sources===18&&R.counts.full_public_types===64&&R.counts.ordered_audits===58);
+ c("primary.no_mutation",R.source_API_driver_changes===0&&same(R.findings,[])&&Object.values(R.execution).every(x=>x===0));
+ const history=JSON.parse(D.history.raw);
+ c("history.subjects_unchanged",history.subject_sources_changed===false&&history.subject_APIs_changed===false&&same(history.findings,[]));
+ c("history.final_result",same(history.final_checks,D.author_checks.pin));
+ c("own.base_review",I.base_review.comparisons===2516&&I.base_review.findings.length===0);
+ c("own.projection_count",I.projection_reviews.length===18&&I.projection_reviews.every((r,i)=>r.index===i&&r.findings.length===0&&r.checks.every(c=>c.pass===true)));
+ c("own.projection_total",I.projection_reviews.reduce((n,r)=>n+r.comparisons,0)===410);
+ for(const r of I.projection_reviews)c("own.projection."+r.index,same(r.API,T.targets[r.index].API)&&same(r.projection,Q.exact_API_projections[r.index].document));
+ c("authority.unknown_separate",Q.original_adopter_outcome==="UNKNOWN"&&Q.original_adopter_replay_authorized===false&&Q.separate_actual_reconciliation.git_blob!==Q.original_adopter_entry.git_blob);
+ c("contract.literal_counts",P.contracts.length===212&&P.counts.headers_literal===212&&P.counts.whole_bodies_literal===211&&P.counts.reviewed_changed_bodies===1&&P.counts.rebound_contracts===8);
+ c("pending.no_admission",Q.selected_pending_suppliers.length===18&&Q.qualified_suppliers.length===58&&Q.subjects.every(s=>s.own_status==="SOURCE_ONLY_UNCOMPILED"));
+ return{schema:"P196_NATIVE49_FINAL_SUPPLIER_QUALIFICATION_REVIEW_V1",comparisons:checks.length,checks,findings:checks.filter(x=>!x.ok),subject_invocations:0};
+}
