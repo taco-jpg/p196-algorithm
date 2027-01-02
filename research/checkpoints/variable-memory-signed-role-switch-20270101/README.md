@@ -228,3 +228,12 @@ Read [run20.md](run20.md). NEW joint obstruction to the a1=9 repair: for p0=10,p
 - [Run20Ports.lean](Run20Ports.lean): 0d3cb087e6c2e32df0a11ec0d1d6502329b246a1, source-only finite-table certificate, not compiled. Lean/lake absent; Serotine AGENT_LIMIT. Issue506 latest inspected 8307573201 remains unresolved.
 
 Next: vary ODD bulk stock jointly or change central folded value via lambda and compatible e. First satisfy complementary triple gate; then propagate all remaining p and q overlap to actual true center with exact G terminal closure. Keep actual finite-support minus intervals, positive carry gate, mod9 aliases and physical width/quotient growth. Do not repeat a1=9 entrance repair or fixed odd10 grammar; no true ancestor or closed forward renewal yet. P196 unresolved.
+
+
+## Run 21 continuation (2027-01-02)
+
+Read [run21.md](run21.md). NEW full odd/even high-stock extension of Run20: A in {10,11}, B in {10..14}, complements 12-A,15-B. Physical paired residue capacities and exact positive retention remain valid. Selected B1=14 crosses the old complementary center gate, with actual signed-factor bridge, quotient increase, true growth, multiple physical borrows and changed mod9 aliases. BUT exact recentered inverse port sets E_t give high pair shift B-A, complementary center t->9-t, and reflected low pair shift B-A-3. Starting E3, any survivor after m paired high and reflected low blocks must have terminal index 6-3m in [-1,2], independently of all nonuniform stock. m1 and m>=3 impossible; m2 gives E0 killed by fixed (0,0,7,2). Thus ALL growing inverses excluded before true center, not just fixed odd10 or selected stock. No claim about flat ancestry or all signed grammars.
+- [Derivation](run21.md): 0d4bbb50189d558ca82f07adf68c9f9fccf3225f.
+- [Executed check](run21_check.js): af6f192355144016d7c984754021991dd1d4e850, exact readback blob 5ed3668f046e0b48ba37601f330e00445816ed0e, 160 local transfer inclusions plus fixed prefix/suffix PASS, two original integer groups (s34,42, both aliases) PASS. No expanded seed grid; no Lean execution. Serotine AGENT_LIMIT; Issue506 root/latest 8308936759 remains open.
+
+Next: stop varying only high/high stock. Change e via low odd defects or lambda with central e jointly, derive local defect transfers to compensate the -3 reflected drift, and enforce physical paired intervals, exact retention and true G center before forward macro closure. No existence proof.
