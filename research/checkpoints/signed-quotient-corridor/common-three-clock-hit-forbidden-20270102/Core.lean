@@ -1,7 +1,10 @@
 import Lean
+set_option warningAsError true
 
-/- Lean 4.19 local graph draft. No compiler available in author environment.
-   Physical width/center embedding and weighted bound are in README.md. -/
+/- Independent strict Lean 4.19 replay of the author's local graph core.
+   Mathematical statements and proofs unchanged. Physical width/center embedding
+   and enumeration-to-count correspondence remain paper/Python in README.md.
+   This is not an original-word adapter or an all-time proof. -/
 namespace CommonThreeClockHit
 
 abbrev Port := Nat × Nat
@@ -69,4 +72,9 @@ theorem weighted_bounds :
     1129448848 * 100000^13 ≤ 754878 * 175482^13 ∧
     851456030 * 100000^13 ≤ 569840 * 175482^13 := by decide
 
+#print axioms CommonThreeClockHit.ff_forbidden
+#print axioms CommonThreeClockHit.gf_forbidden
+#print axioms CommonThreeClockHit.local_normalization
+#print axioms CommonThreeClockHit.growth_center_relaxation
+#print axioms CommonThreeClockHit.weighted_bounds
 end CommonThreeClockHit
