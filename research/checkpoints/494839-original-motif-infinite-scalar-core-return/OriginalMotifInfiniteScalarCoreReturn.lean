@@ -135,10 +135,8 @@ theorem infinite_scalar_core_tail
       (hstable (j+1)).trans (hstable j).symm
     have hmotif : (f (T+(j+1))).motif.length = 1 := by
       rcases hm (T+(j+1)) with h6 | h12
-      · rw [h6]
-        rfl
-      · rw [h12]
-        rfl
+      · rw [h6] <;> rfl
+      · rw [h12] <;> rfl
     have hb := edge_left_budget (e (T+j))
     have hb0 : (e (T+j)).bridge.length = 0 := by omega
     have hbridge : (e (T+j)).bridge = [] := List.length_eq_zero.mp hb0

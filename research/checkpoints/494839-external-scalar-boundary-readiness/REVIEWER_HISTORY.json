@@ -1,0 +1,416 @@
+{
+  "schema": "P196_READINESS_REVIEWER_ACCESSOR_HISTORY_V1",
+  "reason": "The owner packets store source and driver identities under .sha, not as bare strings. Only reviewer accessors changed; no owner artifact changed.",
+  "before_checker": "function checkExternalScalarReadiness(I,P,M,O,S,H) {\n  const checks=[];\n  const eq=(name,a,b)=>checks.push({name,pass:H.equal(a,b)});\n  const ok=(name,x)=>checks.push({name,pass:!!x});\n  eq(\"inventory_status\",I.status,\"INVENTORY_ONLY_NOT_A_SOURCE_PEER_NOT_SELECTED_NATIVE44\");\n  eq(\"subject_count\",I.subjects.length,2);\n  eq(\"authority_provider_count\",P.providers.length,221);\n  for (const [si,s] of I.subjects.entries()) {\n    const pre=\"subject_\"+si+\"_\";\n    eq(pre+\"source_identity\",H.textPin(s.full_source_utf8),s.source);\n    eq(pre+\"driver_identity\",H.textPin(s.full_driver_utf8),s.driver);\n    const ds=H.contractDeclarations(s.full_source_utf8);\n    eq(pre+\"declaration_count\",ds.length,s.declarations);\n    eq(pre+\"private_count\",ds.filter(d=>d.private).length,s.private_declarations);\n    eq(pre+\"public_count\",ds.filter(d=>!d.private).length,s.public_type_count);\n    eq(pre+\"header_count\",s.complete_public_headers.length,s.public_type_count);\n    const sourceAudits=[...s.full_source_utf8.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]);\n    const driverAudits=[...s.full_driver_utf8.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]);\n    eq(pre+\"source_audits\",sourceAudits,s.source_audit_commands);\n    eq(pre+\"driver_audits\",driverAudits,s.driver_audit_commands);\n    eq(pre+\"audit_order\",sourceAudits,driverAudits);\n    eq(pre+\"source_audit_count\",sourceAudits.length,s.public_type_count);\n    eq(pre+\"driver_audit_count\",driverAudits.length,s.public_type_count);\n    const checkNames=[...s.full_driver_utf8.matchAll(/^#check \\(([A-Za-z0-9_]+)\\s*:/gm)].map(m=>m[1]);\n    eq(pre+\"explicit_typed_check_names\",checkNames,s.complete_public_headers.map(h=>h.name));\n    ok(pre+\"driver_import\",s.full_driver_utf8.includes(\"import \"+s.module));\n    const imports=[...s.full_source_utf8.matchAll(/^import\\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);\n    eq(pre+\"imports\",imports,s.explicit_imports.map(r=>r.module));\n    for (const [hi,h] of s.complete_public_headers.entries()) {\n      const d=ds.find(d=>d.name===h.name);\n      ok(pre+\"header_\"+hi+\"_declaration_found\",!!d);\n      if(!d) continue;\n      const boundary=d.full_declaration.indexOf(\" := by\");\n      ok(pre+\"header_\"+hi+\"_proof_boundary\",boundary>=0);\n      const full=d.full_declaration.slice(0,boundary).trimEnd();\n      eq(pre+\"header_\"+hi+\"_literal\",full,h.complete_source_header);\n      eq(pre+\"header_\"+hi+\"_hash\",H.textPin(full),h.header_identity);\n      eq(pre+\"header_\"+hi+\"_type_let\",/\\blet\\s/.test(full),h.has_type_level_let);\n    }\n    for(const [ii,r] of s.explicit_imports.entries()) {\n      const ix=P.providers.findIndex(p=>p.module===r.module);\n      if(r.status===\"QUALIFIED_ACTUAL221\") {\n        eq(pre+\"import_\"+ii+\"_index\",ix,r.provider_index);\n        eq(pre+\"import_\"+ii+\"_path\",r.path,[\"providers\",ix]);\n        eq(pre+\"import_\"+ii+\"_whole_row\",P.providers[ix],r.record);\n      } else {\n        eq(pre+\"import_\"+ii+\"_absent\",ix,-1);\n        eq(pre+\"import_\"+ii+\"_status\",r.status,\"NOT_IN_ACTUAL221_PROVIDER_SET\");\n      }\n    }\n    const sdk=[...new Set((s.full_source_utf8.match(/\\b(?:Nat|Int|List|Fin|Option)\\.[A-Za-z0-9_']+/g)||[]))].sort();\n    eq(pre+\"explicit_sdk_identifiers\",sdk,s.explicit_qualified_SDK_identifiers);\n    eq(pre+\"not_adopted_subject\",P.providers.findIndex(r=>r.module===s.module),-1);\n  }\n  const b=I.subjects[0],s=I.subjects[1];\n  ok(\"ReturnBudget_preserves_full_let_G_header\",b.complete_public_headers[0].complete_source_header.includes(\"let G := grownMiddle g 3 p-3\")&&b.complete_public_headers[0].complete_source_header.endsWith(\"(p=2*G → p%8=0)\"));\n  eq(\"ReturnBudget_owner_source\",O.sources.budgetSource,b.source.git_blob);\n  eq(\"ReturnBudget_owner_driver\",O.sources.budgetDriver,b.driver.git_blob);\n  eq(\"SixClock_owner_source\",S.source,s.source.git_blob);\n  eq(\"SixClock_owner_driver\",S.driver,s.driver.git_blob);\n  eq(\"SixClock_owner_whole_source\",S.sourceBody,s.full_source_utf8);\n  eq(\"SixClock_owner_whole_driver\",S.driverBody,s.full_driver_utf8);\n  eq(\"owner_status\",O.status,\"SOURCE_ONLY_UNCOMPILED\");\n  eq(\"SixClock_owner_status\",S.status,\"SOURCE_ONLY_UNCOMPILED\");\n  const m=I.necessary_additional_parent;\n  eq(\"ModEleven_source_identity\",H.textPin(M),m.source);\n  eq(\"ModEleven_not_adopted\",P.providers.findIndex(r=>r.module===m.module),-1);\n  const md=H.contractDeclarations(M);\n  eq(\"ModEleven_declarations\",md.length,m.declarations);\n  eq(\"ModEleven_private\",md.filter(d=>d.private).length,m.private_declarations);\n  eq(\"ModEleven_audits\",[...M.matchAll(/^#print axioms (.+)$/gm)].map(a=>a[1]),m.source_audit_names);\n  eq(\"ModEleven_imports\",[...M.matchAll(/^import\\s+([A-Za-z0-9_.]+)/gm)].map(a=>a[1]),m.imports);\n  const sdkNote=[...new Set(S.sdk.match(/\\bNat\\.[A-Za-z0-9_]+/g)||[])].sort();\n  eq(\"SixClock_owner_sdk_note_count\",sdkNote.length,8);\n  eq(\"SixClock_explicit_sdk_count\",s.explicit_qualified_SDK_identifiers.length,11);\n  eq(\"SixClock_note_missing_explicit_names\",s.explicit_qualified_SDK_identifiers.filter(n=>!sdkNote.includes(n)),[\"Nat.add_succ\",\"Nat.mod_mod\",\"Nat.one_mul\"]);\n  for(const [k,v] of Object.entries(I.execution)) eq(\"zero_\"+k,v,0);\n  return {schema:\"P196_EXTERNAL_SCALAR_READINESS_STATIC_CHECKS_V1\",status:\"INVENTORY_STATIC_CHECKS_ONLY\",comparison_count:checks.length,findings:checks.filter(x=>!x.pass),checks,execution:I.execution};\n}",
+  "after_checker": "function checkExternalScalarReadiness(I,P,M,O,S,H) {\n  const checks=[];\n  const eq=(name,a,b)=>checks.push({name,pass:H.equal(a,b)});\n  const ok=(name,x)=>checks.push({name,pass:!!x});\n  eq(\"inventory_status\",I.status,\"INVENTORY_ONLY_NOT_A_SOURCE_PEER_NOT_SELECTED_NATIVE44\");\n  eq(\"subject_count\",I.subjects.length,2);\n  eq(\"authority_provider_count\",P.providers.length,221);\n  for (const [si,s] of I.subjects.entries()) {\n    const pre=\"subject_\"+si+\"_\";\n    eq(pre+\"source_identity\",H.textPin(s.full_source_utf8),s.source);\n    eq(pre+\"driver_identity\",H.textPin(s.full_driver_utf8),s.driver);\n    const ds=H.contractDeclarations(s.full_source_utf8);\n    eq(pre+\"declaration_count\",ds.length,s.declarations);\n    eq(pre+\"private_count\",ds.filter(d=>d.private).length,s.private_declarations);\n    eq(pre+\"public_count\",ds.filter(d=>!d.private).length,s.public_type_count);\n    eq(pre+\"header_count\",s.complete_public_headers.length,s.public_type_count);\n    const sourceAudits=[...s.full_source_utf8.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]);\n    const driverAudits=[...s.full_driver_utf8.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]);\n    eq(pre+\"source_audits\",sourceAudits,s.source_audit_commands);\n    eq(pre+\"driver_audits\",driverAudits,s.driver_audit_commands);\n    eq(pre+\"audit_order\",sourceAudits,driverAudits);\n    eq(pre+\"source_audit_count\",sourceAudits.length,s.public_type_count);\n    eq(pre+\"driver_audit_count\",driverAudits.length,s.public_type_count);\n    const checkNames=[...s.full_driver_utf8.matchAll(/^#check \\(([A-Za-z0-9_]+)\\s*:/gm)].map(m=>m[1]);\n    eq(pre+\"explicit_typed_check_names\",checkNames,s.complete_public_headers.map(h=>h.name));\n    ok(pre+\"driver_import\",s.full_driver_utf8.includes(\"import \"+s.module));\n    const imports=[...s.full_source_utf8.matchAll(/^import\\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);\n    eq(pre+\"imports\",imports,s.explicit_imports.map(r=>r.module));\n    for (const [hi,h] of s.complete_public_headers.entries()) {\n      const d=ds.find(d=>d.name===h.name);\n      ok(pre+\"header_\"+hi+\"_declaration_found\",!!d);\n      if(!d) continue;\n      const boundary=d.full_declaration.indexOf(\" := by\");\n      ok(pre+\"header_\"+hi+\"_proof_boundary\",boundary>=0);\n      const full=d.full_declaration.slice(0,boundary).trimEnd();\n      eq(pre+\"header_\"+hi+\"_literal\",full,h.complete_source_header);\n      eq(pre+\"header_\"+hi+\"_hash\",H.textPin(full),h.header_identity);\n      eq(pre+\"header_\"+hi+\"_type_let\",/\\blet\\s/.test(full),h.has_type_level_let);\n    }\n    for(const [ii,r] of s.explicit_imports.entries()) {\n      const ix=P.providers.findIndex(p=>p.module===r.module);\n      if(r.status===\"QUALIFIED_ACTUAL221\") {\n        eq(pre+\"import_\"+ii+\"_index\",ix,r.provider_index);\n        eq(pre+\"import_\"+ii+\"_path\",r.path,[\"providers\",ix]);\n        eq(pre+\"import_\"+ii+\"_whole_row\",P.providers[ix],r.record);\n      } else {\n        eq(pre+\"import_\"+ii+\"_absent\",ix,-1);\n        eq(pre+\"import_\"+ii+\"_status\",r.status,\"NOT_IN_ACTUAL221_PROVIDER_SET\");\n      }\n    }\n    const sdk=[...new Set((s.full_source_utf8.match(/\\b(?:Nat|Int|List|Fin|Option)\\.[A-Za-z0-9_']+/g)||[]))].sort();\n    eq(pre+\"explicit_sdk_identifiers\",sdk,s.explicit_qualified_SDK_identifiers);\n    eq(pre+\"not_adopted_subject\",P.providers.findIndex(r=>r.module===s.module),-1);\n  }\n  const b=I.subjects[0],s=I.subjects[1];\n  ok(\"ReturnBudget_preserves_full_let_G_header\",b.complete_public_headers[0].complete_source_header.includes(\"let G := grownMiddle g 3 p-3\")&&b.complete_public_headers[0].complete_source_header.endsWith(\"(p=2*G → p%8=0)\"));\n  eq(\"ReturnBudget_owner_source\",O.sources.budgetSource.sha,b.source.git_blob);\n  eq(\"ReturnBudget_owner_driver\",O.sources.budgetDriver.sha,b.driver.git_blob);\n  eq(\"ReturnBudget_owner_whole_source\",O.sources.budgetSource.whole,b.full_source_utf8);\n  eq(\"ReturnBudget_owner_whole_driver\",O.sources.budgetDriver.whole,b.full_driver_utf8);\n  eq(\"SixClock_owner_source\",S.source.sha,s.source.git_blob);\n  eq(\"SixClock_owner_driver\",S.driver.sha,s.driver.git_blob);\n  eq(\"SixClock_owner_whole_source\",S.sourceBody,s.full_source_utf8);\n  eq(\"SixClock_owner_whole_driver\",S.driverBody,s.full_driver_utf8);\n  eq(\"owner_status\",O.status,\"SOURCE_ONLY_UNCOMPILED\");\n  eq(\"SixClock_owner_status\",S.status,\"SOURCE_ONLY_UNCOMPILED\");\n  const m=I.necessary_additional_parent;\n  eq(\"ModEleven_source_identity\",H.textPin(M),m.source);\n  eq(\"ModEleven_not_adopted\",P.providers.findIndex(r=>r.module===m.module),-1);\n  const md=H.contractDeclarations(M);\n  eq(\"ModEleven_declarations\",md.length,m.declarations);\n  eq(\"ModEleven_private\",md.filter(d=>d.private).length,m.private_declarations);\n  eq(\"ModEleven_audits\",[...M.matchAll(/^#print axioms (.+)$/gm)].map(a=>a[1]),m.source_audit_names);\n  eq(\"ModEleven_imports\",[...M.matchAll(/^import\\s+([A-Za-z0-9_.]+)/gm)].map(a=>a[1]),m.imports);\n  const sdkNote=[...new Set(S.sdk.match(/\\bNat\\.[A-Za-z0-9_]+/g)||[])].sort();\n  eq(\"SixClock_owner_sdk_note_count\",sdkNote.length,8);\n  eq(\"SixClock_explicit_sdk_count\",s.explicit_qualified_SDK_identifiers.length,11);\n  eq(\"SixClock_note_missing_explicit_names\",s.explicit_qualified_SDK_identifiers.filter(n=>!sdkNote.includes(n)),[\"Nat.add_succ\",\"Nat.mod_mod\",\"Nat.one_mul\"]);\n  for(const [k,v] of Object.entries(I.execution)) eq(\"zero_\"+k,v,0);\n  return {schema:\"P196_EXTERNAL_SCALAR_READINESS_STATIC_CHECKS_V1\",status:\"INVENTORY_STATIC_CHECKS_ONLY\",comparison_count:checks.length,findings:checks.filter(x=>!x.pass),checks,execution:I.execution};\n}",
+  "initial_checks": {
+    "schema": "P196_EXTERNAL_SCALAR_READINESS_STATIC_CHECKS_V1",
+    "status": "INVENTORY_STATIC_CHECKS_ONLY",
+    "comparison_count": 93,
+    "findings": [
+      {
+        "name": "ReturnBudget_owner_source",
+        "pass": false
+      },
+      {
+        "name": "ReturnBudget_owner_driver",
+        "pass": false
+      },
+      {
+        "name": "SixClock_owner_source",
+        "pass": false
+      },
+      {
+        "name": "SixClock_owner_driver",
+        "pass": false
+      }
+    ],
+    "checks": [
+      {
+        "name": "inventory_status",
+        "pass": true
+      },
+      {
+        "name": "subject_count",
+        "pass": true
+      },
+      {
+        "name": "authority_provider_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_source_identity",
+        "pass": true
+      },
+      {
+        "name": "subject_0_driver_identity",
+        "pass": true
+      },
+      {
+        "name": "subject_0_declaration_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_private_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_public_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_source_audits",
+        "pass": true
+      },
+      {
+        "name": "subject_0_driver_audits",
+        "pass": true
+      },
+      {
+        "name": "subject_0_audit_order",
+        "pass": true
+      },
+      {
+        "name": "subject_0_source_audit_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_driver_audit_count",
+        "pass": true
+      },
+      {
+        "name": "subject_0_explicit_typed_check_names",
+        "pass": true
+      },
+      {
+        "name": "subject_0_driver_import",
+        "pass": true
+      },
+      {
+        "name": "subject_0_imports",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_0_declaration_found",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_0_proof_boundary",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_0_literal",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_0_hash",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_0_type_let",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_1_declaration_found",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_1_proof_boundary",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_1_literal",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_1_hash",
+        "pass": true
+      },
+      {
+        "name": "subject_0_header_1_type_let",
+        "pass": true
+      },
+      {
+        "name": "subject_0_import_0_absent",
+        "pass": true
+      },
+      {
+        "name": "subject_0_import_0_status",
+        "pass": true
+      },
+      {
+        "name": "subject_0_import_1_index",
+        "pass": true
+      },
+      {
+        "name": "subject_0_import_1_path",
+        "pass": true
+      },
+      {
+        "name": "subject_0_import_1_whole_row",
+        "pass": true
+      },
+      {
+        "name": "subject_0_explicit_sdk_identifiers",
+        "pass": true
+      },
+      {
+        "name": "subject_0_not_adopted_subject",
+        "pass": true
+      },
+      {
+        "name": "subject_1_source_identity",
+        "pass": true
+      },
+      {
+        "name": "subject_1_driver_identity",
+        "pass": true
+      },
+      {
+        "name": "subject_1_declaration_count",
+        "pass": true
+      },
+      {
+        "name": "subject_1_private_count",
+        "pass": true
+      },
+      {
+        "name": "subject_1_public_count",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_count",
+        "pass": true
+      },
+      {
+        "name": "subject_1_source_audits",
+        "pass": true
+      },
+      {
+        "name": "subject_1_driver_audits",
+        "pass": true
+      },
+      {
+        "name": "subject_1_audit_order",
+        "pass": true
+      },
+      {
+        "name": "subject_1_source_audit_count",
+        "pass": true
+      },
+      {
+        "name": "subject_1_driver_audit_count",
+        "pass": true
+      },
+      {
+        "name": "subject_1_explicit_typed_check_names",
+        "pass": true
+      },
+      {
+        "name": "subject_1_driver_import",
+        "pass": true
+      },
+      {
+        "name": "subject_1_imports",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_0_declaration_found",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_0_proof_boundary",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_0_literal",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_0_hash",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_0_type_let",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_1_declaration_found",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_1_proof_boundary",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_1_literal",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_1_hash",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_1_type_let",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_2_declaration_found",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_2_proof_boundary",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_2_literal",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_2_hash",
+        "pass": true
+      },
+      {
+        "name": "subject_1_header_2_type_let",
+        "pass": true
+      },
+      {
+        "name": "subject_1_import_0_absent",
+        "pass": true
+      },
+      {
+        "name": "subject_1_import_0_status",
+        "pass": true
+      },
+      {
+        "name": "subject_1_import_1_absent",
+        "pass": true
+      },
+      {
+        "name": "subject_1_import_1_status",
+        "pass": true
+      },
+      {
+        "name": "subject_1_explicit_sdk_identifiers",
+        "pass": true
+      },
+      {
+        "name": "subject_1_not_adopted_subject",
+        "pass": true
+      },
+      {
+        "name": "ReturnBudget_preserves_full_let_G_header",
+        "pass": true
+      },
+      {
+        "name": "ReturnBudget_owner_source",
+        "pass": false
+      },
+      {
+        "name": "ReturnBudget_owner_driver",
+        "pass": false
+      },
+      {
+        "name": "SixClock_owner_source",
+        "pass": false
+      },
+      {
+        "name": "SixClock_owner_driver",
+        "pass": false
+      },
+      {
+        "name": "SixClock_owner_whole_source",
+        "pass": true
+      },
+      {
+        "name": "SixClock_owner_whole_driver",
+        "pass": true
+      },
+      {
+        "name": "owner_status",
+        "pass": true
+      },
+      {
+        "name": "SixClock_owner_status",
+        "pass": true
+      },
+      {
+        "name": "ModEleven_source_identity",
+        "pass": true
+      },
+      {
+        "name": "ModEleven_not_adopted",
+        "pass": true
+      },
+      {
+        "name": "ModEleven_declarations",
+        "pass": true
+      },
+      {
+        "name": "ModEleven_private",
+        "pass": true
+      },
+      {
+        "name": "ModEleven_audits",
+        "pass": true
+      },
+      {
+        "name": "ModEleven_imports",
+        "pass": true
+      },
+      {
+        "name": "SixClock_owner_sdk_note_count",
+        "pass": true
+      },
+      {
+        "name": "SixClock_explicit_sdk_count",
+        "pass": true
+      },
+      {
+        "name": "SixClock_note_missing_explicit_names",
+        "pass": true
+      },
+      {
+        "name": "zero_source_edits",
+        "pass": true
+      },
+      {
+        "name": "zero_driver_edits",
+        "pass": true
+      },
+      {
+        "name": "zero_native_invocations",
+        "pass": true
+      },
+      {
+        "name": "zero_compiler_invocations",
+        "pass": true
+      },
+      {
+        "name": "zero_original_endpoint_requests",
+        "pass": true
+      },
+      {
+        "name": "zero_ref_mutations",
+        "pass": true
+      }
+    ],
+    "execution": {
+      "source_edits": 0,
+      "driver_edits": 0,
+      "native_invocations": 0,
+      "compiler_invocations": 0,
+      "original_endpoint_requests": 0,
+      "ref_mutations": 0
+    }
+  },
+  "current_checks": {
+    "git_blob": "9b2544e7026b0feff51964b95619d2fe2ce56634",
+    "bytes": 7547,
+    "sha256": "8281a20f02fed353f5b88dc20d038830f921309ff424d39eca8c9bc9c5691bfa"
+  }
+}
