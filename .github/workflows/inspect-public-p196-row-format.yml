@@ -1,0 +1,421 @@
+name: Inspect exact current preservation row formatting
+on:
+  push:
+    branches:
+      - organization/physical-reorganization-checkpoint-35
+    paths:
+      - .github/public-p196-format-inspection/**
+      - .github/public-p196-origin75/**
+      - .github/public-p196-origin200/**
+      - .github/workflows/inspect-public-p196-row-format.yml
+permissions:
+  contents: read
+concurrency:
+  group: p196-current-row-format-inspection-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inspect-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out exact review-selected controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+      - name: Check out the exact physical inspection target
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 419a37812e510982de971e1de158d37c63638e4e
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: public-source
+      - name: Authenticate every complete operative input
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,hashlib,json,os,stat
+          from pathlib import Path
+          expected={"bytes":70573,"sha256":"39f6f3f6cac1baf4e5f8c12599d91b15fe06ab53220e7b40f681a1d07d9767ba","git_blob":"7a4324e50d1528bb982807b18eb926f58bc1dc85"}
+          selected_root={"bytes":4585,"sha256":"97b2c53fa380d02baf1fc4f52dcbd38e83ccd8afb01c2975b7e11ef89bd7499c","git_blob":"6b460b1ca5f375215cd913d2fc5070c47dd13fab"}
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def read(path,pin):
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  a=os.fstat(fd)
+                  if not stat.S_ISREG(a.st_mode) or a.st_nlink!=1 or a.st_size!=pin["bytes"] or a.st_size>100663296:
+                      raise ValueError("EXACT_BOUNDED_REGULAR_INPUT")
+                  with os.fdopen(fd,"rb",closefd=False) as f:
+                      raw=f.read(a.st_size+1)
+                  z=os.fstat(fd)
+                  if (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)!=(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns) or identity(raw)!=pin:
+                      raise ValueError("EXACT_WHOLE_INPUT_PIN")
+                  return raw
+              finally:
+                  os.close(fd)
+          controls=Path("ci-controls/.github/public-p196-format-inspection").resolve(strict=True)
+          map_raw=read(controls/"operative-file-map.json",expected)
+          table=json.loads(map_raw)
+          if table["schema"]!="p196.current-row-format-inspection.files.v1" or len(table["files"])!=186:
+              raise ValueError("EXACT_COMPLETE_OPERATIVE_FILE_DOMAIN")
+          if table["target"]!={"commit":"419a37812e510982de971e1de158d37c63638e4e","tree":"bce0789485d22b7207784916ddfc6db099c1bd29"} or table["tracked_paths"]!=146904:
+              raise ValueError("EXACT_PHYSICAL_TARGET_AND_FINITE_COUNT")
+          if len({row["path"] for row in table["files"]})!=186 or table["selected_rows"] is not None or table["activation"] is not None:
+              raise ValueError("UNIQUE_UNSELECTED_OPERATIVE_DOMAIN")
+          binding_raw=read(controls/"caller-Root-binding.json",selected_root)
+          binding=json.loads(binding_raw)
+          if (binding["source"]!=table["target"] or binding["tracked_paths"]!=table["tracked_paths"]
+              or binding["origin200_Root_INPUT"]!=table["origin200_fixture"]["Root_selection"]
+              or binding["historical_amender"]!={"bytes":19107,"sha256":"a127621a983f74022130c86464145f19ee618fc3aea77b07fca3a42ba1598fe9","git_blob":"783e4482da14df3184b18129648531b35da2fb7c"}
+              or binding["historical_INPUT"]!={"bytes":14667,"sha256":"d3d247e2be646307e663a6764789acd3e8121179c44a7f63cf0607803588e1b5","git_blob":"c87d03b4491e21d5cd0846d65e959f25e2799c94"}
+              or binding["historical_amendment"]!={"bytes":35436435,"git_blob":"a96ed364a9d76db24a84e9595a5b1307b2081a25","sha256":"863553b22863ae582fa44cf5c6088b48547df3f457e02be513831366ce5cd046"}
+              or binding["historical_Root_selection"]!={"bytes":14849,"sha256":"8431ed2320512ca11d12a9f17523302d035a775c87c5e6e3dec4f70b1545ff28","git_blob":"f07c8dcef9ab8996d7c68c03c263fd0740048b7e"}
+              or binding["historical_source_review"]!={"bytes":1776,"sha256":"16b6a15133c6cde499a18b541e69b8f711a884f400168f13d0e7aeb4753a318f","git_blob":"bf0c9f71b8be39d2c48bebf29832c9ea31771c0e"}
+              or os.environ.get("GITHUB_REPOSITORY")!="taco-jpg/p196-algorithm"
+              or os.environ.get("GITHUB_EVENT_NAME")!="push"
+              or os.environ.get("GITHUB_REF")!="refs/heads/organization/physical-reorganization-checkpoint-35"
+              or os.environ.get("GITHUB_WORKFLOW")!=binding["expected_workflow_name"]
+              or os.environ.get("GITHUB_RUN_NUMBER")!=str(binding["expected_run_number"])
+              or os.environ.get("GITHUB_RUN_ATTEMPT")!=str(binding["expected_attempt"])):
+              raise ValueError("EXACT_ROOT_SELECTED_WORKFLOW_RUN_AND_CURRENT_SOURCE")
+          observed={}
+          total=len(map_raw)
+          for row in table["files"]:
+              relative=Path(row["path"])
+              if row["mode"]!="100644" or relative.is_absolute() or not relative.parts or any(x in ("",".","..") for x in relative.parts):
+                  raise ValueError("EXACT_SAFE_OPERATIVE_PATH")
+              candidate=controls/relative
+              if not candidate.resolve(strict=True).is_relative_to(controls) or any(p.is_symlink() for p in [candidate,*candidate.parents] if p!=controls.parent):
+                  raise ValueError("NO_SYMLINK_ESCAPE")
+              raw=read(candidate,row["identity"])
+              if row["path"].endswith(".py"):
+                  ast.parse(raw,filename=row["path"])
+              observed[row["path"]]=identity(raw)
+              total+=len(raw)
+          fixture=table["origin75_fixture"]
+          if (fixture["root"]!="public-p196-origin75" or fixture["complete_files"]!=20
+              or fixture["input_files"]!=18 or fixture["input_bytes"]!=642843
+              or fixture["total_bytes"]!=660703 or len(fixture["files"])!=20
+              or len({row["path"] for row in fixture["files"]})!=20):
+              raise ValueError("EXACT_COMPLETE_ORIGIN75_FIXTURE_DOMAIN")
+          fixture_root=controls.parent/fixture["root"]
+          if (fixture_root.is_symlink() or not fixture_root.is_dir()
+              or fixture_root.resolve(strict=True).parent!=controls.parent
+              or controls.parent.name!=".github"):
+              raise ValueError("EXACT_SIBLING_ORIGIN75_FIXTURE_ROOT")
+          fixture_observed={}
+          fixture_total=0
+          for row in fixture["files"]:
+              relative=Path(row["path"])
+              if (row["mode"]!="100644" or relative.is_absolute() or not relative.parts
+                  or any(x in ("",".","..") for x in relative.parts)):
+                  raise ValueError("EXACT_SAFE_ORIGIN75_FIXTURE_PATH")
+              candidate=fixture_root/relative
+              if (not candidate.resolve(strict=True).is_relative_to(fixture_root)
+                  or any(p.is_symlink() for p in [candidate,*candidate.parents]
+                         if p!=fixture_root.parent)):
+                  raise ValueError("NO_ORIGIN75_FIXTURE_SYMLINK_ESCAPE")
+              raw=read(candidate,row["identity"])
+              if row["path"].endswith(".py"):
+                  ast.parse(raw,filename=row["path"])
+              fixture_observed[row["path"]]=identity(raw)
+              fixture_total+=len(raw)
+          if fixture_total!=660703:
+              raise ValueError("EXACT_COMPLETE_ORIGIN75_FIXTURE_BYTES")
+          total+=fixture_total
+          fixture200=table["origin200_fixture"]
+          map200_pin={"bytes":7848,"sha256":"5227a0b373f1420b128010406150e7d66463b43115f0fe893972665a2d18284e","git_blob":"e270c13e508f6cb802ce533d7006c82a9d490248"}
+          if (fixture200["root"]!=".github/public-p196-origin200" or fixture200["map"]!=map200_pin
+              or fixture200["complete_files"]!=19 or fixture200["input_files"]!=18
+              or fixture200["input_bytes"]!=1223271 or fixture200["total_bytes"]!=1231119
+              or len(fixture200["files"])!=18 or len({r["path"] for r in fixture200["files"]})!=18
+              or fixture200["runner"]!={"bytes":10708,"sha256":"d699fe9f889034c9b702528cc868468f5f4e0501147d994aaa97e679957636af","git_blob":"62a33a3e873c7b2f9ea62829c458b8b6490ee130"}):
+              raise ValueError("EXACT_COMPLETE_SEPARATE_ORIGIN200_FIXTURE_DOMAIN")
+          fixture200_root=controls.parent/"public-p196-origin200"
+          if (fixture200_root.is_symlink() or not fixture200_root.is_dir()
+              or fixture200_root.resolve(strict=True).parent!=controls.parent or controls.parent.name!=".github"):
+              raise ValueError("EXACT_SIBLING_ORIGIN200_FIXTURE_ROOT")
+          map200_raw=read(fixture200_root/"test-map.json",map200_pin)
+          map200=json.loads(map200_raw)
+          if map200["files"]!=fixture200["files"] or map200["file_count"]!=18 or map200["expected_cases"]!=12:
+              raise ValueError("COMPLETE_SEPARATE_ORIGIN200_MAP_JOIN")
+          fixture200_observed={}
+          fixture200_total=len(map200_raw)
+          for row in fixture200["files"]:
+              relative=Path(row["path"])
+              if (row["mode"]!="100644" or relative.is_absolute() or not relative.parts
+                  or any(x in ("",".","..") for x in relative.parts)):
+                  raise ValueError("EXACT_SAFE_ORIGIN200_FIXTURE_PATH")
+              candidate=fixture200_root/relative
+              if (not candidate.resolve(strict=True).is_relative_to(fixture200_root)
+                  or any(p.is_symlink() for p in [candidate,*candidate.parents] if p!=fixture200_root.parent)):
+                  raise ValueError("NO_ORIGIN200_FIXTURE_SYMLINK_ESCAPE")
+              raw=read(candidate,row["identity"])
+              if row["path"].endswith(".py"):
+                  ast.parse(raw,filename=row["path"])
+              fixture200_observed[row["path"]]=identity(raw)
+              fixture200_total+=len(raw)
+          if fixture200_total!=1231119:
+              raise ValueError("EXACT_COMPLETE_ORIGIN200_FIXTURE_BYTES")
+          total+=fixture200_total+len(binding_raw)
+          if total>2147483648:
+              raise ValueError("UNCHANGED_TOTAL_INPUT_BOUND")
+          out=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"
+          out.mkdir(mode=0o700,exist_ok=False)
+          receipt={"schema":"p196.current-row-format-inspection.source-authentication.v1",
+                   "status":"PASS_COMPLETE_OPERATIVE_PINS","file_map":expected,
+                   "files":observed,"origin75_fixture":fixture_observed,
+                   "caller_Root":selected_root,"origin200_fixture":fixture200_observed,
+                   "origin200_fixture_bytes":fixture200_total,"origin200_map":map200_pin,
+                   "origin75_fixture_bytes":fixture_total,"bytes":total,"native_acceptance":False,
+                   "selected_rows":None,"activation":None}
+          with (out/"source-authentication.json").open("x",encoding="utf-8") as f:
+              json.dump(receipt,f,sort_keys=True,indent=2);f.write("\n")
+          print(json.dumps({"status":receipt["status"],"files":186,"origin75_fixture_files":20,"origin200_fixture_files":19,"bytes":total,
+                            "target":table["target"],"tracked_paths":146904,
+                            "selected_rows":None,"native_acceptance":False},sort_keys=True))
+          PY
+      - name: Obtain exact original baseline and adopted transition objects
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153 869a38e8edb46b7d79802296fa0acb639d7a11a6 0c056ffb427b5e455e8a03db315694fc68e565f7 0885ef680e3b834866ce7f51b231c870d2b00ca9 6b84d350a48c9f1033880399b1db9ce3482b889c c7c0017671be47966f284e60765d077c8077a293 29b6825c6572adbb467f5276c36d67055b7886b2 faed87bd9ca3b92b8d993b97b568d7485f57a18d 204a72c10ad0113409cc6101313368a4db71d7f7 db30c70e24ee37d7d373272199fc3a30a187146a a3658ef9a67605a6f5bcee4fc5951a244b28eae6 92ab40ded0be22e88e365e01a597443e6dcc37f0 e5e6b6c1298d8c0dde84f6208f00c23462e778c8 3e5ec379291c3ed5773787c4605f2989d47ef896 eccc60cc5bb48409b2f54edf8bcbd4bd80c8b047 ee1c68d67fd6d71b7598b06e611e3825cffe84fd 2e4c7a9e53d5347a31f70d1e83ccec7deb3bf1a0 22806421f1474e067935e9778e50e74ed38d01d6 bd502c84a85fe28b05da24314fff71f75452f30c 92f7d90c16841c98aaf2361f38480f0f4df3d129 cc80c4ad93b1c8caf73617f57ea7c84035bee68d 5391bf66a4b47e2cb60a792af7819795b52bbbba 9d2ea7767e50b3f4494d81e620ed6aeb817bf767 9a8641eb29c5819cd74dc89dde0bb21bff67d683 0d4fd0cc34071efcd228e320e540b9988a424251 d2119203194a237c10f1724863e71158197a86fa 6dcb4511fb96149b763d46e41fea18332fd97c21 31059b1ae4933c9e26869f2b04ac60c0598a7c66 c2de167882f894305ee0e69495f0104b9927aead 20cc819f4095a5560bb20a7647693d1532cf82b4 07f80453869d3ddc8a6612655add77908eef20e5 09ba20ed4e311a3aff58ee99c63c56d46b18230f 24b78295abf69e33ad9ac9c5fb5c139abab1cf0c 756cc464fad1e7fd6cd240d0f7906bdb5f66dd34 446eaafa53a7ea7d1ad8b3bc267f35efa8eca72e a25dfae6c677cbaa9fc7404d10e756f19b934a16 5518c0d50beba086a443b3970cd4ec26315ba402 b1fb28beb56983df5ef9503823e830996973ed80 972c7708ed2bb81002f7ea91b19166b539227359 7aa8aa8d720d118338eb906f74332994728deb3e 7bac8eea7b200935062e47d2475603c9826449d3 8ce42d5dd01625405aa7a0d6f75fd876789d3fcc 57b5d2940a4e815bab78cad997e07672b7e5c280 a88d5b6104ada5488061a08a5a431dd943b22e56 144621074bfbb69d87106103262caa9a9660f684 61685603657e938695f4811bebc334d30d96f52e 9038e14ee810db3ce237d169d306b80701edb1dc e632b397dcb45c77bf63b421b8a23b01cf6964bd 26e509ebcae4a40b1be3ee26656c95ab19e6ad21 8768199e478118249c2d86b6e98ee2201a8558c1 5d2210c9586aa6bead21558d7f12c925a3b9da86 44c0fe0769318d07c51ee1fcc5f9ac62d250bb24 833a9933284ffc21d8454c9c1bbb1ddf89c66a35 7de505f2026e2bce9d058ddf993b22a24c21036a 775492ee53abd4bc675958d4e10e7817213db8fa 53c04d5132142d3ca9ba4bb50afb8be2a8e459f9 1ece52f2f7f173df945d3616197ca54b151c9607 ebec6512d9e1196d09d1133d44d42a6776680c3a b099fc89155e5f3984366fe887c2fffb3e02acb3 b510cee8949eecb43b81edb8f526cc18ab2c2809 56f59776fc36ce9df92e95f3f8b6c63326c9684a ae852a9d5c9115d2a1e9b06e6c9d3056dfe8eb0c 384839b7cb2f3444ca7a50dd574f0fcfd50927dc 70b74634c85328cdb99f6f20703d229bf9c6c4c4 c0eddfa1dba816efcbae2818f6162e040b37a112 9b6d909a3c201913b748602505e3c1383b8a756d 51c25789966125a5f552f1a334220781eb48f40d eac134442995fd9bf3d73c01c68a995dc72daabf 89fca3b355b87fe86ffe4376c8d182fd13fc5080 985517ea919ce7a6bcfa8789c511d452265c473d ce817e6318cdb2bab8329318b6f594baa9cac147 8442663d8690373b0d7753406d70af4024903824 c8432fa320bf9c8776c37ff23e66380c00a71f4f ca3959d449be6fa581c074cb6267f1a049fbe67f 0307fb115b0a06e0d41289f902e9788b28064b1b 8a0fb6abc230423262211fc2bc19e821a3ad9f67 2089198397eef486a0c4fd53401b1c1dcc48927e 85b5b3df49a2635f01149115fa45d9c54bc3400f 705fda29b70fd9e3f4cd659dba4ff401c879e9b6 c6dd6cc3b01716bcadab4215f4bfcad4ad65f003 82d338dc5997467085de065fd51a7dd519340508 f654926ab87d879197e643e52f674b3a7f05196a e9fa0753e319edb85c374f53bf54d18073d9a643 5f584e952b5aa7318f828c69135c6dee6496505b 8d52d552684a4df403ca9e17efbf4c70dd1d1653 19756b571be0fcf9bb25484b7e5cbcbe1f854991 593b2cf38177d71d8726b4269a5dd8c6d59cf561 c599499e3a17daf96fb1f04ec397a8ea9e2fe09a 61698d2a147ea515216fc5306fe8dfed8abf740f 5043ed2f0c68f556a8aec55614fc8c86798f9350 7f357e440fa6ced52b072e9f58f45ffea2ef1ade f8292a7ac5384f601617d93d2d2715e04eede9f2 7110661c7149bc7047e118c6b368229fb5f6802a 2e02ae062be60d4ab289f048ee39683a419383e9 bf9eab524a2ccf5d91a9641e029d8a470c571969 41f97720a0e3a77fbbc4784bff3fffb91ecf7b87 1b69554e9079420c8e7437492cf029ec720dbd76 d99c3ae968819658e0519a367236f412bc3fb87f 9b9a1bbec801ca474d59749b1b3bc505cd177105 28e9903603d5c33e46450919636cd85a9b963255 aa97c29761c0fca68784e790828179a0f30eca73 096629621b467eb99c44dd6bab40da664b68e4f9 419a37812e510982de971e1de158d37c63638e4e
+      - name: Run separate exact200 twelve-case preflight
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          controls="$GITHUB_WORKSPACE/ci-controls/.github/public-p196-format-inspection"
+          python3 -I -B "$controls/public_maintenance.py" \
+            --config "$controls/origin200-configuration.json" \
+            --repo "$GITHUB_WORKSPACE/public-source" \
+            --out "$RUNNER_TEMP/p196-current-row-format-inspection/origin200-execution"
+      - name: Run finite cases then inspect and propose all eligible rows
+        timeout-minutes: 70
+        shell: bash
+        run: |
+          set -euo pipefail
+          controls="$GITHUB_WORKSPACE/ci-controls/.github/public-p196-format-inspection"
+          python3 -I -B "$controls/public_maintenance.py" \
+            --config "$controls/configuration.json" \
+            --repo "$GITHUB_WORKSPACE/public-source" \
+            --out "$RUNNER_TEMP/p196-current-row-format-inspection/execution"
+      - name: Close complete read-only evidence and print compact identities
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-format-inspection/summarize_format_inspection.py \
+            --controls ci-controls/.github/public-p196-format-inspection \
+            --evidence "$RUNNER_TEMP/p196-current-row-format-inspection/execution"
+      - name: Close separate exact200 cases and complete combined evidence bound
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,signal,stat
+          from pathlib import Path
+          def need(value,label):
+              if not value: raise ValueError(label)
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def unique(pairs):
+              result={}
+              for key,value in pairs:
+                  need(key not in result,"DUPLICATE_RECEIPT_KEY");result[key]=value
+              return result
+          def parsed(raw):
+              return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("NONFINITE_RECEIPT")))
+          def read(path,maximum,expected=None):
+              need(not any(p.is_symlink() for p in [path,*path.parents]),"NO_RECEIPT_SYMLINK")
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  a=os.fstat(fd)
+                  need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and 0<=a.st_size<=maximum,"BOUNDED_COMPLETE_RECEIPT_FILE")
+                  with os.fdopen(fd,"rb",closefd=False) as stream: raw=stream.read(a.st_size+1)
+                  z=os.fstat(fd)
+                  need((a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns)
+                       and len(raw)==a.st_size,"UNCHANGED_COMPLETE_RECEIPT_READ")
+                  if expected is not None: need(identity(raw)==expected,"EXACT_RECEIPT_PIN")
+                  return raw
+              finally: os.close(fd)
+          def alarm(signum,frame): raise TimeoutError("BOUNDED_COMBINED_CUSTODY_ENUMERATION")
+          signal.signal(signal.SIGALRM,alarm);signal.alarm(120)
+          controls=Path("ci-controls/.github/public-p196-format-inspection").resolve(strict=True)
+          archive_root=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"
+          evidence=archive_root/"origin200-execution"
+          target={"commit":"419a37812e510982de971e1de158d37c63638e4e","tree":"bce0789485d22b7207784916ddfc6db099c1bd29"}
+          configuration_pin={"bytes":92644,"sha256":"0dd8664f4ca4aef8599a41798ce284d2289f14e5e9d621e3e4724cb3bdff2d66","git_blob":"1c0e974e8374923eff243d4c1d2eb4831636f426"}
+          map_pin={"bytes":7848,"sha256":"5227a0b373f1420b128010406150e7d66463b43115f0fe893972665a2d18284e","git_blob":"e270c13e508f6cb802ce533d7006c82a9d490248"}
+          source_root_pin={"bytes":4585,"sha256":"97b2c53fa380d02baf1fc4f52dcbd38e83ccd8afb01c2975b7e11ef89bd7499c","git_blob":"6b460b1ca5f375215cd913d2fc5070c47dd13fab"}
+          driver_pin={"bytes":13808,"sha256":"2cbf75604c543a06567a47b1c710695e0ec4145fd29a222362cdf5057f2b291f","git_blob":"d453f18fbad5710fafe7f0251812d5bf065d0162"}
+          runtime_pin={"bytes":23330,"sha256":"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517","git_blob":"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"}
+          selected_map=parsed(read(controls.parent/"public-p196-origin200"/"test-map.json",1048576,map_pin))
+          configuration=parsed(read(controls/"origin200-configuration.json",1048576,configuration_pin))
+          need(configuration["target"]==target and len(configuration["commands"])==1
+               and configuration["commands"][0]["stage"]=="origin200-profile12","EXACT_SEPARATE_ONE_COMMAND_CONFIG")
+          source_root=parsed(read(controls/"caller-Root-binding.json",1048576,source_root_pin))
+          need(source_root["source"]==target and source_root["tracked_paths"]==146904,"EXACT_CURRENT_SOURCE_SELECTION")
+          report_raw=read(evidence/"origin200-12.json",4194304)
+          report=parsed(report_raw)
+          controller_raw=read(evidence/"result.json",4194304)
+          controller=parsed(controller_raw)
+          expected_inputs={row["path"]:row["identity"] for row in selected_map["files"]}
+          expected_ids=["test_public_manifest_origin200.Exact200OriginTests.test01_exact200_real_derivation_frozen_reader_and_whole_inverse","test_public_manifest_origin200.Exact200OriginTests.test02_only_the_complete200_domain_is_admitted","test_public_manifest_origin200.Exact200OriginTests.test03_profile_field_types_counts_and_whole_identity_are_strict","test_public_manifest_origin200.Exact200OriginTests.test04_values_and_list_order_bind_while_dictionary_order_is_invariant","test_public_manifest_origin200.Exact200OriginTests.test05_new125_cannot_take_existing_baseline_or_addition_owners","test_public_manifest_origin200.Exact200OriginTests.test06_typed_current_payload_and_complete_bytes_remain_required","test_public_manifest_origin200.Exact200OriginTests.test07_duplicate_or_previously_owned_original_contexts_refuse","test_public_manifest_origin200.Exact200OriginTests.test08_no_authority_promotion_or_malformed_original_role_is_accepted","test_public_manifest_origin200.Exact200OriginTests.test09_all_old_profile_outputs_match_the_literal_formatter_predecessor","test_public_manifest_origin200.Exact200OriginTests.test10_the_unchanged96MiB_cap_and_complete_inverse_still_apply","test_public_manifest_origin200.Exact200OriginTests.test11_exact200_composes_with_reviewed_unchanged_row_formatting","test_public_manifest_origin200.Exact200OriginTests.test12_exact200_coverage_preserves75_and_binds_only125_new_owners"]
+          need(report["schema"]=="p196.exact200-origin.actual12.v1" and report["status"]=="PASS"
+               and type(report["testsRun"]) is int and report["testsRun"]==12
+               and report["expected_ids"]==report["started_ids"]==report["passed_ids"]==expected_ids,
+               "EXACT_ACTUAL_TWELVE_NAMED_CASES")
+          for name in ("errors","failures","skipped","expected_failures","unexpected_successes"):
+              need(type(report[name]) is int and report[name]==0 and report["details"][name]==[],"NO_MISSING_OR_TOLERATED_CASE_"+name)
+          need(report["test_map"]==map_pin and type(report["complete_input_count"]) is int and report["complete_input_count"]==18
+               and report["inputs_before"]==report["inputs_after"]==report["staged_inputs_before"]==report["staged_inputs_after"]==expected_inputs
+               and type(report["literal_predecessor_cases"]) is int and report["literal_predecessor_cases"]==0
+               and type(report["new_cases"]) is int and report["new_cases"]==12
+               and report["current_origin_selection"] is None and report["native_execution"] is None,
+               "WHOLE18_UNCHANGED_FIXTURE_INPUTS_WITHOUT_OWNER_OR_NATIVE_CREDIT")
+          need(controller["schema"]=="p196.public.repository-maintenance.v1" and controller["status"]=="PASS_SELECTED_PUBLIC_COMMANDS"
+               and controller["mode"]=="inspect" and controller["configuration"]==configuration_pin and controller["target"]==target
+               and controller["runtime"]==runtime_pin and controller["driver"]==driver_pin and controller["checked_tree"]==target["tree"]
+               and controller["failures"]==[] and controller["changed_paths"]==[] and controller["before_generated"]==[] and controller["after_generated"]==[]
+               and controller["native_acceptance"] is None and controller["main_publication"] is False
+               and all(type(controller[k]) is int and controller[k]==0 for k in ("direct_native_commands","private_operations","remote_writes"))
+               and controller["before_inventory"]==controller["after_inventory"],"COMPLETE_READ_ONLY_CURRENT_CONTROLLER")
+          expected_labels=["001-selected-head","002-selected-tree","003-initial-clean","004-before-tree-inventory",
+                           "005-origin200-profile12","006-after-private-index","007-after-stage-working-copy",
+                           "008-after-write-tree","009-after-exact-diff","010-after-tree-inventory"]
+          need([phase["label"] for phase in controller["commands"]]==expected_labels,"EXACT_TEN_CONTROLLER_PHASES")
+          limits={"cpu_seconds":1200,"wall_seconds":1800,"address_space_bytes":8589934592,
+                  "stack_bytes":67108864,"affinity_count":1,"stream_bytes_combined":67108864}
+          streams={}
+          for phase in controller["commands"]:
+              need(phase["status"]=="PASS" and type(phase["exit_code"]) is int and phase["exit_code"]==0
+                   and phase["failure"] is None and phase["stream_complete"] is True
+                   and phase["cleanup"]["complete"] is True and phase["cleanup"]["survivors"]==[] and phase["cleanup"]["errors"]==[]
+                   and phase["spawn_outcome"]=="PROCESS_RETURNED" and phase["native_process_started"] is True
+                   and phase["limits"]==limits and set(phase["streams"])=={"stdout","stderr"},"COMPLETE_BOUNDED_PHASE_"+phase["label"])
+              captured=0
+              for name,row in phase["streams"].items():
+                  path=evidence/"phases"/(phase["label"]+"."+name)
+                  need(Path(row["path"]).resolve(strict=True)==path.resolve(strict=True),"EXACT_OWNED_PHASE_STREAM_PATH")
+                  body=read(path,67108864,row["identity"]);body.decode("utf-8",errors="strict")
+                  captured+=len(body);streams[phase["label"]+"/"+name]=identity(body)
+              need(captured==phase["captured_bytes"] and captured<=67108864,"COMPLETE_COMBINED_PHASE_STREAMS")
+          selected_command=controller["commands"][4]["argv"]
+          expected_command=configuration["commands"][0]["argv"]
+          need(len(selected_command)==len(expected_command) and selected_command[1:5]==expected_command[1:5]
+               and Path(selected_command[0]).is_absolute()
+               and Path(selected_command[5]).resolve(strict=True)==evidence.resolve(strict=True)
+               and Path(selected_command[6]).resolve(strict=True)==controls,"EXACT_ACTUAL_INLINE_RUNNER_CALL")
+          total=0;files=0;directories=0
+          for base,dirs,names in os.walk(archive_root,followlinks=False):
+              directory=Path(base);need(not directory.is_symlink(),"NO_COMBINED_EVIDENCE_DIRECTORY_SYMLINK");directories+=1
+              for name in dirs: need(not (directory/name).is_symlink(),"NO_COMBINED_EVIDENCE_CHILD_SYMLINK")
+              for name in names:
+                  path=directory/name;value=path.lstat()
+                  need(stat.S_ISREG(value.st_mode) and value.st_nlink==1,"REGULAR_COMPLETE_CUSTODY_MEMBER")
+                  total+=value.st_size;files+=1
+                  need(total<=2147483648,"UNCHANGED_COMBINED_TWO_GIB_EVIDENCE_BOUND")
+          observation={"schema":"p196.current-preservation.origin200-observation.v1","status":"PASS_SEPARATE_ORIGIN200_TWELVE_CASES",
+                       "target":target,"tracked_paths":146904,"caller_Root":source_root_pin,"configuration":configuration_pin,
+                       "report":identity(report_raw),"controller":identity(controller_raw),"test_map":map_pin,
+                       "expected_ids":expected_ids,"inputs":expected_inputs,"phase_streams":streams,"complete_phase_count":10,
+                       "literal_inspection_cases":190,"separate_actual_cases":12,"inspection_commands":7,"maintenance_commands":39,
+                       "combined_evidence_before_observation":{"bytes":total,"files":files,"directories":directories},
+                       "archive_member_roots":{"inspection":"execution/","origin200":"origin200-execution/"},
+                       "current_owner_admission":None,"format_selection":None,"native_acceptance":False,"publisher_INPUT":None,"activation":None}
+          encoded=(json.dumps(observation,sort_keys=True,indent=2,allow_nan=False)+"\n").encode("utf-8")
+          need(len(encoded)<=4194304 and total+len(encoded)<=2147483648,"BOUNDED_COMPLETE_SEPARATE_OBSERVATION")
+          with (evidence/"origin200-observation.json").open("xb") as stream:
+              need(stream.write(encoded)==len(encoded),"COMPLETE_SEPARATE_OBSERVATION_WRITE");stream.flush();os.fsync(stream.fileno())
+          read(evidence/"origin200-observation.json",4194304,identity(encoded))
+          print("P196_CURRENT_ORIGIN200_RESULT "+json.dumps({"status":observation["status"],"target":target,
+                "report":identity(report_raw),"controller":identity(controller_raw),"observation":identity(encoded),
+                "actual_cases":12,"literal_inspection_cases":190,"current_owner_admission":None,"native_acceptance":False},sort_keys=True))
+          signal.alarm(0)
+          PY
+      - name: Print bounded separate origin200 failure diagnostics without changing the result
+        if: failure()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"/"origin200-execution"
+          names=["controller-exception.txt","result.json","origin200-12.json","origin200-observation.json"]
+          total=0
+          for name in names:
+              path=root/name
+              if not path.is_file() or path.is_symlink():
+                  print(json.dumps({"file":name,"status":"NOT_CREATED"}))
+                  continue
+              with path.open("rb") as stream:
+                  raw=stream.read(262145)
+              complete=len(raw)<=262144
+              shown=raw[:262144]
+              total+=len(shown)
+              if total>8388608:
+                  raise ValueError("FINITE_DIAGNOSTIC_TOTAL")
+              print(json.dumps({"file":name,"displayed_bytes":len(shown),
+                                "display_is_complete":complete,
+                                "complete_file_bytes":path.stat().st_size,
+                                "complete_utf8_if_complete":shown.decode("utf-8",errors="replace") if complete else None,
+                                "display_prefix":shown.decode("utf-8",errors="replace") if not complete else None,
+                                "verification_result_changed":False},sort_keys=True))
+          PY
+      - name: Print bounded failure diagnostics without changing the result
+        if: failure()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"/"execution"
+          names=["controller-exception.txt","result.json","inspection/exception.txt","inspection/result.json",
+                 "capacity/capacity-case-exception.txt","capacity/capacity-case-result.json",
+                 "format-cases/row-format-case-exception.txt","format-cases/row-format-case-result.json",
+                 "selector-cases/cases.json","selectors/selector-result.json","origin75-12.json",
+                 "proposal/exception.txt","proposal/result.json"]
+          total=0
+          for name in names:
+              path=root/name
+              if not path.is_file() or path.is_symlink():
+                  print(json.dumps({"file":name,"status":"NOT_CREATED"}))
+                  continue
+              with path.open("rb") as stream:
+                  raw=stream.read(262145)
+              complete=len(raw)<=262144
+              shown=raw[:262144]
+              total+=len(shown)
+              if total>8388608:
+                  raise ValueError("FINITE_DIAGNOSTIC_TOTAL")
+              print(json.dumps({"file":name,"displayed_bytes":len(shown),
+                                "display_is_complete":complete,
+                                "complete_file_bytes":path.stat().st_size,
+                                "complete_utf8_if_complete":shown.decode("utf-8",errors="replace") if complete else None,
+                                "display_prefix":shown.decode("utf-8",errors="replace") if not complete else None,
+                                "verification_result_changed":False},sort_keys=True))
+          PY
+      - name: Preserve complete inspection and original-byte evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-current-row-format-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-current-row-format-inspection
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
