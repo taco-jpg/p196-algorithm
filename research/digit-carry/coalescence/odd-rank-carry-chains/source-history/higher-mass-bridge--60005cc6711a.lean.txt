@@ -1,0 +1,76 @@
+import Std
+
+/-!
+Standalone arithmetic draft, uncompiled. The fixed vectors are not
+a solver certificate: they specify the all-rank analytic construction.
+For actual decimal blocks take A=(10^r-1)/9, B=9*A+1=10^r.
+The paper proof supplies original decimal reversal and residue balance.
+-/
+namespace OddRankHigherMass
+
+def source : List Nat :=
+  [4,4,4,4,4,4,4,4,4,4,4,3,4,5,5,5,5,5,5,5,5,5,5,5,5,4,5,5,5,5]
+
+def raw : List Nat :=
+  [9,9,9,9,8,9,9,9,9,9,9,8,9,10,10,10,10,9,8,9,9,9,9,9,9,8,9,9,9,9]
+
+def carry : List Nat :=
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0]
+
+def output (A : Nat) : List Nat :=
+  [9*A,9*A,9*A,9*A,8*A,9*A,9*A,9*A,9*A,9*A,9*A,8*A,9*A,
+   A-1,A,A,A,0,8*A+1,9*A,9*A,9*A,9*A,9*A,9*A,8*A,9*A,9*A,9*A,9*A]
+
+theorem folded_source :
+    List.zipWith (fun a b : Nat => a+b) source source.reverse = raw := by
+  decide
+
+def residueSum (p i : Nat) (xs : List Nat) : Nat :=
+  ((List.range xs.length).filter (fun j => j%p == i)).foldl
+    (fun s j => s + xs[j]!) 0
+
+theorem source_balanced :
+    (List.range 3).map (fun i => residueSum 3 i source) = [45,45,45] := by
+  decide
+
+theorem raw_balanced_new :
+    (List.range 5).map (fun i => residueSum 5 i raw) = [54,54,54,54,54] := by
+  decide
+
+theorem carry_balanced_new :
+    (List.range 5).map (fun i => residueSum 5 i carry) = [1,1,1,1,1] := by
+  decide
+
+def val (B : Nat) : List Nat → Nat
+  | [] => 0
+  | a::xs => a+B*val B xs
+
+-- A general exact little-endian carry-chain identity.
+def chain (B A c : Nat) : List Nat → List Nat → List Nat → Prop
+  | [], [], [last] => c=last
+  | q::qs, y::ys, a::b::cs =>
+      c=a ∧ q*A+a=y+B*b ∧ chain B A b qs ys (b::cs)
+  | _, _, _ => False
+
+theorem bridge_chain (A : Nat) (hA : 1≤A) :
+    chain (9*A+1) A 0 raw (output A) carry := by
+  simp [chain, raw, output, carry]
+  omega
+
+theorem bridge_digits (A : Nat) (hA : 1≤A) :
+    ∀ x ∈ output A, x < 9*A+1 := by
+  intro x hx
+  simp [output] at hx
+  rcases hx with hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
+    hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
+    hx | hx | hx | hx | hx | hx | hx | hx | hx | hx <;> omega
+
+-- Nine-block arithmetic scope. Safe odd destination mass is at
+-- most seven; the normalized odd quotient d is then at most seven.
+theorem nineBlockQuotient (m c d : Nat)
+    (hm : m%2=1) (hm7 : m≤7) (hc : 1≤c ∧ c≤9)
+    (hd : d%2=1) (he : 2*d=m+c) :
+    (d=1 ∨ d=3 ∨ d=5 ∨ d=7) ∧ (d=1 → m=1) := by
+  omega
+
+end OddRankHigherMass

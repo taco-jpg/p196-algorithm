@@ -1,0 +1,1265 @@
+{
+  "schema": "P196_PRIMITIVE_TWO_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_ONLY_NATIVE_AND_DISTINCT_PEER_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifPrimitiveTwoObstruction",
+    "namespace": "P196.OriginalMotifPrimitiveTwoObstruction",
+    "source": {
+      "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+      "bytes": 7858,
+      "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+    },
+    "driver": {
+      "git_blob": "cf9347b28cf29d8faf266edb500d5ddff6120bf2",
+      "bytes": 1124,
+      "sha256": "03ad5c1443da135e3fdb2e399913b948fa6399e0e1b4307a95bcdc596d67a2c7"
+    },
+    "full_source_utf8": "import P196.OriginalMotifTwoCellGrowth\nimport P196.OriginalMotifAllPhaseNormalForm\nimport P196.OriginalMotifWidthBudget\nimport P196.OriginalMotifCycleSign\n\n/-!\nA primitive two-coefficient motif cannot occur on a positive finite\nreturned path of complete original MotifEdges.\n\nThe local overflow-one collapse belongs to OriginalMotifTwoCellGrowth.\nThis module only composes that result with the admitted all-phase\nproper-power transport, rigid-left layout, positive terminal frequency,\nand exact returned-cycle overflow budget.\n\nThe final endpoint accepts an arbitrary supplied finite path and full\nFrame return. A finite cyclic carrier transports only the last target\nalong that supplied equality; all original edge data remain intact.\nNo safety, actual196 entry, enumeration, or certificate existence is used.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifPrimitiveTwoObstruction\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifAllPhaseNormalForm\nopen P196.OriginalMotifWidthBudget\nopen P196.OriginalMotifCycleSign\nopen P196.OriginalMotifTwoCellGrowth\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- A positive returned control phase cannot have a primitive input motif\nof length two. The original terminal frequency forces an overflow-one\nedge, whose complete output is a proper square at the next phase. -/\ntheorem primitive_two_phase_return_impossible {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r) :\n    (certificateState C i 2 t).1 ≠ i := by\n  intro hphase\n  let f : Nat → Frame := fun j => C.frame (certificateState C i 2 j).1\n  let e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) :=\n    fun j _ => C.edge (certificateState C i 2 j).1\n  let h : Nat → Nat := fun j => (C.edge (certificateState C i 2 j).1).overflow\n  let g : Nat → Nat := fun j => (C.edge (certificateState C i 2 j).1).added\n  let x : Nat → Nat := fun j =>\n    (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n      (C.frame (certificateState C i 2 j).1).center).toList.length\n  have hreturn : f t = f 0 := congrArg C.frame hphase\n  have hpositive : 0 < budgetSum x t :=\n    (motif_phase_terminal_frequency C i t ht hphase x\n      (fun _ _ => rfl)).1\n  have hterminal := returning_cycle_terminal_budget t f e hreturn g x\n    (fun _ _ => rfl) (fun _ _ => rfl)\n  have hoverflow := returned_cycle_overflow_budget t f e hreturn h g\n    (fun _ _ => rfl) (fun _ _ => rfl)\n  rw [hterminal] at hoverflow\n  have hsumpos : 0 < budgetSum h t := by omega\n  have hone : ∃ j, j < t ∧ h j = 1 := by\n    apply Classical.byContradiction\n    intro hn\n    have hzero : ∀ j, j < t → h j = 0 := by\n      intro j hj\n      have hb := (e j hj).start_valid\n      change h j ≤ 1 at hb\n      by_cases he : h j = 1\n      · exact False.elim (hn ⟨j, hj, he⟩)\n      · omega\n    have hsumzero : ∀ n, n ≤ t → budgetSum h n = 0 := by\n      intro n\n      induction n with\n      | zero =>\n        intro _\n        rfl\n      | succ n ih =>\n        intro hn\n        rw [budgetSum, ih (by omega), hzero n (by omega)]\n    have hz := hsumzero t (Nat.le_refl _)\n    omega\n  obtain ⟨j, hj, hjone⟩ := hone\n  have hlength : ∀ n, n ≤ t → (f n).motif.length = 2 := by\n    intro n\n    induction n with\n    | zero =>\n      intro _\n      exact hlen\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hne : (f 0).motif ≠ [] := by\n    apply List.length_pos_iff.mp\n    have hm := hlength 0 (by omega)\n    omega\n  have hprimitive := returning_cycle_no_proper_power_at_every_phase\n    t f e hreturn hne hroot\n  obtain ⟨z, hz⟩ := two_cell_growth_edge (e j hj)\n    (hlength j (by omega)) hjone\n  have hrigid := returning_cycle_rigid_left t f e hreturn j hj\n  have hsquare : (f (j + 1)).motif = motifPower [z] 2 := by\n    calc\n      (f (j + 1)).motif = (e j hj).outMotif := hrigid.2.2.2.1.symm\n      _ = [z, z] := hz\n      _ = motifPower [z] 2 := rfl\n  exact (hprimitive (j + 1) (by omega)).2 [z] 2\n    (by simp only [List.cons_ne_nil]) (by decide) hsquare\n\n/- This carrier is a finite reindexing of the supplied edges. Only the\nlast target is transported through the complete Frame equality hreturn. -/\nprivate def cycleDynamics\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) : MotifDynamics t where\n  frame := fun j => f j.val\n  next := fun j =>\n    if hj : j.val + 1 < t then ⟨j.val + 1, hj⟩ else ⟨0, ht⟩\n  edge := by\n    intro j\n    by_cases hj : j.val + 1 < t\n    · simpa only [dif_pos hj] using e j.val j.isLt\n    · have hlast : j.val + 1 = t := by\n        have hb := j.isLt\n        omega\n      simpa only [dif_neg hj, hlast, hreturn] using e j.val j.isLt\n\nprivate theorem cycle_phase_at\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) (j : Nat) (hj : j < t) :\n    (certificateState (cycleDynamics t ht f e hreturn)\n      ⟨0, ht⟩ 2 j).1 = ⟨j, hj⟩ := by\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    apply Fin.ext\n    rfl\n  | succ j ih =>\n    intro hj\n    have hj0 : j < t := by omega\n    have hs := ih hj0\n    change (cycleDynamics t ht f e hreturn).next\n      (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 j).1 =\n        ⟨j + 1, hj⟩\n    rw [hs]\n    change (if h : j + 1 < t then (⟨j + 1, h⟩ : Fin t) else ⟨0, ht⟩) =\n      ⟨j + 1, hj⟩\n    rw [dif_pos hj]\n\nprivate theorem cycle_phase_return\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) :\n    (certificateState (cycleDynamics t ht f e hreturn)\n      ⟨0, ht⟩ 2 t).1 = ⟨0, ht⟩ := by\n  have hlast : t - 1 + 1 = t := by omega\n  have hb : t - 1 < t := by omega\n  have hs := cycle_phase_at t ht f e hreturn (t - 1) hb\n  calc\n    (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 t).1 =\n        (certificateState (cycleDynamics t ht f e hreturn)\n          ⟨0, ht⟩ 2 ((t - 1) + 1)).1 := by rw [hlast]\n    _ = (cycleDynamics t ht f e hreturn).next ⟨t - 1, hb⟩ := by\n      change (cycleDynamics t ht f e hreturn).next\n        (certificateState (cycleDynamics t ht f e hreturn)\n          ⟨0, ht⟩ 2 (t - 1)).1 = _\n      rw [hs]\n    _ = ⟨0, ht⟩ := by\n      change (if h : t - 1 + 1 < t then\n          (⟨t - 1 + 1, h⟩ : Fin t) else ⟨0, ht⟩) = ⟨0, ht⟩\n      rw [dif_neg (by omega : ¬ t - 1 + 1 < t)]\n\n/-- Every positive returned finite original Frame/MotifEdge path with a\nprimitive initial motif has initial motif length different from two.\nAll-phase primitivity is supplied by the admitted transport theorem.\nNo control-phase equality, safety, or actual196 entry is an extra premise. -/\ntheorem primitive_returned_path_length_ne_two\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r) :\n    (f 0).motif.length ≠ 2 := by\n  intro hlen\n  have hclosed := cycle_phase_return t ht f e hreturn\n  have hnot := primitive_two_phase_return_impossible\n    (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ t ht hlen hroot\n  exact hnot hclosed\n\n#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible\n#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two\n\nend P196.OriginalMotifPrimitiveTwoObstruction\n",
+    "full_driver_utf8": "import P196.OriginalMotifPrimitiveTwoObstruction\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPrefixCycle\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r),\n    (certificateState C i 2 t).1 ≠ i :=\n  P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible\n\nexample : ∀\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r),\n    (f 0).motif.length ≠ 2 :=\n  P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two\n\n#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible\n#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "28e791750fd5dd93e61cacf0e081ddab0baba072",
+      "bytes": 13325,
+      "sha256": "8fe11cfa32cf492f04fb3103352906feccdbf5d9f6a0eaf48043dabc142f7edb"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "namespace": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "name": "primitive_two_phase_return_impossible",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 1509,
+      "source_end_utf16": 4303,
+      "source_start_byte": 1509,
+      "source_end_byte": 4365,
+      "full_header": "theorem primitive_two_phase_return_impossible {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r) :\n    (certificateState C i 2 t).1 ≠ i",
+      "full_declaration": "theorem primitive_two_phase_return_impossible {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r) :\n    (certificateState C i 2 t).1 ≠ i := by\n  intro hphase\n  let f : Nat → Frame := fun j => C.frame (certificateState C i 2 j).1\n  let e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) :=\n    fun j _ => C.edge (certificateState C i 2 j).1\n  let h : Nat → Nat := fun j => (C.edge (certificateState C i 2 j).1).overflow\n  let g : Nat → Nat := fun j => (C.edge (certificateState C i 2 j).1).added\n  let x : Nat → Nat := fun j =>\n    (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n      (C.frame (certificateState C i 2 j).1).center).toList.length\n  have hreturn : f t = f 0 := congrArg C.frame hphase\n  have hpositive : 0 < budgetSum x t :=\n    (motif_phase_terminal_frequency C i t ht hphase x\n      (fun _ _ => rfl)).1\n  have hterminal := returning_cycle_terminal_budget t f e hreturn g x\n    (fun _ _ => rfl) (fun _ _ => rfl)\n  have hoverflow := returned_cycle_overflow_budget t f e hreturn h g\n    (fun _ _ => rfl) (fun _ _ => rfl)\n  rw [hterminal] at hoverflow\n  have hsumpos : 0 < budgetSum h t := by omega\n  have hone : ∃ j, j < t ∧ h j = 1 := by\n    apply Classical.byContradiction\n    intro hn\n    have hzero : ∀ j, j < t → h j = 0 := by\n      intro j hj\n      have hb := (e j hj).start_valid\n      change h j ≤ 1 at hb\n      by_cases he : h j = 1\n      · exact False.elim (hn ⟨j, hj, he⟩)\n      · omega\n    have hsumzero : ∀ n, n ≤ t → budgetSum h n = 0 := by\n      intro n\n      induction n with\n      | zero =>\n        intro _\n        rfl\n      | succ n ih =>\n        intro hn\n        rw [budgetSum, ih (by omega), hzero n (by omega)]\n    have hz := hsumzero t (Nat.le_refl _)\n    omega\n  obtain ⟨j, hj, hjone⟩ := hone\n  have hlength : ∀ n, n ≤ t → (f n).motif.length = 2 := by\n    intro n\n    induction n with\n    | zero =>\n      intro _\n      exact hlen\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hne : (f 0).motif ≠ [] := by\n    apply List.length_pos_iff.mp\n    have hm := hlength 0 (by omega)\n    omega\n  have hprimitive := returning_cycle_no_proper_power_at_every_phase\n    t f e hreturn hne hroot\n  obtain ⟨z, hz⟩ := two_cell_growth_edge (e j hj)\n    (hlength j (by omega)) hjone\n  have hrigid := returning_cycle_rigid_left t f e hreturn j hj\n  have hsquare : (f (j + 1)).motif = motifPower [z] 2 := by\n    calc\n      (f (j + 1)).motif = (e j hj).outMotif := hrigid.2.2.2.1.symm\n      _ = [z, z] := hz\n      _ = motifPower [z] 2 := rfl\n  exact (hprimitive (j + 1) (by omega)).2 [z] 2\n    (by simp only [List.cons_ne_nil]) (by decide) hsquare",
+      "header_identity": {
+        "git_blob": "ad7e8a33593b55319fc67a151a342a8a7b8639e7",
+        "bytes": 309,
+        "sha256": "c363ce1dae6f4a6645f066ee742894482d7984100016480104eb3d27138a615a"
+      },
+      "declaration_identity": {
+        "git_blob": "e2dd594ee565f316149303506b3091d02e7845d8",
+        "bytes": 2856,
+        "sha256": "da70fee8103a946a13412aa8a913f85d7bab007a29d2e47381354025c5c73eab"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "namespace": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "name": "cycleDynamics",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.cycleDynamics",
+      "kind": "def",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 4451,
+      "source_end_utf16": 4983,
+      "source_start_byte": 4513,
+      "source_end_byte": 5061,
+      "full_header": "private def cycleDynamics\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) : MotifDynamics t",
+      "full_declaration": "private def cycleDynamics\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) : MotifDynamics t where\n  frame := fun j => f j.val\n  next := fun j =>\n    if hj : j.val + 1 < t then ⟨j.val + 1, hj⟩ else ⟨0, ht⟩\n  edge := by\n    intro j\n    by_cases hj : j.val + 1 < t\n    · simpa only [dif_pos hj] using e j.val j.isLt\n    · have hlast : j.val + 1 = t := by\n        have hb := j.isLt\n        omega\n      simpa only [dif_neg hj, hlast, hreturn] using e j.val j.isLt",
+      "header_identity": {
+        "git_blob": "4907736fece78f80a740324652162b081db1688a",
+        "bytes": 171,
+        "sha256": "cb52953e1d932994c781f4e879784c389dec3b4ff248e9eee032c0fa68ea0365"
+      },
+      "declaration_identity": {
+        "git_blob": "e841902e1fb37acfa7fbee91abbf8441a9882236",
+        "bytes": 548,
+        "sha256": "a0e59296e50518951eb779758b71571634c1c722263867c74bcfeb866dcfad9a"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "namespace": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "name": "cycle_phase_at",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.cycle_phase_at",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 4985,
+      "source_end_utf16": 5685,
+      "source_start_byte": 5063,
+      "source_end_byte": 5797,
+      "full_header": "private theorem cycle_phase_at\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) (j : Nat) (hj : j < t) :\n    (certificateState (cycleDynamics t ht f e hreturn)\n      ⟨0, ht⟩ 2 j).1 = ⟨j, hj⟩",
+      "full_declaration": "private theorem cycle_phase_at\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) (j : Nat) (hj : j < t) :\n    (certificateState (cycleDynamics t ht f e hreturn)\n      ⟨0, ht⟩ 2 j).1 = ⟨j, hj⟩ := by\n  revert hj\n  induction j with\n  | zero =>\n    intro hj\n    apply Fin.ext\n    rfl\n  | succ j ih =>\n    intro hj\n    have hj0 : j < t := by omega\n    have hs := ih hj0\n    change (cycleDynamics t ht f e hreturn).next\n      (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 j).1 =\n        ⟨j + 1, hj⟩\n    rw [hs]\n    change (if h : j + 1 < t then (⟨j + 1, h⟩ : Fin t) else ⟨0, ht⟩) =\n      ⟨j + 1, hj⟩\n    rw [dif_pos hj]",
+      "header_identity": {
+        "git_blob": "310a5829524d024f1f651cb347f22a46fae5e16d",
+        "bytes": 277,
+        "sha256": "2caf006e3540d7fb3c978af249d119fbd4ae8e468ddc6f021172b4a384249795"
+      },
+      "declaration_identity": {
+        "git_blob": "2f7fb7b08d7d67c0674251a528668918288ef062",
+        "bytes": 734,
+        "sha256": "69c8ad126d0ae6df0b7e185c1a30ce113b8af376e4a57b898cb4656345ac6783"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "namespace": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "name": "cycle_phase_return",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.cycle_phase_return",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "private",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 5687,
+      "source_end_utf16": 6652,
+      "source_start_byte": 5799,
+      "source_end_byte": 6811,
+      "full_header": "private theorem cycle_phase_return\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) :\n    (certificateState (cycleDynamics t ht f e hreturn)\n      ⟨0, ht⟩ 2 t).1 = ⟨0, ht⟩",
+      "full_declaration": "private theorem cycle_phase_return\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0) :\n    (certificateState (cycleDynamics t ht f e hreturn)\n      ⟨0, ht⟩ 2 t).1 = ⟨0, ht⟩ := by\n  have hlast : t - 1 + 1 = t := by omega\n  have hb : t - 1 < t := by omega\n  have hs := cycle_phase_at t ht f e hreturn (t - 1) hb\n  calc\n    (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 t).1 =\n        (certificateState (cycleDynamics t ht f e hreturn)\n          ⟨0, ht⟩ 2 ((t - 1) + 1)).1 := by rw [hlast]\n    _ = (cycleDynamics t ht f e hreturn).next ⟨t - 1, hb⟩ := by\n      change (cycleDynamics t ht f e hreturn).next\n        (certificateState (cycleDynamics t ht f e hreturn)\n          ⟨0, ht⟩ 2 (t - 1)).1 = _\n      rw [hs]\n    _ = ⟨0, ht⟩ := by\n      change (if h : t - 1 + 1 < t then\n          (⟨t - 1 + 1, h⟩ : Fin t) else ⟨0, ht⟩) = ⟨0, ht⟩\n      rw [dif_neg (by omega : ¬ t - 1 + 1 < t)]",
+      "header_identity": {
+        "git_blob": "65bf2bee3971c6392476d7e9f1c5f98d9cdba356",
+        "bytes": 258,
+        "sha256": "b311402bb85b5e1c3340c14f7490dc4bb52dfea5822a482132ce8aeee6556009"
+      },
+      "declaration_identity": {
+        "git_blob": "2284d6677ed799f0858025afd431f7267d3535af",
+        "bytes": 1012,
+        "sha256": "26908d31c046c2c7f21c92aa1240e909406cf3f4043d230142f54f89171654c4"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "namespace": "P196.OriginalMotifPrimitiveTwoObstruction",
+      "name": "primitive_returned_path_length_ne_two",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 6942,
+      "source_end_utf16": 7440,
+      "source_start_byte": 7101,
+      "source_end_byte": 7621,
+      "full_header": "theorem primitive_returned_path_length_ne_two\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r) :\n    (f 0).motif.length ≠ 2",
+      "full_declaration": "theorem primitive_returned_path_length_ne_two\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r) :\n    (f 0).motif.length ≠ 2 := by\n  intro hlen\n  have hclosed := cycle_phase_return t ht f e hreturn\n  have hnot := primitive_two_phase_return_impossible\n    (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ t ht hlen hroot\n  exact hnot hclosed",
+      "header_identity": {
+        "git_blob": "a3ae2cb54ada304178e3d79331336083c2a419be",
+        "bytes": 308,
+        "sha256": "7f76ae47141f9793520e9a3ef180aa2b010fa275d85559aa9bdb2c468fada998"
+      },
+      "declaration_identity": {
+        "git_blob": "b0457c0acfbb552ad06c8ce8e72d7d35df37d38a",
+        "bytes": 520,
+        "sha256": "f9b85d781898ff13c68ba9acdfa64d960c7b4ade806127f26fa467540ba8d7ee"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "primitive_two_phase_return_impossible",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 1509,
+      "source_end_utf16": 4303,
+      "complete_source_type": "theorem primitive_two_phase_return_impossible {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r) :\n    (certificateState C i 2 t).1 ≠ i",
+      "complete_imported_type": "∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r),\n    (certificateState C i 2 t).1 ≠ i",
+      "complete_imported_example": "example : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r),\n    (certificateState C i 2 t).1 ≠ i :=\n  P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible",
+      "type_identity": {
+        "git_blob": "7c5d11988fc4dd86e2ddf0c42e84ba9b3bc61f28",
+        "bytes": 266,
+        "sha256": "5a18fc8a43003b8da25b13d9230bb6db7cae7467d24b3a6889399f22530e84f6"
+      },
+      "example_identity": {
+        "git_blob": "01d8caa4408edad23204b7a657b77da0e4f08d5c",
+        "bytes": 361,
+        "sha256": "b26cd153996b19e5911e314b24bd18144a92e02ae0a7401b90039c36faf79557"
+      },
+      "driver_start_utf16": 211,
+      "driver_end_utf16": 558,
+      "axiom_audit": "P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible"
+    },
+    {
+      "index": 1,
+      "name": "primitive_returned_path_length_ne_two",
+      "qualified_name": "P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two",
+      "source": {
+        "git_blob": "7306761cdae65e079bc0203e9b3bd061a3b507ac",
+        "bytes": 7858,
+        "sha256": "2b70b991db53cda4b3111e8324eea434d86841dfd4e217823567fd9dc5d37f63"
+      },
+      "source_start_utf16": 6942,
+      "source_end_utf16": 7440,
+      "complete_source_type": "theorem primitive_returned_path_length_ne_two\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r) :\n    (f 0).motif.length ≠ 2",
+      "complete_imported_type": "∀\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r),\n    (f 0).motif.length ≠ 2",
+      "complete_imported_example": "example : ∀\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r),\n    (f 0).motif.length ≠ 2 :=\n  P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two",
+      "type_identity": {
+        "git_blob": "74f52e6ea0f5870280880b222d9cda12909057e7",
+        "bytes": 265,
+        "sha256": "19bc76ecffa2c412f19e2b2479f2a180c198a2b3584409b9538620f7ac002f37"
+      },
+      "example_identity": {
+        "git_blob": "60283e08b479bb7004bb2e4d1d0ce898bb53918a",
+        "bytes": 360,
+        "sha256": "ed23799631deb3583c96466596bf7c2ee6e9ad2d97cf1a433a373ce980e3fd1e"
+      },
+      "driver_start_utf16": 560,
+      "driver_end_utf16": 900,
+      "axiom_audit": "P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two"
+    }
+  ],
+  "full_type_packet": {
+    "document": {
+      "git_blob": "965545451d76686f6968d4d8c90024335e5741b6",
+      "bytes": 6064,
+      "sha256": "f277649cfad3582d09b9f47846a47e7f5fab80d980f326174b2aa0500c497bde"
+    },
+    "path": [
+      "types"
+    ]
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "cf9347b28cf29d8faf266edb500d5ddff6120bf2",
+      "bytes": 1124,
+      "sha256": "03ad5c1443da135e3fdb2e399913b948fa6399e0e1b4307a95bcdc596d67a2c7"
+    },
+    "full_text": "import P196.OriginalMotifPrimitiveTwoObstruction\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPrefixCycle\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hlen : (C.frame i).motif.length = 2)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (C.frame i).motif ≠ motifPower B r),\n    (certificateState C i 2 t).1 ≠ i :=\n  P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible\n\nexample : ∀\n    (t : Nat) (ht : 0 < t) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f t = f 0)\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r),\n    (f 0).motif.length ≠ 2 :=\n  P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two\n\n#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible\n#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two\n"
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible",
+    "P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible",
+    "#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "6bce78975cf75c308e9acfe6c98ffe74e9aaed40",
+      "bytes": 113961,
+      "sha256": "edb5007fabb274e57c66fd4d71cc5555e530a3d930cccbed1b3b59603c7ccc25"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "source_start_byte": 1693,
+      "source_end_byte": 1842,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "source_start_byte": 2581,
+      "source_end_byte": 2671,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame.word",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame.word",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1622,
+      "source_end_utf16": 1732,
+      "source_start_byte": 1624,
+      "source_end_byte": 1738,
+      "full_header": "def Frame.word (f : Frame) (k : Nat) : Word",
+      "full_declaration": "def Frame.word (f : Frame) (k : Nat) : Word :=\n  ⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right, f.center⟩",
+      "header_identity": {
+        "git_blob": "a0f9da12e052da5125336f9871d907d23ec6fce2",
+        "bytes": 43,
+        "sha256": "7c011811ed7625ff20ab915cc98287278d34abb0b2bbb885334050108a1b88ed"
+      },
+      "declaration_identity": {
+        "git_blob": "0d1a0b07f9b1255039b9ab30e9e6b544833b56dd",
+        "bytes": 114,
+        "sha256": "d17e1b14ed8c19fc821b0a61bc1517b8eba797a807a890593589a96918872ba6"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "name": "MotifDynamics",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.MotifDynamics",
+      "kind": "structure",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "source_start_utf16": 1325,
+      "source_end_utf16": 1462,
+      "source_start_byte": 1325,
+      "source_end_byte": 1468,
+      "full_header": "structure MotifDynamics (p : Nat)",
+      "full_declaration": "structure MotifDynamics (p : Nat) where\n  frame : Fin p → Frame\n  next : Fin p → Fin p\n  edge : ∀ i, MotifEdge (frame i) (frame (next i))",
+      "header_identity": {
+        "git_blob": "f9e9bba499abf047a25ad4cb84c1edd26165507e",
+        "bytes": 33,
+        "sha256": "572555dfb3173ebdf9f8217a41416337be6b1c407fe29e36fb22b79a7ee73f96"
+      },
+      "declaration_identity": {
+        "git_blob": "2ca541b3f483ab48184e210e92f0765821cf10b2",
+        "bytes": 143,
+        "sha256": "8fc893d14f7ea2ffeb436e60870e41d19664f7ba250415cb6f120504196cb800"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          116
+        ]
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifPrefixCycle",
+      "namespace": "P196.OriginalMotifPrefixCycle",
+      "name": "certificateState",
+      "qualified_name": "P196.OriginalMotifPrefixCycle.certificateState",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "source_start_utf16": 1734,
+      "source_end_utf16": 1946,
+      "source_start_byte": 1744,
+      "source_end_byte": 1959,
+      "full_header": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat\n  | 0 => (i, k)\n  | t + 1 =>\n      let s",
+      "full_declaration": "def certificateState {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) : Nat → Fin p × Nat\n  | 0 => (i, k)\n  | t + 1 =>\n      let s := certificateState C i k t\n      (C.next s.1, s.2 + (C.edge s.1).added)",
+      "header_identity": {
+        "git_blob": "23cadb60f40ea3658f417326dfd6479cb88f0d83",
+        "bytes": 142,
+        "sha256": "52350eaa9e305dc27670864708d16b444244d760866bf0fffb2ec1acccb159d5"
+      },
+      "declaration_identity": {
+        "git_blob": "8f2982fbcf5b5bd7578210c5088ba7cd39256b0f",
+        "bytes": 215,
+        "sha256": "afd87936540873584056f93c9ca597e85e26a8db0585633552ad22bda2ecc8e9"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          116
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "edge_motif_length",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 881,
+      "source_end_utf16": 1111,
+      "source_start_byte": 881,
+      "source_end_byte": 1111,
+      "full_header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "full_declaration": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega",
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      },
+      "declaration_identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "returning_cycle_rigid_left",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 1634,
+      "source_end_utf16": 3675,
+      "source_start_byte": 1634,
+      "source_end_byte": 3721,
+      "full_header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "full_declaration": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  change (f p).left.length = (f 0).left.length at hr\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩",
+      "header_identity": {
+        "git_blob": "19debee43d07060c42ed2f7808df3dcc619d9abb",
+        "bytes": 522,
+        "sha256": "bb0b86f840b05af679a6e980829a4379c46e969226ea4233d2ce980918005a57"
+      },
+      "declaration_identity": {
+        "git_blob": "f90b3afc8e01a35b4993946e217ab0e9d6f492a7",
+        "bytes": 2087,
+        "sha256": "fa6284e61b0b2a9fcda69b0cb0f5ae42a4e2d5c1ad57c195ecff56612d5f6918"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "budgetSum",
+      "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+      "kind": "def",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 4303,
+      "source_end_utf16": 4386,
+      "source_start_byte": 4349,
+      "source_end_byte": 4436,
+      "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+      "header_identity": {
+        "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+        "bytes": 45,
+        "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+      },
+      "declaration_identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "returning_cycle_terminal_budget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 4527,
+      "source_end_utf16": 5709,
+      "source_start_byte": 4577,
+      "source_end_byte": 5787,
+      "full_header": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p",
+      "full_declaration": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p := by\n  have hm : ∀ n, n ≤ p → (f n).motif.length = (f 0).motif.length := by\n    intro n\n    induction n with\n    | zero => intro _; rfl\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hb : ∀ n, n ≤ p →\n      (f n).left.length + (f n).right.length +\n        (f 0).motif.length * budgetSum g n =\n      (f 0).left.length + (f 0).right.length + budgetSum x n := by\n    intro n\n    induction n with\n    | zero => intro _; simp [budgetSum]\n    | succ n ih =>\n      intro hn\n      have hj : n < p := by omega\n      have he := edge_total_budget (e n hj)\n      rw [hm (n+1) hn, ← hg n hj, ← hx n hj] at he\n      have hi := ih (by omega)\n      simp only [budgetSum, Nat.mul_add]\n      omega\n  have h := hb p (Nat.le_refl _)\n  rw [hreturn] at h\n  omega",
+      "header_identity": {
+        "git_blob": "7e447cdbec00ecd97f3e8204f945654113eaba5b",
+        "bytes": 387,
+        "sha256": "371244763a1ffc26d98a56799e401ad51704dac8669c75ebce38a26715dbf654"
+      },
+      "declaration_identity": {
+        "git_blob": "8c8ce220ea4395c8601927625cdc4b6b3db5c592",
+        "bytes": 1210,
+        "sha256": "a55a4e2633dbf43363c4da2a605e3bb9261028e49a37e012847622aae4e0cc28"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifAllPhaseNormalForm",
+      "namespace": "P196.OriginalMotifAllPhaseNormalForm",
+      "name": "returning_cycle_no_proper_power_at_every_phase",
+      "qualified_name": "P196.OriginalMotifAllPhaseNormalForm.returning_cycle_no_proper_power_at_every_phase",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "dfa68301f26d058aec5aa972a9af74d42bf07f63",
+        "bytes": 6302,
+        "sha256": "ccf2a4dbdd8c276e76785aad1bbdf509f46f24993f684ae64b4fa6c019f0e7ab"
+      },
+      "source_start_utf16": 3331,
+      "source_end_utf16": 4319,
+      "source_start_byte": 3391,
+      "source_end_byte": 4433,
+      "full_header": "theorem returning_cycle_no_proper_power_at_every_phase\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hne : (f 0).motif ≠ [])\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r) :\n    ∀ j, j ≤ t →\n      (f j).motif ≠ [] ∧\n      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n        (f j).motif ≠ motifPower B r)",
+      "full_declaration": "theorem returning_cycle_no_proper_power_at_every_phase\n    (t : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < t → MotifEdge (f j) (f (j+1)))\n    (hreturn : f t = f 0)\n    (hne : (f 0).motif ≠ [])\n    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n      (f 0).motif ≠ motifPower B r) :\n    ∀ j, j ≤ t →\n      (f j).motif ≠ [] ∧\n      (∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →\n        (f j).motif ≠ motifPower B r) := by\n  have hlength : ∀ j, j ≤ t →\n      (f j).motif.length = (f 0).motif.length := by\n    intro j\n    induction j with\n    | zero =>\n      intro hj\n      rfl\n    | succ j ih =>\n      intro hj\n      exact (edge_motif_length (e j (by omega))).trans (ih (by omega))\n  intro j hj\n  refine ⟨?_, ?_⟩\n  · apply List.length_pos_iff.mp\n    rw [hlength j hj]\n    exact List.length_pos_iff.mpr hne\n  · intro B r hBne hr hB\n    obtain ⟨X, hXne, hXlength, hX⟩ :=\n      power_to_return t f e hreturn j hj B hBne r (by omega) hB\n    rw [hreturn] at hX\n    exact hroot X r hXne hr hX",
+      "header_identity": {
+        "git_blob": "79bf75a02fdf2af0dab3a2fafb9dc9f233da884a",
+        "bytes": 456,
+        "sha256": "05f09b550777b07a5e377faefb77ff72ddb4dd078ce49144b1f4a43b69a069d1"
+      },
+      "declaration_identity": {
+        "git_blob": "fa1fe5e404c8d88da521c128c036465119486018",
+        "bytes": 1042,
+        "sha256": "e436283f4da3601451e84dd8b8880c6f6fce0a3f74cae7a659971ea58979f29f"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          139
+        ]
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifWidthBudget",
+      "namespace": "P196.OriginalMotifWidthBudget",
+      "name": "motif_phase_terminal_frequency",
+      "qualified_name": "P196.OriginalMotifWidthBudget.motif_phase_terminal_frequency",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "source_start_utf16": 8285,
+      "source_end_utf16": 9570,
+      "source_start_byte": 8343,
+      "source_end_byte": 9652,
+      "full_header": "theorem motif_phase_terminal_frequency {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    0 < budgetSum x t ∧\n      4 * budgetSum x t ≤ t ∧ t ≤ 8 * budgetSum x t ∧\n      (t = 4 * budgetSum x t → t % 8 = 0)",
+      "full_declaration": "theorem motif_phase_terminal_frequency {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (t : Nat) (ht : 0 < t)\n    (hphase : (certificateState C i 2 t).1 = i)\n    (x : Nat → Nat)\n    (hx : ∀ j, j < t → x j =\n      (terminalExtra (C.edge (certificateState C i 2 j).1).finish\n        (C.frame (certificateState C i 2 j).1).center).toList.length) :\n    0 < budgetSum x t ∧\n      4 * budgetSum x t ≤ t ∧ t ≤ 8 * budgetSum x t ∧\n      (t = 4 * budgetSum x t → t % 8 = 0) := by\n  have hreturn : C.frame (certificateState C i 2 t).1 = C.frame i :=\n    congrArg C.frame hphase\n  have hmotif := positive_frame_return_nonempty C i 2 t ht hreturn\n  have hpositive : 0 < (C.frame i).motif.length :=\n    List.length_pos_iff.mpr hmotif\n  have hroom : 3 ≤\n      ((C.frame i).left ++ motifPower (C.frame i).motif (2 + 1)).length := by\n    simp only [motifPower, List.length_append, List.length_nil]\n    omega\n  have hready := (motif_edge_sound (C.edge i) 2).1\n  have hbudget := supplied_motif_phase_width_budget C i 2 t\n    (columns ((C.frame i).word 2)) (width ((C.frame i).word 2))\n    (ready_admissible hready) (ready_fold hready) hphase hroom\n  have hterminal := phase_cycle_terminal_gain C i 2 t hphase x hx\n  rw [hterminal] at hbudget\n  exact ⟨by omega, hbudget.2.1, hbudget.2.2.1, hbudget.2.2.2⟩",
+      "header_identity": {
+        "git_blob": "dec5f62e37e609698428d5f21f7700443a854d2b",
+        "bytes": 482,
+        "sha256": "c5d1dbae0c0a55eb82e3ed0b27b35b64acbc3a414a96a40e961bb3951879a53d"
+      },
+      "declaration_identity": {
+        "git_blob": "323359ed6f9ffce2579900c17ad1a544ffc798f1",
+        "bytes": 1309,
+        "sha256": "f004e6b85a1f11a130596663e7f8dfeae393c92d12b1bd4117c4440c580e525d"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          122
+        ]
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalMotifCycleSign",
+      "namespace": "P196.OriginalMotifCycleSign",
+      "name": "returned_cycle_overflow_budget",
+      "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "source_start_utf16": 4279,
+      "source_end_utf16": 5552,
+      "source_start_byte": 4305,
+      "source_end_byte": 5604,
+      "full_header": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p)",
+      "full_declaration": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) := by\n  let x : Nat → Nat := fun j =>\n    if hj : j < p then\n      (terminalExtra (e j hj).finish (f j).center).toList.length\n    else 0\n  have hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length := by\n    intro j hj\n    simp only [x, dif_pos hj]\n  have hb : ∀ n, n ≤ p →\n      (f n).center.toList.length + 2 * budgetSum x n =\n        (f 0).center.toList.length + budgetSum h n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simp only [budgetSum, Nat.mul_zero, Nat.add_zero]\n    | succ n ih =>\n        intro hn\n        have hj : n < p := by omega\n        have he := edge_center_overflow_balance (e n hj)\n        rw [← hh n hj, ← hx n hj] at he\n        have hi := ih (by omega)\n        simp only [budgetSum, Nat.mul_add]\n        omega\n  have hc := hb p (Nat.le_refl _)\n  rw [hreturn] at hc\n  have ht := returning_cycle_terminal_budget p f e hreturn g x hg hx\n  omega",
+      "header_identity": {
+        "git_blob": "919cb580954d6567d422cf66e1be949d64a1ba73",
+        "bytes": 347,
+        "sha256": "c2697059ec1951f8a1d3445a1c0b987dd1243863581a01b3502d9c23f702d816"
+      },
+      "declaration_identity": {
+        "git_blob": "336ae51d353c3e20eaa9a7ead2014124d3657887",
+        "bytes": 1299,
+        "sha256": "94cff016c81ebdf6c718d88519b06f242daf3b54ec52a2457ddf4bac82c49208"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          156
+        ]
+      }
+    },
+    {
+      "index": 16,
+      "module": "P196.OriginalMotifTwoCellGrowth",
+      "namespace": "P196.OriginalMotifTwoCellGrowth",
+      "name": "two_cell_growth_edge",
+      "qualified_name": "P196.OriginalMotifTwoCellGrowth.two_cell_growth_edge",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "public",
+      "source": {
+        "git_blob": "2151affd8d3aab0393bd4a2a0f0189010e9ea305",
+        "bytes": 5008,
+        "sha256": "af33eb91d5e14b01021b33a6e404c141cf0a2f3dbfe7daa118bcf207bef0e406"
+      },
+      "source_start_utf16": 4231,
+      "source_end_utf16": 4797,
+      "source_start_byte": 4259,
+      "source_end_byte": 4835,
+      "full_header": "theorem two_cell_growth_edge {a b : Frame} (e : MotifEdge a b)\n    (hlen : a.motif.length = 2) (hoverflow : e.overflow = 1) :\n    ∃ z : Nat, e.outMotif = [z,z]",
+      "full_declaration": "theorem two_cell_growth_edge {a b : Frame} (e : MotifEdge a b)\n    (hlen : a.motif.length = 2) (hoverflow : e.overflow = 1) :\n    ∃ z : Nat, e.outMotif = [z,z] := by\n  obtain ⟨C, hmass, hmin, hmax, hlow⟩ :=\n    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)\n  have hport := path_overflow e.prefixPath\n  change e.port.overflow = e.overflow at hport\n  obtain ⟨x, y, hxy⟩ := list_of_length_two a.motif hlen\n  have hp : PairPath e.port [x,y] e.outMotif e.port := by\n    simpa only [hxy] using e.loop\n  exact two_cell_growth_loop hp hlow (hport.trans hoverflow)",
+      "header_identity": {
+        "git_blob": "1500607ce4dce15f53adaf4616f2f7ec4002ab00",
+        "bytes": 161,
+        "sha256": "7c4d94e9ec058fe0dddf8d0ae4e9c1e2fd71ee29f4334a791409af6583a5fa65"
+      },
+      "declaration_identity": {
+        "git_blob": "25fe34890ad05321ce681279b8af1901b639121d",
+        "bytes": 576,
+        "sha256": "59f5b4835accb1f6658438c80ca3185b0fc0aeb08de6de8fd52c0f32716b3ebf"
+      },
+      "current_qualification": {
+        "status": "PENDING_SOURCE_ONLY_LOCAL_PARENT",
+        "source": {
+          "git_blob": "2151affd8d3aab0393bd4a2a0f0189010e9ea305",
+          "bytes": 5008,
+          "sha256": "af33eb91d5e14b01021b33a6e404c141cf0a2f3dbfe7daa118bcf207bef0e406"
+        }
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "0b94b6afb9e155b2e3a9c797abb56aedc454be17",
+      "bytes": 552357,
+      "sha256": "f3c80ecf435c5efdd71c956952df13ceb788f86749cc73233c381fb3f4ecc171"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "9799fadcd243b58c1bba8487f826286aa49ffebe",
+      "bytes": 913293,
+      "sha256": "65ce1447ffbf3ceaad5dab2f40e2fd83b77e51e780437d7876c8822fbe4cc42b"
+    },
+    "path": [
+      "nodes"
+    ]
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+      "bytes": 720711,
+      "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+    },
+    "current": {
+      "git_blob": "68c328e31322ee25f2cce52927e4fdfe672e72f6",
+      "bytes": 54694,
+      "sha256": "2b4c0c3856272c1289a0c594a2b9e479321cac3da4b5159fa8e3011c03c94b16"
+    },
+    "adoption": {
+      "git_blob": "72d57b61f4fe04f840fdb6ce99d863fd243a76d1",
+      "bytes": 56052,
+      "sha256": "99e7752ef50a47652594cf8d3c6448812907bceffa4bef7278a8b495f90fdd1a"
+    },
+    "ratification": {
+      "git_blob": "b2fe4f45c4086850145ffdfe8e282f10ec8ec039",
+      "bytes": 6056,
+      "sha256": "b34726bd01aee22d88dddff1943561a8595c75c09826ba50eff302cc196a43e0"
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifTwoCellGrowth",
+      "source": {
+        "git_blob": "2151affd8d3aab0393bd4a2a0f0189010e9ea305",
+        "bytes": 5008,
+        "sha256": "af33eb91d5e14b01021b33a6e404c141cf0a2f3dbfe7daa118bcf207bef0e406"
+      },
+      "driver": {
+        "git_blob": "b65206c27eff0abd1ece5396ca120c8c5ba0f461"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "API": "PENDING_LOCAL_AUTHOR_API_ADDITIVE_BINDING",
+      "source_peer": "PENDING_DISTINCT_LOCAL_PEER",
+      "scope": "Exact full source and used public edge contract are supplied in the current closure and contract documents. No admission is inferred."
+    },
+    {
+      "module": "P196.OriginalMotifAllPhaseNormalForm",
+      "source": {
+        "git_blob": "dfa68301f26d058aec5aa972a9af74d42bf07f63",
+        "bytes": 6302,
+        "sha256": "ccf2a4dbdd8c276e76785aad1bbdf509f46f24993f684ae64b4fa6c019f0e7ab"
+      },
+      "driver": {
+        "git_blob": "d4804a856e95df38bb75b0654d6742cf6cfe2aff",
+        "bytes": 1949,
+        "sha256": "94e3b2e41d506935440f3af0aa644d2b5775f8fc29c0dca232c0fd43fa1cbc4a"
+      },
+      "API": {
+        "git_blob": "9b2ab07805fb8f46a785a5751460e9674e972ef9",
+        "bytes": 73458,
+        "sha256": "62877f60fbf4bd5c98ffc9c9a33b7ebf7e75419f1f3dfe30b439dddbfaca2408"
+      },
+      "source_peer": {
+        "git_blob": "33de0d26f37074e8240dc9d5647819d0c0da177e",
+        "bytes": 5957,
+        "sha256": "110846e7c33c64feb4b9cd6a2a7570a8a6c22a2faa1e45c5f28b097869b791ed"
+      },
+      "object": {
+        "bytes": 243592,
+        "git_blob": "30746edce7215260290b40b33020cddb95518306",
+        "sha256": "6e62a62d2e27d06812d48ad3bbde4e8566b68efe21245532828a88af7ca99d12"
+      },
+      "status": "EXACT_CURRENT159_QUALIFIED_PROVIDER",
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          139
+        ]
+      },
+      "historical_API_status": "Qualified by the exact adopted current159 provider; immutable prior API status is retained as history."
+    },
+    {
+      "module": "P196.OriginalMotifWidthBudget",
+      "source": {
+        "git_blob": "c7cd9f99d4d5088af46c307a41f483ad3c64e88c",
+        "bytes": 9996,
+        "sha256": "87b4e23ef98bb0081bf1db7bcf5f1b8d17e9ac0103e9f0de45656fbef0a541a0"
+      },
+      "driver": {
+        "git_blob": "cab6efcaed9bb89ca0a3a0e53e4fa4627c864ecd",
+        "bytes": 2726,
+        "sha256": "10f720dd4857bda558e9ff904f1f84069bcacc64505f8a60fc3b68912a6e4187"
+      },
+      "API": {
+        "git_blob": "b409f817babf3f412f27d9bef82b4a09de69fa40",
+        "bytes": 289733,
+        "sha256": "e56b7596731764597eaca4c5652b248fe246c0445e43d58480f969adb93613fe"
+      },
+      "source_peer": {
+        "git_blob": "fc811d79c46d3cfe2d7f08bf08251d1337caaa64",
+        "bytes": 48791,
+        "sha256": "e0883d59b4b3bba370c1b4b838eb64aae277e037df5ef35c59691fc4712a6aa8"
+      },
+      "object": {
+        "bytes": 426472,
+        "git_blob": "18b15f38d447227639ad277f57333d72bb8dfd5a",
+        "sha256": "04c4a39f44ff9c1a28eb571311469adc1353f95cc53a7cf30089858f03788304"
+      },
+      "status": "EXACT_CURRENT159_QUALIFIED_PROVIDER",
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          122
+        ]
+      },
+      "historical_API_status": "Qualified by the exact adopted current159 provider; immutable prior API status is retained as history."
+    },
+    {
+      "module": "P196.OriginalMotifCycleSign",
+      "source": {
+        "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+        "bytes": 13815,
+        "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+      },
+      "driver": {
+        "git_blob": "1378f9ad89950845ef31d51b5252d83685a0a7ac",
+        "bytes": 2737,
+        "sha256": "37f2c2acb1c4d79406d51fe9324941269659366cfa6c0d0d51a05ab55dd58173"
+      },
+      "API": {
+        "git_blob": "f44c34830d4ac72ac3a00ae4cb20d7e0fb3d75a3",
+        "bytes": 115881,
+        "sha256": "8e80b79ec165aa344b1d8070328fba03ca2cd65e60f4a6f3a2cffd8c4558a3a7"
+      },
+      "source_peer": {
+        "git_blob": "bf972e7e4ed4a426deba5898f25b565221a5c017",
+        "bytes": 8523,
+        "sha256": "90b61e1feec0eb364946cb4719307032453245ab82f472fdab2d7de2b1f3019a"
+      },
+      "object": {
+        "bytes": 490368,
+        "git_blob": "2fb6751a8ee962375684dbadeff64e10a07dc7e6",
+        "sha256": "e9f8ac539961b98b98f46c4748633dc9404c19765ee38b2d1d521285c25def59"
+      },
+      "status": "EXACT_CURRENT159_QUALIFIED_PROVIDER",
+      "current_qualification": {
+        "authority": {
+          "git_blob": "d8280420fa8114947bf3cc107d1ffef81308aef3",
+          "bytes": 720711,
+          "sha256": "4efcafcfaa36f6e0bfa8083441f02fd236ca4358a30e90647fc729016f16b79e"
+        },
+        "path": [
+          "providers",
+          156
+        ]
+      },
+      "historical_API_status": "Qualified by the exact adopted current159 provider; immutable prior API status is retained as history."
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "0332a90a1919b88e1e7d89f6c0cdd1f091db328f",
+    "bytes": 10481,
+    "sha256": "03b870c98e0f3c7638e42943a3ca51fc14ae60ba9c82d13e2cdab0442b2cf7de"
+  },
+  "literal_reuse": {
+    "git_blob": "c4f1ae46d5c1cff48ac224d83a9f473692d10a89",
+    "bytes": 1968,
+    "sha256": "a3c8713bd690ca8356eb214817e382aa5e0d58592741676e8bb5c4a76b424754"
+  },
+  "source_packet": {
+    "git_blob": "89f497a7e0f5ea9067cf7d977dafc2cd7b469b13",
+    "bytes": 11747,
+    "sha256": "36dd0a790f578c3e56663ab1aad711a9b642685452ee8cb9a5cec5762772e4d7"
+  },
+  "WORK": {
+    "git_blob": "47a93c51d52626f8689fb52ea7ad70db0258e219",
+    "bytes": 2956,
+    "sha256": "e45b124d2b78026928d518f4b26b0756768421412dc39c2f8f5fce8922023d2c"
+  },
+  "mathematical_scope": [
+    "Positive supplied path length t.",
+    "Complete original edge for each j<t.",
+    "Literal full Frame equality f t = f 0.",
+    "Initial motif is not motifPower B r for any nonempty B and r>1."
+  ],
+  "proof_interfaces": [
+    "Reindex the exact supplied finite path into MotifDynamics t. Only the final target is transported using full Frame equality.",
+    "The admitted positive terminal-frequency theorem gives a strictly positive total of original terminal additions on this control lap.",
+    "The admitted terminal budget and current159 CycleSign overflow budget imply a strictly positive total overflow, hence an original overflow-one edge.",
+    "Motif length is preserved on the path. The pending local TwoCellGrowth theorem gives output [z,z] at that edge when the length is two.",
+    "The admitted rigid-left returned-cycle theorem identifies this output with the next complete Frame motif.",
+    "The admitted all-phase no-proper-power theorem forbids [z,z] at that phase."
+  ],
+  "open_obligations": [
+    "No finite returned path is constructed.",
+    "No actual196 entry, global certificate impossibility, or P196 conclusion follows from this length-two obstruction.",
+    "Local TwoCellGrowth and this module remain uncompiled; no native credit is inferred from text checks."
+  ],
+  "counts": {
+    "declarations": 5,
+    "private_declarations": 3,
+    "public_declarations": 2,
+    "structures": 0,
+    "structure_fields": 0,
+    "full_public_types": 2,
+    "axiom_audits": 2,
+    "project_contracts": 17,
+    "whole_project_suppliers": 8,
+    "SDK_contracts": 13,
+    "whole_SDK_sources": 6,
+    "qualified_parents": 40,
+    "pending_parents": 1,
+    "own": 1,
+    "closure_modules": 42,
+    "source_bytes": 7858,
+    "driver_bytes": 1124
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "6df0051ab0fdcba5909f2b65c926e512f797b904",
+      "bytes": 6340,
+      "sha256": "153dd103d882f642970873988e9723ec526346f364f94414c31caa77243be220"
+    },
+    "inputs": {
+      "git_blob": "6e2d6b562eefa4cb456ffcecd796cef464282f23",
+      "bytes": 2205,
+      "sha256": "5be83bc0acb0016fd095c64d2da17e3748ec896162eaf16edc47bc7c5baf2fb2"
+    },
+    "checks": {
+      "git_blob": "e843f9ff5f1c6efbeaf7090e60b5b0ed6e7d4846",
+      "bytes": 66523,
+      "sha256": "222c0d58f0c9d391061ff9b21c481a85128974364b74ba034c4ca0b4a3351d06"
+    },
+    "comparisons": 628,
+    "findings": []
+  },
+  "distinct_peer": {
+    "status": "PENDING_ROOT_DISTINCT_REVIEW",
+    "scope": "Whole source, complete imported types, contracts, current source closure and finite-carrier construction."
+  },
+  "ownership_issue": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8290324294",
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}
