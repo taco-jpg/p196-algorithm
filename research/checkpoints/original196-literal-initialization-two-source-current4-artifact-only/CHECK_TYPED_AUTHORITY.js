@@ -1,0 +1,35 @@
+function checkLiteralInitializationTyped(I,H){
+ const clone=x=>JSON.parse(JSON.stringify(x)),canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const render=Function(I.renderer+";return renderLiteralInitializationTwoAuthority;")();
+ const prepared=JSON.parse(I.manifest),m=clone(prepared);
+ m.status="ROOT_FROZEN_FOR_ONE_EXECUTION";m.review_evidence.current_distinct_control_review={status:"SYNTHETIC_NO_AUTHORITY",identity:H("synthetic control\n"),checks:H("synthetic checks\n")};m.review_evidence.Root_freeze_review={synthetic:true,authorization:false};
+ const mt=JSON.stringify(m,null,2)+"\n",head="1".repeat(40),rid=920000001,jid=920000002,stem="original196-literal-initialization-two-source-current4-artifact-only";
+ const x={prepared_manifest:prepared,manifest:m,manifest_utf8:mt,manifest_identity:H(mt),catalog:JSON.parse(I.catalog),catalog_utf8:I.catalog,providers:JSON.parse(I.providers),provider_catalog_utf8:I.providers,run:{id:rid,run_attempt:1,status:"in_progress",event:"push",head_branch:"main",repository:{full_name:m.repository},path:m.workflow_path,head_sha:head,workflow_id:920000003},jobs:{total_count:1,jobs:[{id:jid,run_id:rid,status:"in_progress",name:m.workflow_job_name,head_sha:head}]},probe:{id:920000004,expired:false,workflow_run:{id:rid,head_sha:head},name:stem+"-"+rid+"-audit-probe"},context:{id:920000005,expired:false,workflow_run:{id:rid,head_sha:head},name:stem+"-"+rid+"-initial-context-metadata"}};
+ const first=render(x,H);
+ x.original_successes=first.files.map((f,i)=>{const commit=String(i+2).repeat(40);return{tool:"mcp__codex_apps__github_create_file",source_git_blob:f.binding.source.git_blob,arguments:{repository_full_name:m.repository,branch:m.branch,path:f.path,message:"SYNTHETIC FIXTURE NO CREATE",content:f.content_utf8},original_response:{isError:false,structuredContent:{commit_sha:commit}},full_creation_commit:{sha:commit,parents:[{sha:String(i+1).repeat(40)}],files:[{filename:f.path,status:"added",sha:f.content_identity.git_blob}]}};});
+ const out=render(x,H),checks=[],ok=(name,p)=>{checks.push({name,pass:!!p});if(!p)throw Error(name);};
+ ok("two initial files no admission",first.files.length===2&&first.admission===null&&first.raw_admission===null);
+ for(const [i,f]of out.files.entries()){ok("31-field binding "+i,Object.keys(f.binding).length===31);ok("string run numeric attempt "+i,f.binding.run_id===String(rid)&&f.binding.run_attempt===1&&typeof f.binding.run_attempt==="number");ok("file identity "+i,eq(H(f.content_utf8),f.content_identity)&&eq(JSON.parse(f.content_utf8),f.binding));ok("fresh source path "+i,f.path===m.global_source_entry_prefix+"/"+x.catalog.sources[i].source_identity.git_blob+".json");}
+ const parent=x.catalog.sources[0],child=x.catalog.sources[1],output=x.providers.accepted_pairs[3];
+ ok("support exact copied Output",eq(out.files[0].binding.direct_project_dependency_plan,[{kind:"COPIED_EXACT_PROVIDER",module:output.module,source:output.source,object:output.object}]));
+ ok("geometry fresh parent plan",eq(out.files[1].binding.direct_project_dependency_plan,[{kind:"PLANNED_EARLIER_FRESH_TARGET",module:parent.module,source:parent.source_identity,target_index:1,ordered_audits:parent.exact_ordered_audit_names,verification_scope:parent.verification_scope,required_status:"REQUIRE_FULL_PASS",object_resolution:"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"}]));
+ ok("audit vector4/3",eq(out.files.map(f=>f.binding.ordered_audits.length),[4,3]));
+ ok("two supported successes seven-field admission",Object.keys(out.admission).length===7&&out.admission.entries.length===2&&out.admission.entries.every(e=>e.request.sha_argument_supplied===false));
+ ok("dedicated exact raw block",out.raw_admission==="<!-- FFBA_ROOT_LITERAL_INITIALIZATION4_FIRST_ENTRY_ADMISSIONS_V1 -->\n"+JSON.stringify(out.admission,null,2)+"\n<!-- /FFBA_ROOT_LITERAL_INITIALIZATION4_FIRST_ENTRY_ADMISSIONS_V1 -->");
+ ok("zero runtime/mutation",out.repository_mutations_performed===0&&out.native_processes_performed===0);
+ const refresh=v=>{v.manifest_utf8=JSON.stringify(v.manifest,null,2)+"\n";v.manifest_identity=H(v.manifest_utf8);};
+ const cases=[
+ ["frozen text",v=>v.manifest_utf8+=" "],["wrong hash",v=>v.manifest_identity.bytes++],["parsed manifest",v=>v.manifest.prefix+="x"],
+ ["unfrozen",v=>{v.manifest.status="PREPARED";refresh(v);}],["fourth freeze change",v=>{v.manifest.limits.threads=2;refresh(v);}],
+ ["catalog text",v=>v.catalog_utf8+=" "],["providers text",v=>v.provider_catalog_utf8+=" "],
+ ["parsed catalog",v=>v.catalog.sources.reverse()],["parsed providers",v=>v.providers.count=5],
+ ["string run",v=>v.run.id=String(v.run.id)],["attempt2",v=>v.run.run_attempt=2],["string attempt",v=>v.run.run_attempt="1"],["run complete",v=>v.run.status="completed"],["manual event",v=>v.run.event="workflow_dispatch"],["branch",v=>v.run.head_branch="other"],["repo",v=>v.run.repository.full_name="other/repo"],["workflow",v=>v.run.path+="x"],
+ ["job count",v=>v.jobs.total_count=2],["job id string",v=>v.jobs.jobs[0].id=String(v.jobs.jobs[0].id)],["job run",v=>v.jobs.jobs[0].run_id++],["job status",v=>v.jobs.jobs[0].status="completed"],["job name",v=>v.jobs.jobs[0].name+="x"],["job head",v=>v.jobs.jobs[0].head_sha="9".repeat(40)],
+ ["probe id string",v=>v.probe.id=String(v.probe.id)],["probe expired",v=>v.probe.expired=true],["probe run",v=>v.probe.workflow_run.id++],["probe name",v=>v.probe.name+="x"],["context expired",v=>v.context.expired=true],["context head",v=>v.context.workflow_run.head_sha="8".repeat(40)],
+ ["one success only",v=>v.original_successes.pop()],["wrong success order",v=>v.original_successes.reverse()],["tool",v=>v.original_successes[1].tool="other"],
+ ["SHA argument",v=>v.original_successes[0].arguments.sha="7".repeat(40)],["path",v=>v.original_successes[1].arguments.path+="x"],["content",v=>v.original_successes[1].arguments.content+=" "],["error",v=>v.original_successes[0].original_response.isError=true],["extra response field",v=>v.original_successes[0].original_response.structuredContent.extra=true],
+ ["modified file",v=>v.original_successes[1].full_creation_commit.files[0].status="modified"],["wrong created blob",v=>v.original_successes[1].full_creation_commit.files[0].sha="6".repeat(40)],["extra created file",v=>v.original_successes[1].full_creation_commit.files.push(clone(v.original_successes[1].full_creation_commit.files[0]))],["extra commit parent",v=>v.original_successes[0].full_creation_commit.parents.push({sha:"5".repeat(40)})]
+ ];
+ const negatives=cases.map(([name,change])=>{const v=clone(x);change(v);let error=null;try{render(v,H);}catch(e){error=String(e);}if(!error)throw Error("accepted typed mutation "+name);return{name,rejected:true,error};});
+ return{schema:"ENV_LITERAL_INITIALIZATION_TWO_CURRENT4_TYPED_CHECKS_V1",synthetic_only:true,authorization:false,native_and_network_actions:0,positive_count:checks.length,checks,negative_count:negatives.length,rejected:negatives.length,negatives,binding_field_counts:[31,31],admission_field_count:7};
+}
