@@ -1,0 +1,7 @@
+import P196.Actual196NongrowthAdjacency.CoupledFiniteTerminalGrammar
+open Direct196Overflow
+open P196.Actual196NongrowthAdjacency.CoupledFiniteTerminalWindow
+example : finiteWord ∈ ZeroGapBSecond.language 3 ZeroGapBSecond.State.s10 :=
+  P196.Actual196NongrowthAdjacency.CoupledFiniteTerminalGrammar.finite_word_in_original_s10
+#check P196.Actual196NongrowthAdjacency.CoupledFiniteTerminalGrammar.finite_word_in_original_s10
+#print axioms P196.Actual196NongrowthAdjacency.CoupledFiniteTerminalGrammar.finite_word_in_original_s10
