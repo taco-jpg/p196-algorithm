@@ -1,0 +1,23 @@
+function verify(F,H,parser){
+ const checks=[];const ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name)};
+ const I=JSON.parse(F["INPUTS.json"]),G=JSON.parse(F["EXTRACTED_CLOSED_ROWS.json"]),A=JSON.parse(F["FULL_OWN_API.json"]);
+ for(const x of I.files)ck("whole pin "+x.path,JSON.stringify(H(F[x.path]))===JSON.stringify(x.pin));
+ const S=F[I.rank_source],T=F[I.actual_source],SA=F[I.rank_audit],TA=F[I.actual_audit],parent=JSON.parse(F["Q14_TEN_CAPPED_ORIGINAL.json"]);
+ ck("exact six roots",G.roots.length===6&&new Set(G.roots.map(x=>x.join(","))).size===6&&G.roots.every(w=>w.slice(0,9).join(",")==="10,12,18,11,17,17,14,8,0"&&[2,3,4,11,12,13].includes(w[9])));
+ ck("six complete empty rows extracted without rerun",G.total_nodes===6&&G.complete&&G.acyclic&&G.rows.every(r=>r.status==="COMPLETE_ROW"&&r.predecessors.length===0&&parent.rows.some(p=>JSON.stringify(r)===JSON.stringify(p))));
+ ck("rank-zero complete table",G.ranks.every(x=>x.rank===0)&&S.split(".node ").length-1===6&&S.includes("checkInitial rankTree 0"));
+ ck("original whole-row ordinary checker",S.includes("CheckedRows rankTree (fastLongPred 10)")&&S.includes("unfold CheckedRows\n  decide")&&S.includes("checked_long_path_bound (checkedRows_fast_to_long all_rows_checked) path selected"));
+ ck("public five/eight positions",A.filter(x=>!x.private).map(x=>x.args.length).join(",")==="5,8");
+ ck("all API exact bodies and types",A.every(x=>{const d=parser.declarations(x.role==="Rank"?S:T).find(d=>d.name===x.name);return d&&d.raw_type===x.raw_type&&d.body===x.body&&d.owner===x.owner&&JSON.stringify(parser.binders(d.raw_type).args)===JSON.stringify(x.args)}));
+ ck("full public applications",A.filter(x=>!x.private).every(x=>(x.role==="Rank"?SA:TA).includes(x.owner+" "+x.args.join(" "))));
+ ck("both private zero checks imported",SA.includes("eightZeroRankOwn[all_rows_checked]")&&SA.includes("eightZeroRankOwn[initials]"));
+ ck("one genuine predecessor at same row",T.includes("actual_recent_prefix_predecessors\n    t L 10 1 d (by decide) (by omega) (by omega) canonical")&&T.includes("(late : 30≤t)")&&T.includes("rw [word] at path")&&T.includes("fourteen_eight_zero_tenth_paths_bound 1 c q choice path"));
+ ck("original full ancestry audit literal",TA.includes(F["references/AcceptedCanonicalAncestryFullAudit.lean"]));
+ const six=JSON.parse(F["Q14_SIX_CAPPED_ORIGINAL.json"]);
+ ck("unresolved capped families retained",six.cap===1200&&parent.cap===1200&&!six.complete&&!parent.complete&&six.total_nodes===1184&&parent.total_nodes===1199&&six.frontier.length===800&&parent.frontier.length===459);
+ const first=JSON.parse(F["FIRST_ROWS.json"]),rs=F[I.first_rows_source],ra=F[I.first_rows_audit];
+ ck("eleven first-row equality drafts",first.length===11&&parser.declarations(rs).filter(x=>x.kind==="theorem").length===11&&first.every(r=>rs.includes("theorem "+r.name+" :")&&ra.includes(I.first_rows_module+"."+r.name)));
+ ck("no proof escape",![S,T,SA,TA,rs,ra].some(x=>/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(parser.mask(x))));
+ ck("source only status",I.native==="NOT_RUN"&&I.peer==="PENDING"&&S.includes("SOURCE_ONLY_UNCOMPILED")&&T.includes("SOURCE_ONLY_UNCOMPILED")&&rs.includes("SOURCE_ONLY_UNCOMPILED"));
+ return{schema:"Root95Q14EightZeroAuthorText_v1",passed:checks.length,failed:0,checks,native:"NOT_RUN",proof_claim:"SOURCE_ONLY_UNCOMPILED",capped_graphs_unresolved:true};
+}module.exports={verify};
