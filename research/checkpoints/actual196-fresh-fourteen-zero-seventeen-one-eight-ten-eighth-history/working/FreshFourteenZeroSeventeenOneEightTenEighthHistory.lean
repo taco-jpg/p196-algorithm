@@ -623,12 +623,10 @@ theorem refine_supplied_zero_seventeen_one_eight_ten_eighth
         _vSeven,vHighEight,_xSeven,_xHighEight,_ySeven,_yHighEight⟩ := neutral
       have eLowEight : carry (ActualColumns (b+1)) 8=0 := by
         change (ActualColumns (b+1) 7+carry (ActualColumns (b+1)) 7)/10=0
-        rw [eSeven,eLowSeven]
-        decide
+        rw [eSeven,eLowSeven] <;> decide
       have uLowEight : carry (ActualColumns s) 8=1 := by
         change (ActualColumns s 7+carry (ActualColumns s) 7)/10=1
-        rw [uSeven,uLowSeven]
-        decide
+        rw [uSeven,uLowSeven] <;> decide
       have em := eFlatMap 8 (by omega)
       rw [eCut8,eLowEight,Nat.add_zero] at em
       have um := tenSeventhInterior[growing_row]
@@ -650,16 +648,13 @@ theorem refine_supplied_zero_seventeen_one_eight_ten_eighth
         vSeven,vHighEight,xSeven,xHighEight,_ySeven,yHighEight⟩ := high
       have uLowEight : carry (ActualColumns s) 8=0 := by
         change (ActualColumns s 7+carry (ActualColumns s) 7)/10=0
-        rw [uSeven,uLowSeven]
-        decide
+        rw [uSeven,uLowSeven] <;> decide
       have vLowEight : carry (ActualColumns (s+1)) 8=0 := by
         change (ActualColumns (s+1) 7+carry (ActualColumns (s+1)) 7)/10=0
-        rw [vSeven,vLowSeven]
-        decide
+        rw [vSeven,vLowSeven] <;> decide
       have xLowEight : carry (ActualColumns (s+2)) 8=1 := by
         change (ActualColumns (s+2) 7+carry (ActualColumns (s+2)) 7)/10=1
-        rw [xSeven,xLowSeven]
-        decide
+        rw [xSeven,xLowSeven] <;> decide
       have um := tenSeventhInterior[growing_row]
         (ActualWidth s) (ActualWidth r) (ActualColumns s) (ActualColumns (s+1))
         uAd nextWidth uGrowing uvMap 8 (by omega) (by omega)
@@ -699,24 +694,19 @@ theorem refine_supplied_zero_seventeen_one_eight_ten_eighth
   have eEightLower : 7≤ActualColumns (b+1) 8 := by omega
   have eLowEight : carry (ActualColumns (b+1)) 8=1 := by
     change (ActualColumns (b+1) 7+carry (ActualColumns (b+1)) 7)/10=1
-    rw [eSeven,eLowSeven]
-    decide
+    rw [eSeven,eLowSeven] <;> decide
   have uLowEight : carry (ActualColumns s) 8=0 := by
     change (ActualColumns s 7+carry (ActualColumns s) 7)/10=0
-    rw [uSeven,uLowSeven]
-    decide
+    rw [uSeven,uLowSeven] <;> decide
   have vLowEight : carry (ActualColumns (s+1)) 8=0 := by
     change (ActualColumns (s+1) 7+carry (ActualColumns (s+1)) 7)/10=0
-    rw [vSeven,vLowSeven]
-    decide
+    rw [vSeven,vLowSeven] <;> decide
   have xLowEight : carry (ActualColumns (s+2)) 8=1 := by
     change (ActualColumns (s+2) 7+carry (ActualColumns (s+2)) 7)/10=1
-    rw [xSeven,xLowSeven]
-    decide
+    rw [xSeven,xLowSeven] <;> decide
   have yLowEight : carry (ActualColumns (s+3)) 8=1 := by
     change (ActualColumns (s+3) 7+carry (ActualColumns (s+3)) 7)/10=1
-    rw [ySeven,yLowSeven]
-    decide
+    rw [ySeven,yLowSeven] <;> decide
   have eEmissionEight := eFlatMap 8 (by omega)
   rw [eCut8,eLowEight] at eEmissionEight
   have uEmissionEight := tenSeventhInterior[growing_row]
@@ -772,8 +762,7 @@ theorem refine_supplied_zero_seventeen_one_eight_ten_eighth
     omega
   have sLowEight : carry (ActualColumns r) 8=0 := by
     change (ActualColumns r 7+carry (ActualColumns r) 7)/10=0
-    rw [sSeven,sLowSeven]
-    decide
+    rw [sSeven,sLowSeven] <;> decide
   have pLow3Bit := pBits 3 (by omega)
   have rLow3Bit := rBits 3 (by omega)
   have pLowFour : carry (ActualColumns (r+1)) 4=0 := by
@@ -786,36 +775,28 @@ theorem refine_supplied_zero_seventeen_one_eight_ten_eighth
     omega
   have pLowFive : carry (ActualColumns (r+1)) 5=0 := by
     change (ActualColumns (r+1) 4+carry (ActualColumns (r+1)) 4)/10=0
-    rw [pFour,pLowFour]
-    decide
+    rw [pFour,pLowFour] <;> decide
   have rLowFive : carry (ActualColumns (r+2)) 5=1 := by
     change (ActualColumns (r+2) 4+carry (ActualColumns (r+2)) 4)/10=1
-    rw [rFour,rLowFour]
-    decide
+    rw [rFour,rLowFour] <;> decide
   have pLowSix : carry (ActualColumns (r+1)) 6=0 := by
     change (ActualColumns (r+1) 5+carry (ActualColumns (r+1)) 5)/10=0
-    rw [pFive,pLowFive]
-    decide
+    rw [pFive,pLowFive] <;> decide
   have rLowSix : carry (ActualColumns (r+2)) 6=1 := by
     change (ActualColumns (r+2) 5+carry (ActualColumns (r+2)) 5)/10=1
-    rw [rFive,rLowFive]
-    decide
+    rw [rFive,rLowFive] <;> decide
   have pLowSeven : carry (ActualColumns (r+1)) 7=0 := by
     change (ActualColumns (r+1) 6+carry (ActualColumns (r+1)) 6)/10=0
-    rw [pSix,pLowSix]
-    decide
+    rw [pSix,pLowSix] <;> decide
   have rLowSeven : carry (ActualColumns (r+2)) 7=1 := by
     change (ActualColumns (r+2) 6+carry (ActualColumns (r+2)) 6)/10=1
-    rw [rSix,rLowSix]
-    decide
+    rw [rSix,rLowSix] <;> decide
   have pLowEight : carry (ActualColumns (r+1)) 8=0 := by
     change (ActualColumns (r+1) 7+carry (ActualColumns (r+1)) 7)/10=0
-    rw [pSeven,pLowSeven]
-    decide
+    rw [pSeven,pLowSeven] <;> decide
   have rLowEight : carry (ActualColumns (r+2)) 8=1 := by
     change (ActualColumns (r+2) 7+carry (ActualColumns (r+2)) 7)/10=1
-    rw [rSeven,rLowSeven]
-    decide
+    rw [rSeven,rLowSeven] <;> decide
   have pEmissionEight := tenSeventhInterior[growing_row]
     (ActualWidth r) W (ActualColumns r) (ActualColumns (r+1))
     sAd width sGrow sp 8 (by omega) (by omega)
