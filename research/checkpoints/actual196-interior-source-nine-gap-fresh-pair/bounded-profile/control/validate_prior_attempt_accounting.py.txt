@@ -1,0 +1,89 @@
+def validate_prior_attempt_accounting(activation, head, prep, fetch_authority):
+    data = PRIOR_ATTEMPT_ACCOUNTING
+    require(data["ready"] is True and data["status"] == "EXACT_TWO_ORIGINAL_WHOLE_CHARGES_BOUND" and
+            type(CARRIED_PRIOR_CHARGE_NS) is int and CARRIED_PRIOR_CHARGE_NS > 0,
+            "Original whole-charge recovery is incomplete")
+    require(activation.get("prior_attempt_accounting") == data and
+            data["cumulative_cap_ns"] == RUNNER_BUDGET_NS and
+            data["prior_total_charge_ns"] == CARRIED_PRIOR_CHARGE_NS and
+            data["remaining_before_new_bootstrap_ns"] == RUNNER_BUDGET_NS-CARRIED_PRIOR_CHARGE_NS and
+            data["refund"] is False and data["c2_selected"] is False and
+            data["unrun_continuation_reused"] is False, "Prior accounting or excluded C2 scope changed")
+    c2 = "P196.Direct196Nongrowth.ThreeEntryElevenReturnSecondHighModel"
+    require(c2 not in [r["module"] for r in TARGETS] and "unrun_continuation" not in activation,
+            "No C2 target or new C2 continuation is permitted")
+    require([(r["run"], r["head"]) for r in data["original_attempts"]] == [
+        (53212731435, "5e757ae009f0f5c57d323a5d7763fa7848aa67c7"),
+        (53219270295, "3e7d47acd1a300b7450d6c0be495cd3c64c7ff46")],
+        "Different original attempts supplied")
+    api = "https://api.github.com/repos/" + REPOSITORY
+    raw_base = "https://raw.githubusercontent.com/" + REPOSITORY + "/"
+    receipts, bound = [], []
+    for row in data["original_attempts"]:
+        location = row["receipt"]
+        require(re.fullmatch(r"[0-9a-f]{40}", location["commit"]) and
+                re.fullmatch(r"[A-Za-z0-9_./-]+", location["path"]) and ".." not in location["path"],
+                "Original receipt locator is not immutable")
+        raw = fetch_authority(raw_base + location["commit"] + "/" + location["path"], 2*CHUNK)
+        p = location["pin"]
+        require(len(raw) == p["bytes"] and sha_bytes(raw) == p["sha256"] and git_blob_sha1(raw) == p["git_blob"],
+                "Complete original public receipt changed")
+        receipt = unique_json(raw)
+        original = unique_json(fetch_authority(api + "/actions/runs/" + str(row["run"]), 2*CHUNK))
+        require(original["id"] == row["run"] and original["head_sha"] == row["head"] and
+                original["run_attempt"] == row["attempt"] == 1 and original["status"] == "completed" and
+                original["conclusion"] == "failure" and original["repository"]["full_name"] == REPOSITORY,
+                "Original attempt is not the exact closed failed run")
+        gh = receipt["github"]
+        require(gh["GITHUB_REPOSITORY"] == REPOSITORY and gh["GITHUB_RUN_ID"] == str(row["run"]) and
+                gh["GITHUB_SHA"] == row["head"] and gh["GITHUB_RUN_ATTEMPT"] == "1",
+                "Original receipt run identity differs")
+        require(receipt["status"] == "FAILED_PARTIAL_0_ADMITTED" and
+                receipt["accepted_modules"] == receipt["component_verified_prefix"] == [] and
+                receipt["canonical_pool_admission"] is False and receipt["target_order"] ==
+                ["P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior", c2] and
+                len(receipt["modules"]) == 2 and receipt["modules"][1]["module"] == c2 and
+                receipt["modules"][1]["status"] == "UNRUN" and receipt["modules"][1]["accepted"] is False,
+                "Original zero-admission or C2 UNRUN record changed")
+        require(all(c2 not in s["label"] for s in receipt["stages"]) and
+                not any(o["module"] == c2 for o in receipt["generated_objects_preserved"]) and
+                all(receipt[k] == 0 for k in ("accepted_provider_stage_reruns_started",
+                    "accepted_provider_replays_started", "accepted_source_recompilations_started",
+                    "provider_reconstruction_attempts")) and receipt["provider_verification_is_repeated"] is False,
+                "Original C2 or provider execution cannot be treated as unused")
+        charge = receipt["current_runner_charge_ns"]
+        require(type(charge) is int and charge > 0 and charge == row["whole_charge_ns"] and
+                receipt["current_runner_charge_seconds"] == row["whole_charge_seconds"] == seconds(charge) and
+                receipt["runner_budget_seconds"] == 750 and receipt["final_input_integrity_errors"] == [] and
+                receipt["runtime_inputs_unchanged"] is True and type(receipt["terminal_observed_unix_ns"]) is int,
+                "Original whole charge or final receipt is incomplete")
+        receipts.append(receipt)
+        bound.append({"run": row["run"], "head": row["head"], "receipt": p,
+                      "whole_charge_ns": charge, "c2_status": "UNRUN", "c2_stages": 0})
+    require(receipts[0]["current_runner_charge_ns"] == 113860630803 and
+            CARRIED_PRIOR_CHARGE_NS == sum(r["current_runner_charge_ns"] for r in receipts) and
+            receipts[1]["unrun_continuation_prior_charge_ns"] == 113860630803 and
+            receipts[1]["continuation_cumulative_charge_ns"] == CARRIED_PRIOR_CHARGE_NS and
+            receipts[1]["continuation_remaining_ns"] == max(0, RUNNER_BUDGET_NS-CARRIED_PRIOR_CHARGE_NS) and
+            0 < CARRIED_PRIOR_CHARGE_NS < RUNNER_BUDGET_NS-FINAL_RESERVE_NS,
+            "Original cumulative budget was reset, refunded, or exhausted")
+    records = data["preserved_c2_records"]
+    require([r["path"] for r in records] == [
+        "research/checkpoints/owner-native-verification/claims/796c8cdbd62e1dbc9882beab1083cfba245f807181e89bdb67273a37cc2725b6.json",
+        "research/checkpoints/owner-native-verification/continuations/796c8cdbd62e1dbc9882beab1083cfba245f807181e89bdb67273a37cc2725b6.json"],
+        "Original C2 record selection changed")
+    for record in records:
+        old = fetch_authority(raw_base + record["commit"] + "/" + record["path"], 65536)
+        current = fetch_authority(raw_base + prep + "/" + record["path"], 65536)
+        require(old == current and len(current) == record["pin"]["bytes"] and
+                sha_bytes(current) == record["pin"]["sha256"] and
+                git_blob_sha1(current) == record["pin"]["git_blob"], "Original C2 record changed")
+        history = unique_json(fetch_authority(api + "/commits?sha=" + head +
+                                             "&path=" + record["path"] + "&per_page=2", 2*CHUNK))
+        require(isinstance(history, list) and len(history) == 1 and
+                history[0]["sha"] == record["creation_head"], "Original C2 record history changed")
+    return {"status": "EXACT_PRIOR_ATTEMPTS_PRESERVED_NO_C2_SELECTION", "original_attempts": bound,
+            "prior_total_charge_ns": CARRIED_PRIOR_CHARGE_NS,
+            "remaining_before_new_bootstrap_ns": RUNNER_BUDGET_NS-CARRIED_PRIOR_CHARGE_NS,
+            "preserved_c2_records": records, "refund": False, "two_fresh_source_claims": True}
+
