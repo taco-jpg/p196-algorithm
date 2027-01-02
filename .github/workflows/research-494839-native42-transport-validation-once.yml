@@ -1,0 +1,125 @@
+name: P196 Root494839 Native42 bounded transport verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/checkpoints/494839-native42-transport-validation/ACTIVATE.json'
+permissions:
+  contents: write
+jobs:
+  verify-content-transport-only:
+    if: github.run_attempt == 1 && github.run_number == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Verify exact small and large stage transports without controller or Lean entry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, concurrent.futures, hashlib, json, os, pathlib, subprocess, sys, urllib.request
+          
+          REPO = "taco-jpg/p196-algorithm"
+          CHECKER_PIN = {"git_blob":"7bfc2d4a8a95aa89a2973d08630b50a4e2f6c335","bytes":14169,"sha256":"dbbecf1ae4afb0fdb82a471b2cbe6cfc8ca869ccc128ce20547c328ad2db6ee4"}
+          INPUT_PIN = {"git_blob":"3e889b389ae954e64ef2661694eac331ac6b0c6e","bytes":8489,"sha256":"ca44c74c7a3a0d54b41c4b76c854fb89bd054f8194076c30a8a95b8a34bf891f"}
+          assert os.environ["GITHUB_REPOSITORY"] == REPO
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert os.environ["GITHUB_REF"] == "refs/heads/main"
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert os.environ["GITHUB_RUN_NUMBER"] == "1"
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-native42-transport-validation"
+          root.mkdir(exist_ok=False)
+          documents = root / "documents"
+          documents.mkdir()
+          api_base = "https://api.github.com/repos/" + REPO + "/"
+          headers = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                     "Accept": "application/vnd.github+json",
+                     "User-Agent": "p196-root494839-transport-verification"}
+          def identity(raw):
+              return {"git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          def get_document(pin):
+              assert set(("git_blob", "bytes", "sha256")) <= set(pin)
+              assert len(pin["git_blob"]) == 40 and all(c in "0123456789abcdef" for c in pin["git_blob"])
+              assert 0 <= pin["bytes"] <= 64 * 1024**2
+              limit = 4 * ((pin["bytes"] + 2) // 3) + 1024 * 1024
+              req = urllib.request.Request(api_base + "git/blobs/" + pin["git_blob"], headers=headers)
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  encoded = response.read(limit + 1)
+              assert len(encoded) <= limit
+              doc = json.loads(encoded)
+              assert doc["sha"] == pin["git_blob"] and doc["encoding"] == "base64" and doc["size"] == pin["bytes"]
+              raw = base64.b64decode("".join(doc["content"].split()), validate=True)
+              assert identity(raw) == {k: pin[k] for k in ("git_blob", "bytes", "sha256")}
+              return raw
+          def publish_document(raw):
+              pin = identity(raw)
+              payload = json.dumps({"content": base64.b64encode(raw).decode("ascii"),
+                                    "encoding": "base64"}).encode("utf-8")
+              request_headers = dict(headers, **{"Content-Type": "application/json"})
+              req = urllib.request.Request(api_base + "git/blobs", data=payload, headers=request_headers, method="POST")
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  result = json.loads(response.read(1048577))
+              assert result["sha"] == pin["git_blob"]
+              assert get_document(pin) == raw
+              return pin
+          checker = get_document(CHECKER_PIN)
+          spec_bytes = get_document(INPUT_PIN)
+          (root / "TransportOnly.py").write_bytes(checker)
+          (root / "INPUT.json").write_bytes(spec_bytes)
+          spec = json.loads(spec_bytes)
+          assert spec["schema"] == "P196_NATIVE42_EXACT_TRANSPORT_SPEC_V1"
+          assert spec["mode"] == "EXACT_SELECTED_TRANSPORT_FUNCTIONS_WITH_THREE_BOUNDED_ACTUAL_READS"
+          assert len(spec["documents"]) == spec["document_count"] == 7
+          assert sum(r["pin"]["bytes"] for r in spec["documents"]) == spec["document_bytes"] <= 8 * 1024**2
+          assert len({r["pin"]["git_blob"] for r in spec["documents"]}) == 7
+          def acquire(row):
+              pin = row["pin"]
+              raw = get_document(pin)
+              path = documents / pin["git_blob"]
+              with path.open("xb") as out:
+                  out.write(raw)
+              path.chmod(0o444)
+              return identity(raw)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              readback = list(pool.map(acquire, spec["documents"]))
+          assert len(readback) == 7
+          result_path = root / "RESULT.json"
+          evidence = root / "evidence"
+          completed = subprocess.run(
+              [sys.executable, str(root / "TransportOnly.py"), str(root / "INPUT.json"),
+               str(documents), str(evidence), str(result_path)],
+              capture_output=True, text=True, timeout=300, env=dict(os.environ))
+          stdout_pin = publish_document(completed.stdout.encode("utf-8"))
+          stderr_pin = publish_document(completed.stderr.encode("utf-8"))
+          result_pin = publish_document(result_path.read_bytes()) if result_path.exists() else None
+          result = json.loads(result_path.read_bytes()) if result_path.exists() else None
+          original_evidence = []
+          if evidence.exists():
+              for path in sorted(evidence.iterdir()):
+                  assert path.is_file() and path.name in (
+                      "NETWORK_CONTENTS_ACTIVATE.json", "NETWORK_CONTENTS_CONTROLLER.json",
+                      "NETWORK_GIT_BLOB_CONTROLLER.json", "ACTIVATE_EXACT.json", "CONTROLLER_EXACT.py")
+                  pin = publish_document(path.read_bytes())
+                  original_evidence.append({"path": path.name, "pin": pin})
+          if result is not None:
+              assert original_evidence == result["evidence"]
+          envelope = {
+              "schema": "P196_ROOT_NATIVE42_TRANSPORT_ORIGINAL_ENVELOPE_V1",
+              "origin": {"run_id": int(os.environ["GITHUB_RUN_ID"]), "head": os.environ["GITHUB_SHA"],
+                         "attempt": 1, "run_number": 1},
+              "checker": CHECKER_PIN, "input": INPUT_PIN, "exit_code": completed.returncode,
+              "stdout": stdout_pin, "stderr": stderr_pin, "result": result_pin,
+              "result_status": result.get("status") if result else "NO_RESULT",
+              "result_findings": len(result["findings"]) if result else None,
+              "input_readback": readback, "input_bytes": spec["document_bytes"],
+              "original_transport_evidence": original_evidence,
+              "execution": result["execution"] if result else {"checker_invocations": 1, "result_missing": True},
+              "qualification": "Actual bounded read-only transport verification and selected exact reader functions only. Full controller parsed and compiled without module execution. No activation_guard, validate_inputs, provider, runtime, Lean source/type, observer, adopter or Git ref execution."}
+          envelope_pin = publish_document((json.dumps(envelope, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+          print("P196_NATIVE42_TRANSPORT_VERIFICATION_RESULT " + json.dumps(
+              {"pin": envelope_pin, "envelope": envelope}, sort_keys=True), flush=True)
+          assert completed.returncode == 0 and result is not None and result["findings"] == []
+          assert result["status"] == "PASS_EXACT_BOUNDED_CONTENTS_AND_GIT_BLOB_TRANSPORT"
+          assert result["execution"]["actual_transport_GET_calls"] == 3
+          PY
