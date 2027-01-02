@@ -1,0 +1,98 @@
+import Std
+
+/-! Local arithmetic for anti-complement collision transport.
+Source-only, native strict/kernel replay pending. Actual width and
+complementary directed-port premises supplied by the paper; no global
+boundary regeneration is inferred. -/
+namespace AntiComplementCollision
+set_option autoImplicit false
+
+/-- Reverse complementary raw value and complementary actual incoming
+bit imply complementary outgoing bits and normalized decimal digits. -/
+theorem complementary_normalization (q a : Nat)
+    (hq : q≤18) (ha : a≤1) :
+    (q+a)/10 + ((18-q)+(1-a))/10 = 1 ∧
+    (q+a)%10 + ((18-q)+(1-a))%10 = 9 := by
+  omega
+
+theorem reflected_digit_complement (q qr a ar b br : Int)
+    (hq : q+qr=18) (ha : a+ar=1) (hb : b+br=1) :
+    (q+a-10*b)+(qr+ar-10*br)=9 := by omega
+
+theorem flat_collision_skew (l h lm : Int) (hc : h+lm=9) :
+    l+h-9=l-lm := by omega
+
+theorem grow_collision_skew (l hp lm : Int) (hc : hp+lm=9) :
+    l+hp-9=l-lm := by omega
+
+/-- A nonconstant anti-complement pair excludes both all-low and
+all-{0,11} raw supports without requiring surviving constant rods. -/
+theorem complementary_pair_safe (x y : Int)
+    (hs : x+y=18) (hn : x≠9) :
+    (9<x ∨ 9<y) ∧ ¬ ((x=0 ∨ x=11) ∧ (y=0 ∨ y=11)) := by
+  omega
+
+def sign (n : Nat) : Int := if n%2=0 then 1 else -1
+
+def altSum (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n+1 => altSum f n+sign n*f n
+
+def inlet (u : Nat → Int) (a : Int) (i : Nat) : Int :=
+  if i=0 then a else u (i-1)
+
+theorem alt_normalization (q l u : Nat → Int) (a : Int)
+    (h : ∀ i, l i=q i+inlet u a i-10*u i) (n : Nat) :
+    altSum l n=altSum q n-11*altSum u n+a-sign n*inlet u a n := by
+  induction n with
+  | zero => simp [altSum,sign,inlet]
+  | succ n ih =>
+    have he := h n
+    have hn : inlet u a (n+1)=u n := by simp [inlet]
+    simp only [altSum,hn]
+    by_cases hp : n%2=0
+    · have hnp : (n+1)%2≠0 := by omega
+      simp only [sign,if_pos hp,if_neg hnp,Int.one_mul,Int.neg_one_mul] at ih ⊢
+      omega
+    · have hnp : (n+1)%2=0 := by omega
+      simp only [sign,if_neg hp,if_pos hnp,Int.one_mul,Int.neg_one_mul] at ih ⊢
+      omega
+
+/-- If the post-G retained low slice of an odd-length anti interval
+were an even palindrome, its alternating sum is zero. The true inlet
+and outlet bits being unequal therefore forbid collapse. -/
+theorem odd_G_unequal_ports_no_collapse (uIn uOut altL altU first : Int)
+    (hIn : 0≤uIn ∧ uIn≤1) (hOut : 0≤uOut ∧ uOut≤1)
+    (hneq : uIn≠uOut) (hd : 0≤first ∧ first≤9)
+    (hbalance : altL=9-11*altU+uIn+uOut)
+    (hpal : altL-first=0) : False := by omega
+
+theorem odd_G_equal_ports_constraint (uIn uOut altL altU first : Int)
+    (hIn : 0≤uIn ∧ uIn≤1) (hOut : 0≤uOut ∧ uOut≤1)
+    (hd : 0≤first ∧ first≤9)
+    (hbalance : altL=9-11*altU+uIn+uOut)
+    (hpal : altL-first=0) :
+    (uIn=0 ∧ uOut=0 ∧ first=9) ∨
+    (uIn=1 ∧ uOut=1 ∧ first=0) := by omega
+
+/-- The analogous even-length flat collapse must satisfy an alternating
+charge congruence determined by actual boundary bits and first raw digit. -/
+theorem even_F_collapse_charge (A altL altU qfirst qlast lfirst llast
+    uIn uOut ufirst uprev : Int)
+    (hraw : qfirst+qlast=18)
+    (hfirst : lfirst=qfirst+uIn-10*ufirst)
+    (hlast : llast=qlast+uprev-10*uOut)
+    (hbalance : altL=A-11*altU+uIn-uOut)
+    (hpal : altL-lfirst+llast=0) :
+    (A+18-2*qfirst-ufirst+uprev)%11=0 := by omega
+
+#print axioms complementary_normalization
+#print axioms reflected_digit_complement
+#print axioms flat_collision_skew
+#print axioms grow_collision_skew
+#print axioms complementary_pair_safe
+#print axioms alt_normalization
+#print axioms odd_G_unequal_ports_no_collapse
+#print axioms odd_G_equal_ports_constraint
+#print axioms even_F_collapse_charge
+end AntiComplementCollision
