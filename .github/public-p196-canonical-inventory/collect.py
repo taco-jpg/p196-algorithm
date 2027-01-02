@@ -74,7 +74,7 @@ def main():
     before=observe(source);ci_before=observe(ci)
     require({k:before[k] for k in ('commit','tree')}=={k:binding['source'][k] for k in ('commit','tree')},'Exact selected source')
     require(ci_before['commit']==os.environ.get('GITHUB_SHA'),'Exact executing CI commit')
-    require(git(ci,['rev-list','--parents','-n','1','HEAD']).decode().split()[1:]==binding['expected_ci_parents'],'Exact ordered CI parents')
+    require([line.split(b' ',1)[1].decode() for line in git(ci,['cat-file','-p','HEAD']).split(b'\n\n',1)[0].splitlines() if line.startswith(b'parent ')]==binding['expected_ci_parents'],'Exact ordered CI parents')
     plain=git(source,['ls-tree','-r','-z','--full-tree','HEAD'])
     sized=git(source,['ls-tree','-r','-z','-l','--full-tree','HEAD'])
     require(pin(plain)==binding['previous_native_observation'],'Exact previously measured complete stream')
