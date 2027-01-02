@@ -1,0 +1,60 @@
+// Independent text-only review of the exact b87 RAW transport specialization.
+function reviewB87Transport(B,H,U){
+ const J=k=>JSON.parse(B[k].text),r=J("accepted_receipt"),a=J("accepted_adoption"),row=J("row"),m=J("manifest"),baseM=J("raw_manifest_basis"),d=J("delta"),b=r.original_entry.binding,o=r.original_entry.original_run_authority;
+ const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v,eq=(x,y)=>JSON.stringify(canon(x))===JSON.stringify(canon(y));
+ const checks=[],ck=(label,actual,expected=true)=>{const pass=eq(actual,expected);checks.push({label,pass});if(!pass)throw Error(label);};
+ for(const [k,v]of Object.entries(B))ck("complete text identity "+k,H(v.text),v.identity);
+ ck("accepted actual source",r.source.git_blob,"b87bf2295d6699bb25c02b38ec8797bf7e65a0c7");
+ ck("accepted actual source bytes",H(r.exact_source_utf8),r.source);
+ ck("accepted exact object",[r.object.git_blob,r.object.bytes,r.object.sha256],["b624950c4cddd932dca0ed9f56a4177f5dfbca0c",247672,"abf6a9e68829fc9fdc7d1aa1bfb6024d162d4d5010599a835e7ddddc1299ad4d"]);
+ ck("original acceptance",r.status,"PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS");ck("Root adoption acceptance",a.status,"ACCEPTED_ORIGINAL_COMPILE_KERNEL_AND_EXACT_IMPORTED_TYPES");
+ ck("current original run/job/head",[a.original_run,a.original_job,a.original_head],[53306845172,165084925155,"e8fc950797ff1513f97ec8e1db9994855116e100"]);
+ ck("current36 field binding",Object.keys(b).length,36);
+ ck("current binding complete identity",H(JSON.stringify(b,null,2)+"\n"),a.binding);
+ ck("current binding run/job/head",[b.run_id,b.job_id,b.head,r.source_commit],[String(a.original_run),a.original_job,a.original_head,a.original_head]);
+ ck("binding original commit",r.original_entry.commit,a.binding_commit);
+ ck("accepted source/module/binding", [a.source,b.source,a.object,a.module,b.module],[r.source,r.source,r.object,r.module,r.module]);
+ ck("historical authority remains distinct",[o.original_run_id,o.original_job_id,o.original_head],["53283685511",165011984683,"55fa76a2556c709dba96e6b2e8afb466269c87b0"]);
+ ck("historical zero entry and no recursion",[o.original_native_entries,o.original_summary_row.status,o.original_summary_row.invocations,o.original_summary_row.original_entry,o.recursive_continuation],[0,"UNENTERED_BLOCKED",0,null,false]);
+ const projection={run_id:o.original_run_id,run_attempt:1,head:o.original_head,job_id:o.original_job_id,binding_path:o.original_binding_path,binding_identity:o.original_binding_identity,binding_commit:o.original_binding_commit,binding_schema:o.original_binding.schema,summary_record:o.original_summary_record,evidence:o.zero_entry_evidence,original_native_entries:o.original_native_entries,status:o.original_summary_record.status};
+ ck("whole12-field historical projection",b.original_run_authority,projection);
+ ck("historical full25 versus compact12 counts",[Object.keys(o).length,Object.keys(projection).length],[25,12]);
+ ck("global and first continuation distinct",[b.original_global_entry_path,b.continuation_entry_path,r.original_entry.binding_path],["research/checkpoints/ffba-left-tail-verified52/original_source_entries/"+r.source.git_blob+".json","research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/"+r.source.git_blob+".json","research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/"+r.source.git_blob+".json"]);
+ ck("exact one original entry",[r.invocations,r.original_run_source_native_entries,r.maximum_total_selected_source_native_entries,r.recursive_continuation,r.accepted_provider_compiles,r.accepted_provider_replays],[1,0,1,false,0,0]);
+ for(const k of ["compile","official_checker","imported_axiom_audit"]){const s=r.stages[k];ck("native successful collected "+k,[s.status,s.process_created,s.exit_code,s.wall_timeout],["COLLECTED",true,0,false]);ck("stdout bytes "+k,H(s.stdout),s.stdout_identity);ck("stderr bytes "+k,H(s.stderr),s.stderr_identity);}
+ ck("official same module kernel replay text",r.stages.official_checker.stdout,"replaying "+r.module+"\n");
+ ck("same object capture and preserved providers",[r.compile_preserved_before_checker,r.provider_source_objects_unchanged,r.object_versions.every(x=>eq(x.identity,r.object))],[true,true,true]);
+ ck("complete original typed driver",H(r.imported_audit_source_utf8),a.imported_type_checks.typed_driver);
+ ck("exact five public plus definition types",[a.imported_type_checks.theorem_full_types,a.imported_type_checks.definition_full_types],[5,1]);
+ for(const k of ["inline_axiom_audit","imported_axiom_audit"]){ck("five successful audits "+k,[r[k].passed,r[k].reports.length],[true,5]);ck("actual fully qualified report names "+k,r[k].reports.map(x=>x.name),r[k].expected);}
+ ck("accepted source remains after compile",r.source_after,r.source);
+ const constants=Object.fromEntries(B.controller.text.split("\n").filter(x=>/^[A-Z_]+ = /.test(x)).flatMap(x=>{const at=x.indexOf(" = ");try{return[[x.slice(0,at),JSON.parse(x.slice(at+3))]];}catch(e){return[];}}));
+ const expected={PREFIX:"research/checkpoints/original196-keyed-parent-transfer-object-once-transport01",WORKFLOW:".github/workflows/original196-keyed-parent-transfer-object-once-transport01.yml",ORIGINAL_RUN:a.original_run,ORIGINAL_HEAD:a.original_head,ARTIFACT_ID:r.compile_carrier.artifact_id,ARTIFACT_NAME:r.compile_carrier.artifact_name,OUTER:r.compile_carrier.outer_archive,PACKAGE:r.compile_carrier.package,OBJECT:r.object,SOURCE:r.source,ORIGINAL_RECEIPT:B.accepted_receipt.identity,ROOT_ADOPTION:B.accepted_adoption.identity,PACKAGE_MEMBER:r.compile_carrier.package_member,OBJECT_MEMBER:"object/"+r.module.replaceAll(".","/")+".olean",SOURCE_MEMBER:"source/"+r.module.replaceAll(".","/")+".lean"};
+ for(const [k,v]of Object.entries(expected))ck("runtime exact constant "+k,constants[k],v);
+ ck("original artifact id/run/head",[r.compile_carrier.artifact_id,r.compile_carrier.run,r.compile_carrier.head],[18468344891,String(a.original_run),a.original_head]);
+ ck("original carrier package tuple",[r.compile_carrier.outer_archive.bytes,r.compile_carrier.package.bytes,r.compile_carrier.package.git_blob],[104279,104117,"06afb02ecf6e231c02497f25408f3fefe3ebc313"]);
+ ck("raw16 chunks exact",[row.raw_chunk_count,row.last_chunk_bytes,15*16384+row.last_chunk_bytes],[16,1912,row.object.bytes]);
+ ck("unchanged bounded limits",constants.LIMITS,{http_requests:4,signed_redirects:1,http_seconds:20,wall_seconds:180,cpu_seconds:60,address_space_bytes:536870912,metadata_bytes:1048576,tar_bytes:4194304,members:16,chunk_bytes:16384,maximum_chunks:64});
+ ck("manifest limits identical donor",m.limits,baseM.limits);
+ ck("tar/object static bounds",row.object.bytes+row.source.bytes<4194304&&row.package.bytes<4194304&&row.outer_archive.bytes<4194304&&row.raw_chunk_count<=64);
+ ck("one-span only",d.spans.length,1);const s=d.spans[0];
+ ck("delta starts at constants only",s.start,B.raw_basis.text.indexOf("PREFIX = "));
+ ck("delta stops before unchanged member set",s.start+s.before.length,B.raw_basis.text.indexOf("MEMBER_NAMES = "));
+ ck("forward exact",B.raw_basis.text.slice(0,s.start)+s.after+B.raw_basis.text.slice(s.start+s.before.length),B.controller.text);
+ ck("inverse exact",B.controller.text.slice(0,s.after_start)+s.before+B.controller.text.slice(s.after_start+s.after.length),B.raw_basis.text);
+ const nf=U.pythonFunctionSpans(B.controller.text),bf=U.pythonFunctionSpans(B.raw_basis.text);ck("same13 names",Object.keys(nf),Object.keys(bf));ck("function count",Object.keys(nf).length,13);
+ for(const n of Object.keys(nf))ck("literal body "+n,nf[n].text,bf[n].text);
+ ck("manifest controller/workflow pins",[m.controller,m.workflow],[H(B.controller.text),H(B.workflow.text)]);
+ ck("prepared manifest freeze boundary",[m.status,m.distinct_root_review,m.no_proof_execution],["PREPARED_PENDING_DISTINCT_ROOT_TRANSPORT_REVIEW",null,true]);
+ ck("physical qualification stays pending",row.physical_qualification,"PENDING_ROOT_ORIGINAL_TRANSPORT_AND_FULL_SUPPORTED_RAW_READBACK");
+ const old=J("raw_manifest_basis");ck("manifest exact23 fields",Object.keys(m).sort(),Object.keys(old).sort());ck("manifest field count",Object.keys(m).length,23);
+ ck("workflow exact namespace/display replacement",B.raw_workflow_basis.text.replaceAll("original196-h10-part02-object-once-transport01","original196-keyed-parent-transfer-object-once-transport01").replaceAll("ThirdModElevenFibreThirtyNinePart02","SingletonPropagationDepthBoundary"),B.workflow.text);
+ ck("only ACTIVATE triggers",B.workflow.text.includes("      - "+row.prefix+"/ACTIVATE.json")&&!B.workflow.text.includes("workflow_dispatch"));
+ ck("no write permission",!B.workflow.text.includes(": write")&&B.workflow.text.includes("persist-credentials: false"));
+ ck("unchanged4GET permitted routes",nf.request_once.text.includes('method="GET"')&&nf.request_once.text.includes('"activation_commit", "artifact_metadata", "artifact_zip", "signed_artifact_zip"'));
+ ck("runtime original artifact binding",nf.recover.text.includes('wr.get("id") == ORIGINAL_RUN and wr.get("head_sha") == ORIGINAL_HEAD'));
+ ck("literal source-contents-not-read zero",nf.recover.text.includes('"non_object_tar_file_contents_read": 0'));
+ ck("decoder exact request/status/auth sequence",B.decoder.text.includes('receipt.requests.length!==4')&&B.decoder.text.includes('r.authorization_attached!==(i!==3)')&&B.decoder.text.includes('[200,200,302,200][i]'));
+ ck("Root scope remains open",a.P196,"OPEN");
+ return{schema:"P196_DISTINCT_B87_RAW_TRANSPORT_REVIEW_CHECKS_V1",comparisons:checks.length,findings:0,checks,qualification:"Independent immutable text/record review; actual artifact/object acquisition, Python/native, endpoints, activation, refs and source claims are zero."};
+}
