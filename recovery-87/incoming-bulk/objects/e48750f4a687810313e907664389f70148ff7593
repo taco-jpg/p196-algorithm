@@ -1,0 +1,164 @@
+"""Compose a reversible physical proposal; perform no Git or ref writes."""
+import base64
+import hashlib
+import importlib.util
+import json
+import pathlib
+import posixpath
+import re
+from build_routes import BASE, HERE, UMBRELLA, encode, pin, typed
+from build_support import AUDIT, GUIDE, OUT
+
+ROOT = HERE.parent.parent
+checks = 0
+def need(value, label):
+    global checks
+    checks += 1
+    if not value:
+        raise ValueError(label)
+
+def native_entries(raw, directory, rows):
+    answer = []
+    offset = 0
+    while offset < len(raw):
+        space = raw.index(b" ", offset)
+        nul = raw.index(b"\0", space)
+        mode = raw[offset:space].decode().zfill(6)
+        name = raw[space+1:nul].decode()
+        sha = raw[nul+1:nul+21].hex()
+        need(len(sha) == 40 and name and "/" not in name, "Complete native basename and identity")
+        item = {"path": name, "mode": mode, "type": "tree" if mode == "040000" else "blob", "sha": sha}
+        if item["type"] == "blob":
+            path = directory + ("/" if directory else "") + name
+            r = rows[path]
+            need(r["git_blob"] == sha and r["mode"] == mode and r["type"] == "blob", "Typed whole leaf in native directory")
+            item["size"] = r["bytes"]
+        answer.append(item)
+        offset = nul + 21
+    need(offset == len(raw), "Complete native stream")
+    return answer
+
+def tree_id(raw):
+    return hashlib.sha1(b"tree " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+def build():
+    current_file = ROOT / "tail624-review/current-extension/CURRENT_INVENTORY.json"
+    current_raw = current_file.read_bytes()
+    need(pin(current_raw) == {"bytes":36049779,"git_blob":"d485d3f07f778082a36b20ef1f23fbdea36c8744","sha256":"d5520af57be5fad06b7fedb64abc0f5de80ab154f2784be617354f435ee70a19"}, "Exact complete current inventory")
+    current = json.loads(current_raw)
+    literal = ROOT / "tail624-review/literal/public-p196-latest663-partitioned/resume.py"
+    need(pin(literal.read_bytes()) == {"bytes":29729,"git_blob":"9a557edbc1d0365229f2e447fcfb1ee78c489351","sha256":"fe1822676458cc26ccedc125936ff2b3afa5bced8fb3e6fd6c0f596577daf09d"}, "Literal bounded native engine")
+    spec = importlib.util.spec_from_file_location("tail624_motif_native", literal)
+    engine = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(engine)
+    forest = engine.Forest.from_rows(current)
+    need(forest.root == BASE["tree"] and forest.count == BASE["files"], "Exact complete canonical base")
+    routes = json.loads((HERE / "ROUTES.json").read_bytes())
+    support = json.loads((HERE / "SUPPORT_FILES.json").read_bytes())["files"]
+    source_pending = json.loads((HERE / "SUPPORT_RESULT.json").read_bytes())["pending_readings"]
+    ops = []
+    for r in routes["routes"]:
+        if r["placement"] == "NEW_LITERAL_ORIGINAL":
+            need(r["destination"] not in current, "Exact payload destination absence")
+            ops.append({"path":r["destination"],"before":None,"after":r["tuple"],"kind":"A","source_content_id":r["content_id"]})
+        else:
+            need(current[r["destination"]] == r["tuple"], "Exact chosen existing typed alias")
+    for f in support:
+        body = (OUT / f["path"]).read_bytes()
+        need(pin(body) == f["identity"], "Complete support afterimage")
+        need(f["path"] not in current, "Exact support destination absence")
+        ops.append({"path":f["path"],"before":None,"after":f["tuple"],"kind":"A","support_identity":f["identity"]})
+    guide_path = UMBRELLA + "/README.md"
+    before = (HERE / "GUIDE_BEFORE.md").read_bytes()
+    need(pin(before)["git_blob"] == current[guide_path]["git_blob"] and len(before) == current[guide_path]["bytes"], "Exact maintained guide preimage")
+    append = ("\n## Original continuation through the frozen 4ef1c00a cut\n\n"
+              "The [motif return and native-history continuation](source-packets-c561-4ef1c00a.md) preserves "
+              "3,412 additional original typed contents and reuses 113 exact existing aliases. It separates "
+              "uniform and cofinal bounded-right results, full-Frame and projected-core returns, original added-field "
+              "and synthetic core growth, and each exact historical source/type disposition. Original source, import "
+              "and control bytes remain unchanged; current native replay and original-owner admission are separate obligations.\n").encode()
+    after = before + append
+    after_pin = pin(after)
+    (HERE / "GUIDE_AFTER.md").write_bytes(after)
+    ops.append({"path":guide_path,"before":current[guide_path],"after":{"mode":"100644","type":"blob","git_blob":after_pin["git_blob"],"bytes":len(after)},"kind":"M"})
+    pair = {"schema":"p196.tail624.motif-guide-whole-inverse.v1","path":guide_path,"before":pin(before),"after":after_pin,
+            "before_utf8":before.decode(),"after_utf8":after.decode(),
+            "spans":[{"before_offset":len(before),"old":"","new":append.decode(),"after_offset":len(before)}]}
+    need(after[:len(before)] == before and after[len(before):] == append and after[:-len(append)] == before,"Whole append and inverse")
+    (HERE / "GUIDE_PAIR.json").write_bytes(encode(pair))
+    ops.sort(key=lambda x:x["path"].encode())
+    need(len({x["path"] for x in ops}) == len(ops),"Unique complete operation paths")
+    operation_rows = [{"path":o["path"],"before":o["before"],"after":o["after"],"kind":o["kind"]} for o in ops]
+    dirs = engine.changed_ancestors(operation_rows)
+    before_nodes = {path:forest.native(path) for path in dirs}
+    before_ids = forest.ids()
+    old_streams = forest.stream_bytes.copy()
+    changed = forest.apply(operation_rows)
+    need(changed == sorted(dirs),"Exact affected native directory domain")
+    final_rows = dict(forest.rows())
+    need(len(final_rows) == len(current) + sum(o["kind"]=="A" for o in ops),"Exact addition count")
+    need(all(final_rows[p] == r for p,r in current.items() if p != guide_path),"Every other prior leaf literal")
+    need(all(not x["path"].startswith(("lean/","tools/",".github/")) for x in ops),"Protected executable source domains untouched")
+    protected = {}
+    after_ids = forest.ids()
+    for path in ("lean","tools",".github"):
+        protected[path] = {"before":before_ids.get(path),"after":after_ids.get(path)}
+        need(protected[path]["before"] == protected[path]["after"],"Literal protected subtree "+path)
+    directories = {}
+    literal_siblings = 0
+    for path in sorted(dirs, key=lambda p:(-p.count("/"),-len(p),p)):
+        b = before_nodes[path]
+        a = forest.native(path)
+        need(a is not None and tree_id(a[1]) == a[0],"Whole after directory identity")
+        be = native_entries(b[1],path,current) if b else []
+        ae = native_entries(a[1],path,final_rows)
+        if b:
+            need(tree_id(b[1]) == b[0],"Whole before directory identity")
+        by_name = {x["path"]:x for x in ae}
+        literal_siblings += sum(by_name.get(x["path"]) == x for x in be)
+        directories[path] = {"path":path,"before_sha":b[0] if b else None,"before_entries":be,
+                             "before_provider_kind":"COMPLETE_AUTHENTICATED_INVENTORY_NATIVE_RECONSTRUCTION" if b else "EXACT_DIRECTORY_ABSENCE",
+                             "after_sha":a[0],"after_entries":ae,
+                             "native_before_base64":base64.b64encode(b[1]).decode() if b else None,
+                             "native_after_base64":base64.b64encode(a[1]).decode()}
+    target_tree, target_count = forest.root, forest.count
+    forest.apply(operation_rows, inverse=True)
+    need(forest.root == BASE["tree"] and forest.count == BASE["files"] and forest.stream_bytes == old_streams and dict(forest.rows()) == current,
+         "Complete all-leaf native inverse")
+    links = []
+    text_sources = [(f["path"],(OUT/f["path"]).read_text()) for f in support if f["path"].endswith(".md")]
+    text_sources.append((guide_path, after.decode()))
+    for path, text in text_sources:
+        for m in re.finditer(r"\[[^\]]*\]\(([^)]+)\)", text):
+            href = m.group(1)
+            need(not re.match(r"[a-z]+://",href),"Finite generated navigation uses local files")
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(path),href.split("#",1)[0]))
+            need(target in final_rows,"Whole maintained link endpoint "+target)
+            links.append({"from":path,"byte_offset":len(text[:m.start()].encode()),"href":href,"target":target,"target_tuple":final_rows[target]})
+    counts = {"A":sum(o["kind"]=="A" for o in ops),"M":sum(o["kind"]=="M" for o in ops),"D":0,"R":0}
+    plan = {"schema":"p196.tail624.motif-returns-physical-plan.v1","base":BASE,"operations":ops,
+            "expected_tree":target_tree,"expected_files":target_count,"counts":counts,"directories":directories,
+            "original_payload_contents":3412,"original_payload_bytes":776704566,"exact_existing_alias_contents":113,
+            "input_pins":{"routes":pin((HERE/"ROUTES.json").read_bytes()),"support_files":pin((HERE/"SUPPORT_FILES.json").read_bytes()),
+                          "complete_current_inventory":pin(current_raw),"literal_native_engine":pin(literal.read_bytes())},
+            "protected_subtrees":protected,
+            "pending_independent_source_inputs":source_pending,
+            "authorship":"Intake authored the placement and construction code. The separately pinned Root and peer source readings retain their own scope. Root owns actual installation and ref selection.",
+            "authority":{"install_or_ref_mutation":False,"current_native_credit":False,"manifest_owner_admission":False},
+            "qualification":"A concrete reversible proposal. Actual provider reads and installation belong to Root. Source-review readiness is explicit in this plan and SUPPORT_RESULT.json."}
+    (HERE/"PLAN.json").write_bytes(encode(plan))
+    (HERE/"LINKS.json").write_bytes(encode({"schema":"p196.tail624.motif-maintained-links.v1","rows":links}))
+    result = {"schema":"p196.tail624.motif-native-proposal-result.v1","status":"PASS_CONCRETE_PROPOSAL_PENDING_SOURCE_REVIEW_JOIN" if source_pending else "PASS_CONCRETE_SOURCE_AND_NATIVE_PROPOSAL",
+              "pending_independent_source_inputs":source_pending,
+              "conditions":checks,"base":BASE,"expected_tree":target_tree,"expected_files":target_count,"counts":counts,
+              "affected_directories":len(directories),"existing_directories":sum(bool(d["before_sha"]) for d in directories.values()),
+              "new_directories":sum(d["before_sha"] is None for d in directories.values()),"literal_native_siblings":literal_siblings,
+              "maintained_links":len(links),"unique_link_targets":len({r["target"] for r in links}),
+              "all_prior_leaf_inverse":True,"all_other_prior_leaves_literal":True,"protected_subtrees":protected,
+              "plan":pin((HERE/"PLAN.json").read_bytes()),"links":pin((HERE/"LINKS.json").read_bytes()),"guide_pair":pin((HERE/"GUIDE_PAIR.json").read_bytes()),
+              "actual_installation":False,"original_program_executions":0}
+    (HERE/"NATIVE_RESULT.json").write_bytes(encode(result))
+    print(json.dumps(result,sort_keys=True))
+
+if __name__ == "__main__":
+    build()

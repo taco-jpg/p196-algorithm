@@ -1,0 +1,103 @@
+"""Prepare lossless delivery and exact input/output manifests; no network writes."""
+import base64
+import gzip
+import hashlib
+import json
+from pathlib import Path
+from build_routes import HERE, BASE, INTERVAL, encode, pin
+
+ROOT = HERE.parent.parent
+SEAL = HERE / "seal"
+SEAL.mkdir(exist_ok=True)
+
+
+def main():
+    names = [
+        "build_routes.py", "build_support.py", "build_native.py",
+        "SELECTED_GROUPS.json", "SELECTED_CONTENTS.json",
+        "INTAKE_SOURCE_NOTES.json", "INTAKE_COMPLETE_VERSION_DIFFS.json",
+        "EXTRA_SOURCE_DIFFERENCES.json", "EXTRA_VERSION_QUALIFICATIONS.json",
+        "ROOT_NATIVE38_45.json", "ROOT_RETURN_REVIEW.json", "ROOT_RETURN_VARIANTS.json",
+        "RECOVERY_CAP_REVIEW.json", "RECOVERY_CAP_FINDINGS.md", "RECOVERY_CAP_PLACEMENTS.json",
+        "RECOVERY_CAP_RESULT.json", "RECOVERY_CAP_INDEX.json", "RECOVERY_CAP_HANDOFF.json",
+        "UNION_SCALAR_REVIEW.json", "UNION_SCALAR_SOURCE.json", "UNION_SCALAR_HANDOFF.json",
+        "UNION_SCALAR_INDEX.json", "UNION_SCALAR_RESULT.json", "UNION_SCALAR_DIFFS.json",
+        "GUIDE_BEFORE.md",
+    ]
+    files = [HERE / name for name in names]
+    for folder, pattern in [("bodies", "*.txt"), ("extra-lean", "*.txt"), ("status", "*.json")]:
+        files.extend(sorted((HERE / folder).glob(pattern)))
+    files.extend(ROOT / name for name in [
+        "tail624-review/current-extension/COMPARISON.json",
+        "tail624-review/comparison/GROUPS.json",
+        "tail624-review/semantic/COMMITS.json",
+        "tail624-review/literal/public-p196-latest663-partitioned/resume.py",
+        "tail624-review/literal/public-p196-latest663-partitioned/antecedent/collect.py",
+    ])
+    files = sorted(set(files))
+    bundled = []
+    for path in files:
+        raw = path.read_bytes()
+        bundled.append(dict(relative_path=path.relative_to(ROOT).as_posix(),
+                            identity=pin(raw), raw_utf8=raw.decode("utf8")))
+    bundle = dict(schema="p196.tail624.motif-exact-source-input-bundle.v1",
+                  base=BASE, interval=INTERVAL, files=bundled)
+    bundle_raw = encode(bundle)
+    (SEAL / "SOURCE_INPUTS.json").write_bytes(bundle_raw)
+    inventory_path = ROOT / "tail624-review/current-extension/CURRENT_INVENTORY.json"
+    inventory = dict(relative_path=inventory_path.relative_to(ROOT).as_posix(),
+                     identity=pin(inventory_path.read_bytes()),
+                     delivery=dict(git_blob="fe63de06b4099654a21afad52b28a3e711a172c7",
+                                   bytes=10473,
+                                   sha256="ca276fd240ce22737c895f4f17dfc0597fda4e3de8fc127dc81ec84b422cd5be"))
+    inputs = dict(schema="p196.tail624.motif-reproduction-inputs.v1", base=BASE,
+                  files=[{k:r[k] for k in ("relative_path", "identity")} for r in bundled]
+                        +[{k:inventory[k] for k in ("relative_path", "identity")}],
+                  source_bundle=pin(bundle_raw), source_bundle_availability="PARTS_ONLY_DELIVERY_REQUIRED",
+                  complete_current_inventory=inventory,
+                  no_original_endpoint_request=True,
+                  invocation="python tail624-placement/motif-phase1/reproduce.py --root <materialized-root> --inputs INPUTS.json --expected EXPECTED_OUTPUTS.json --output REPLAY_RESULT.json")
+    (SEAL / "INPUTS.json").write_bytes(encode(inputs))
+    output_names = ["ROUTES.json", "SUPPORT_FILES.json", "SUPPORT_RESULT.json", "PLAN.json",
+                    "LINKS.json", "NATIVE_RESULT.json", "GUIDE_PAIR.json", "GUIDE_AFTER.md"]
+    output_files = [HERE / name for name in output_names]
+    support = json.loads((HERE / "SUPPORT_FILES.json").read_bytes())["files"]
+    output_files += [HERE / "support" / row["path"] for row in support]
+    expected = dict(schema="p196.tail624.motif-exact-expected-outputs.v1",
+                    files=[dict(relative_path=p.relative_to(ROOT).as_posix(),identity=pin(p.read_bytes()))
+                           for p in output_files])
+    (SEAL / "EXPECTED_OUTPUTS.json").write_bytes(encode(expected))
+    prepared = []
+    for role, path in [("PLAN", HERE / "PLAN.json"), ("LINKS", HERE / "LINKS.json"),
+                       ("ROUTES", HERE / "ROUTES.json"), ("SOURCE_INPUTS", SEAL / "SOURCE_INPUTS.json")]:
+        raw = path.read_bytes()
+        compressed = gzip.compress(raw, compresslevel=9, mtime=0)
+        encoded = base64.b64encode(compressed)
+        assert gzip.decompress(base64.b64decode(encoded, validate=True)) == raw
+        folder = HERE / "delivery" / role.lower()
+        folder.mkdir(parents=True, exist_ok=True)
+        parts = []
+        for start in range(0, len(encoded), 240000):
+            ordinal = len(parts)
+            body = encoded[start:start + 240000]
+            name = "part-" + str(ordinal).zfill(3) + ".txt"
+            (folder / name).write_bytes(body)
+            parts.append(dict(ordinal=ordinal, identity=pin(body),
+                              local_file=str((folder / name).resolve())))
+        delivery = dict(schema="p196.lossless-gzip-base64-delivery.v1", role=role,
+                        whole=pin(raw), whole_availability="LOCAL_COMPLETE_PENDING_CLOSED_PARTS",
+                        compressed=pin(compressed), encoding="gzip then base64, ordered ASCII chunks",
+                        parts=parts, complete_roundtrip=True, original_actions_requests=0)
+        (folder / "PREPARED_INDEX.json").write_bytes(encode(delivery))
+        prepared.append(delivery)
+    (SEAL / "DELIVERY_PREPARATION.json").write_bytes(encode(dict(
+        schema="p196.tail624.motif-delivery-preparation.v1",deliveries=prepared)))
+    print(json.dumps(dict(input_files=len(inputs["files"]), output_files=len(expected["files"]),
+                          bundle=pin(bundle_raw),
+                          deliveries=[dict(role=d["role"],parts=len(d["parts"]),
+                                           whole_bytes=d["whole"]["bytes"],
+                                           compressed_bytes=d["compressed"]["bytes"]) for d in prepared]),sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

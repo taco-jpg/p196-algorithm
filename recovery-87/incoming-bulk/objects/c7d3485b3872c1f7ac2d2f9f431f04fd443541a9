@@ -1,0 +1,393 @@
+"""Deterministic original-version, status and navigation support for motif intake."""
+import base64
+import collections
+import hashlib
+import json
+import pathlib
+import posixpath
+import re
+from build_routes import BASE, HERE, INTERVAL, UMBRELLA, encode, pin, typed, slug
+
+AUDIT = "docs/audit/subject-preservation/original-c561-4ef1c00a/motif-returns-native37-46"
+GUIDE = UMBRELLA + "/source-packets-c561-4ef1c00a.md"
+OUT = HERE / "support"
+COUNTS = collections.Counter()
+
+def require(condition, label):
+    COUNTS["checks"] += 1
+    if not condition:
+        raise ValueError(label)
+
+def put(path, value, raw=False):
+    body = value if raw else encode(value)
+    if isinstance(body, str):
+        body = body.encode()
+    f = OUT / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(body)
+    return {"path": path, "tuple": {"mode": "100644", "type": "blob", "git_blob": pin(body)["git_blob"], "bytes": len(body)}, "identity": pin(body)}
+
+def link(source, target, label):
+    return "[" + label.replace("[", "(").replace("]", ")") + "](" + posixpath.relpath(target, posixpath.dirname(source)) + ")"
+
+def status_table(routes):
+    old = json.loads((HERE / "ROOT_NATIVE38_45.json").read_bytes())
+    adoption = json.loads((HERE / "status/0073d038944cbeb0fcccc1c230921d9e7c093cc6.json").read_bytes())
+    ratify = json.loads((HERE / "status/69b346ba5c663901e5eb73da2717a3b9cc0562a0.json").read_bytes())
+    by_blob = collections.defaultdict(list)
+    for r in routes:
+        by_blob[r["tuple"]["git_blob"]].append(r)
+    rows = []
+    for batch in old["batches"]:
+        for row in batch["source_rows"]:
+            candidates = by_blob.get(row["source"]["git_blob"], [])
+            for r in candidates:
+                require(r["tuple"]["bytes"] == row["source"]["bytes"], "Exact source-status byte join")
+            rows.append({"batch": batch["historical_batch"], "origin": batch["origin"],
+                         "original_disposition": row, "current_destinations": [r["destination"] for r in candidates],
+                         "selection_state": "SELECTED_TYPED_CONTENT" if candidates else "EXACT_SOURCE_OUTSIDE_THIS_BATCH",
+                         "current_native_credit": False})
+    require(len(rows) == 66, "Complete Root Native38-45 finite partition")
+    source37 = adoption["source_dispositions"]
+    require(len(source37) == 9, "Nine original Native37 sources")
+    require(ratify["counts"]["admitted"] == 3 and ratify["counts"]["rejected"] == 4 and ratify["counts"]["uninvoked"] == 2,
+            "Native37 exact terminal partition")
+    admitted = {r["source"]["git_blob"]: r for r in ratify["admitted"]}
+    for r in source37:
+        candidates = by_blob.get(r["source"]["git_blob"], [])
+        rows.append({"batch": 37, "origin": ratify["origin"], "original_disposition": r,
+                     "later_original_ratification": admitted.get(r["source"]["git_blob"]),
+                     "current_destinations": [v["destination"] for v in candidates],
+                     "selection_state": "SELECTED_TYPED_CONTENT" if candidates else "EXACT_SOURCE_OUTSIDE_THIS_BATCH",
+                     "current_native_credit": False})
+    return {
+        "schema": "p196.tail624.motif-original-source-status.v1",
+        "interpretation": "Historical exact-source outcomes, including later original ratification where explicitly present. No current object or full native replay acceptance.",
+        "root_native38_45_review": pin((HERE / "ROOT_NATIVE38_45.json").read_bytes()),
+        "native37_adoption": pin((HERE / "status/0073d038944cbeb0fcccc1c230921d9e7c093cc6.json").read_bytes()),
+        "native37_ratification": pin((HERE / "status/69b346ba5c663901e5eb73da2717a3b9cc0562a0.json").read_bytes()),
+        "batches38_45": [{k: b[k] for k in ("historical_batch", "origin", "counts", "terminal_status")} for b in old["batches"]],
+        "native37_counts": ratify["counts"], "rows": rows,
+        "held_native38_type_successor": {
+            "result": pin((HERE / "status/d10866bcb9a8d1426e7ede8745ac37f86107fb21.json").read_bytes()),
+            "custody": pin((HERE / "status/58b67f0b8b93bc5a80421f72bc828f022860d7ed.json").read_bytes()),
+            "scope": "The selected held-type receipt records two type calls and zero source calls. Observer/adopter invocation counts are zero at that receipt. Later records retain their own chronology; this is not a blanket terminal classification for the whole group.",
+        },
+        "native46_fixed_caps": {
+            "source_review": pin((HERE / "status/e0c361b35d337d3fe832524069e0e9712c5f08bb.json").read_bytes()),
+            "scope": "Source-body repair and pending API/native qualification for the exact 0c47440f body. No new runtime result is supplied by this placement.",
+        },
+        "execution_performed": False,
+    }
+
+def commits_for(routes):
+    all_commits = json.loads((HERE.parent.parent / "tail624-review/semantic/COMMITS.json").read_bytes())
+    require(all_commits["interval"]["target"] == INTERVAL["right"] and all_commits["interval"]["base"] == INTERVAL["left"], "Exact frozen interval")
+    selected = {o["commit"] for r in routes for v in r["original_versions"] for o in v["occurrences"]}
+    records = []
+    for r in all_commits["records"]:
+        if r["sha"] not in selected:
+            continue
+        raw = base64.b64decode(r["raw_base64"], validate=True)
+        actual = hashlib.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        require(actual == r["sha"] and len(raw) == r["native_bytes"], "Complete original native commit identity")
+        headers = raw.split(b"\n\n", 1)[0].splitlines()
+        require(headers[0] == b"tree " + r["tree"].encode(), "Original tree header")
+        require([x[7:].decode() for x in headers if x.startswith(b"parent ")] == r["parents"], "Original ordered parents")
+        records.append(r)
+    require({r["sha"] for r in records} == selected, "Every original occurrence has its complete native commit object")
+    return {"schema": "p196.tail624.motif-selected-original-commits.v1", "interval": all_commits["interval"],
+            "records": records, "qualification": "Original raw headers, author/committer data and messages are retained without reconstructing attribution from filenames."}
+
+def program_contexts(routes):
+    rows = []
+    for r in routes:
+        if not r["original_filename_program_candidates"] and r["kind"] != "INACTIVE_ORIGINAL_LEAN":
+            continue
+        versions = []
+        for v in r["original_versions"]:
+            if not (v["path"] in r["original_filename_program_candidates"] or v["path"].lower().endswith((".lean", ".lean.txt"))):
+                continue
+            snapshots = []
+            for o in v["occurrences"]:
+                snapshots.append({**o, "read_original_argv": ["git", "show", o["commit"] + ":" + v["path"]],
+                                  "read_original_repository": "taco-jpg/p196-algorithm",
+                                  "original_source_directory": posixpath.dirname(v["path"]),
+                                  "execution_cwd": None, "execution_argv": None})
+            versions.append({"version": v["version"], "original_path": v["path"], "tuple": v["tuple"], "snapshots": snapshots})
+        rows.append({"content_id": r["content_id"], "tuple": r["tuple"], "destination": r["destination"],
+                     "kind": r["kind"], "original_versions": versions,
+                     "source_interface": r["source_interface"], "mixed_suffix_qualification": r["mixed_suffix_qualification"],
+                     "execution_state": "NOT_EXECUTED_BY_THIS_PLACEMENT",
+                     "current_executable_entrypoint": False,
+                     "boundary": "Read-only original extraction is specified in an original repository containing the named commit. The file's source directory is not asserted to be its execution working directory. Historical control programs may require supplied input objects, exact helpers or original network authority. No execution cwd, argv, helper, import closure or authority is invented."})
+    return {"schema": "p196.tail624.motif-original-program-contexts.v1", "rows": rows,
+            "established_convention": "docs/reproduction/ARCHIVED_RESEARCH.md",
+            "original_programs_executed": 0, "active_lean_modules_added": 0}
+
+def reference_table(routes, current):
+    by_path = collections.defaultdict(list)
+    by_blob = collections.defaultdict(list)
+    modules = collections.defaultdict(list)
+    for r in routes:
+        by_blob[r["tuple"]["git_blob"]].append(r["destination"])
+        for p in r["original_path_spellings"]:
+            by_path[p].append({"content_id": r["content_id"], "destination": r["destination"], "tuple": r["tuple"]})
+        for n in (r["source_interface"] or {}).get("namespaces", []):
+            modules[n].append({"content_id": r["content_id"], "destination": r["destination"], "tuple": r["tuple"]})
+    for p, row in current.items():
+        by_blob[row["git_blob"]].append(p)
+    rows = []
+    for r in routes:
+        sha = r["tuple"]["git_blob"]
+        f = next((HERE / folder / (sha + ".txt") for folder in ("bodies", "extra-lean") if (HERE / folder / (sha + ".txt")).exists()), None)
+        if f is None:
+            continue
+        raw = f.read_bytes()
+        require(pin(raw)["git_blob"] == sha, "Complete lexical reference source")
+        text = raw.decode()
+        references = []
+        for m in re.finditer(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])", text):
+            targets = sorted(set(by_blob.get(m.group(), [])))
+            references.append({"kind": "literal_git_blob_spelling", "byte_offset": len(text[:m.start()].encode()),
+                               "literal": m.group(), "current_exact_blob_locations": targets,
+                               "resolution": "EXACT_BLOB_LOCATIONS" if targets else "ORIGINAL_REFERENCE_NOT_LOCALLY_JOINED"})
+        for m in re.finditer(r"(?<![\w/])(?:research|lean|docs|reproduction)/[A-Za-z0-9_./-]+", text):
+            token = m.group().rstrip(".")
+            choices = by_path.get(token, [])
+            references.append({"kind": "literal_original_path", "byte_offset": len(text[:m.start()].encode()),
+                               "literal": token, "versioned_destination_candidates": choices,
+                               "resolution": "EXACT_ORIGINAL_PATH_VERSION_CANDIDATES" if choices else "ORIGINAL_REFERENCE_NOT_LOCALLY_JOINED"})
+        for module in (r["source_interface"] or {}).get("imports", []):
+            choices = modules.get(module, [])
+            references.append({"kind": "literal_import_name", "literal": module,
+                               "versioned_destination_candidates": choices,
+                               "resolution": "CANDIDATES_ONLY_NOT_AN_EXECUTABLE_IMPORT_BINDING"})
+        rows.append({"content_id": r["content_id"], "source": pin(raw), "destination": r["destination"], "references": references})
+    return {"schema": "p196.tail624.motif-source-reference-correspondence.v1", "rows": rows,
+            "scope": "Exact lexical occurrences in the retained whole reading bodies. A path or module may name multiple historical versions; candidate correspondence is not a runtime import resolution. Original bytes and spellings remain literal."}
+
+def control_roles(routes):
+    rows = []
+    for r in routes:
+        roles = []
+        for v in r["original_versions"]:
+            basename = posixpath.basename(v["path"])
+            if re.search(r"manifest|selection", basename, re.I):
+                roles.append(v)
+        if roles:
+            rows.append({"content_id": r["content_id"], "tuple": r["tuple"], "destination": r["destination"],
+                         "original_path_version_roles": roles, "admission_selected": False,
+                         "automatic_owner_cap_selected": False})
+    return {"schema": "p196.tail624.motif-literal-control-role-candidates.v1",
+            "rows": rows, "domain": "Literal original manifest/selection basename discovery only.",
+            "obligation": "Any maintained current admission needs its exact original owner/input/schema predicates. Existing old75 and Exact200 profiles are unchanged. These preserved roles add no owner count or exception."}
+
+def build():
+    route_doc = json.loads((HERE / "ROUTES.json").read_bytes())
+    routes = route_doc["routes"]
+    current = json.loads((HERE.parent.parent / "tail624-review/current-extension/CURRENT_INVENTORY.json").read_bytes())
+    require(route_doc["base"] == BASE and len(current) == BASE["files"], "Exact complete selected base")
+    statuses = status_table(routes)
+    commits = commits_for(routes)
+    contexts = program_contexts(routes)
+    references = reference_table(routes, current)
+    roles = control_roles(routes)
+    origin_extension = {
+        "schema": "p196.tail624.motif-finite-origin-request-input.v1",
+        "base": BASE, "interval": INTERVAL,
+        "counts": route_doc["counts"],
+        "input_rule": "Consume every row of the complete ordered catalog parts below, with no origin-role omission. Each row carries the exact current tuple/destination, placement, every original path/version/occurrence, and all existing current aliases.",
+        "required_catalog_fields": ["content_id", "tuple", "destination", "placement", "original_versions", "original_path_spellings", "all_current_aliases"],
+        "selection": None,
+        "qualification": "Exact composition inputs for a later closed current-origin request. This is not a selected aggregate owner profile, does not widen old75 or Exact200, and excludes the remaining frozen contents and later-main tail.",
+    }
+    files = []
+    for name, value in [
+        ("ORIGINAL_STATUS.json", statuses), ("COMMITS.json", commits),
+        ("PROGRAM_CONTEXTS.json", contexts), ("REFERENCES.json", references),
+        ("CONTROL_ROLE_CANDIDATES.json", roles),
+    ]:
+        files.append(put(AUDIT + "/" + name, value))
+    witnesses = {}
+    for name in ["INTAKE_SOURCE_NOTES.json", "INTAKE_COMPLETE_VERSION_DIFFS.json",
+                 "EXTRA_SOURCE_DIFFERENCES.json", "EXTRA_VERSION_QUALIFICATIONS.json",
+                 "ROOT_RETURN_REVIEW.json", "ROOT_RETURN_VARIANTS.json"]:
+        body = (HERE / name).read_bytes()
+        witnesses[name] = {"identity": pin(body), "path": AUDIT + "/source-readings/" + name}
+        files.append(put(witnesses[name]["path"], body, raw=True))
+    # Later independent source readings are additive exact inputs, never inferred.
+    pending = []
+    for name in ["UNION_SCALAR_REVIEW.json", "RECOVERY_CAP_REVIEW.json"]:
+        if (HERE / name).exists():
+            body = (HERE / name).read_bytes()
+            witnesses[name] = {"identity": pin(body), "path": AUDIT + "/source-readings/" + name}
+            files.append(put(witnesses[name]["path"], body, raw=True))
+        else:
+            pending.append(name)
+    for name in ["RECOVERY_CAP_FINDINGS.md", "RECOVERY_CAP_PLACEMENTS.json", "RECOVERY_CAP_RESULT.json",
+                 "RECOVERY_CAP_INDEX.json", "RECOVERY_CAP_HANDOFF.json",
+                 "UNION_SCALAR_SOURCE.json", "UNION_SCALAR_HANDOFF.json", "UNION_SCALAR_INDEX.json",
+                 "UNION_SCALAR_RESULT.json", "UNION_SCALAR_DIFFS.json"]:
+        if (HERE / name).exists():
+            body = (HERE / name).read_bytes()
+            witnesses[name] = {"identity": pin(body), "path": AUDIT + "/source-readings/" + name}
+            files.append(put(witnesses[name]["path"], body, raw=True))
+    catalog_parts = []
+    for start in range(0, len(routes), 192):
+        shard = routes[start:start + 192]
+        path = AUDIT + "/catalog/contents-" + str(start // 192).zfill(3) + ".json"
+        record = put(path, {"schema": "p196.tail624.motif-content-catalog-part.v1", "start": start, "rows": shard})
+        files.append(record)
+        catalog_parts.append({**record, "start": start, "rows": len(shard)})
+    origin_extension["complete_catalog_parts"] = catalog_parts
+    files.append(put(AUDIT + "/ORIGIN_REQUEST_EXTENSION.json", origin_extension))
+    index = {
+        "schema": "p196.tail624.motif-family-preservation-index.v1",
+        "canonical_base": BASE, "interval": INTERVAL, "counts": route_doc["counts"],
+        "catalog_parts": catalog_parts, "source_readings": witnesses,
+        "original_commits": {"path": AUDIT + "/COMMITS.json", "records": len(commits["records"])},
+        "status": {"path": AUDIT + "/ORIGINAL_STATUS.json", "rows": len(statuses["rows"])},
+        "program_contexts": {"path": AUDIT + "/PROGRAM_CONTEXTS.json", "contents": len(contexts["rows"]), "executed": 0},
+        "control_candidates": {"path": AUDIT + "/CONTROL_ROLE_CANDIDATES.json", "contents": len(roles["rows"]), "admitted": 0},
+        "source_reference_scope": {"path": AUDIT + "/REFERENCES.json", "whole_reading_bodies": len(references["rows"])},
+        "subject_reading_joins": route_doc["independent_subject_reading_joins"],
+        "pending_independent_reading_inputs": pending,
+        "current_native_credit": False, "current_origin_or_manifest_grant": False,
+        "final_bulk_origin_request": "Separate finite current-origin request composition remains required after the whole intake.",
+        "finite_origin_extension_input": AUDIT + "/ORIGIN_REQUEST_EXTENSION.json",
+    }
+    files.append(put(AUDIT + "/INDEX.json", index))
+    family_rows = collections.defaultdict(list)
+    for r in routes:
+        family_rows[r["family"]].append(r)
+    source_notes = json.loads((HERE / "INTAKE_SOURCE_NOTES.json").read_bytes())["rows"]
+    root_notes = json.loads((HERE / "ROOT_RETURN_REVIEW.json").read_bytes())["records"]
+    cap_ids = set()
+    if (HERE / "RECOVERY_CAP_REVIEW.json").exists():
+        cap_ids = {r["content_id"] for r in json.loads((HERE / "RECOVERY_CAP_REVIEW.json").read_bytes())["rows"]}
+    scalar_groups = {}
+    scalar_by_content = {}
+    if (HERE / "UNION_SCALAR_REVIEW.json").exists():
+        scalar = json.loads((HERE / "UNION_SCALAR_REVIEW.json").read_bytes())
+        require(pin((HERE / "UNION_SCALAR_REVIEW.json").read_bytes())["git_blob"] ==
+                "108232f681c0fa62225a0b1ba848018980a184e4", "Exact whole scalar subject review")
+        scalar_groups = scalar["groups"]
+        scalar_by_content = {r["content_id"]: r["subject_group"] for r in scalar["rows"]}
+    annotations = collections.defaultdict(list)
+    for r in source_notes:
+        annotations[r["content_id"]].append(r["qualification"])
+    for r in root_notes:
+        annotations[r["content_id"]].append(r["claim"] + " " + " ".join(r["limits"]))
+    guide_lines = [
+        "# Original motif returns, cap windows and native history",
+        "",
+        "This continuation preserves complete original source versions and verification records from the frozen "
+        + INTERVAL["left"] + " through " + INTERVAL["right"] + " interval.",
+        "It adds 3,412 previously absent typed contents and reuses 113 exact existing aliases. Original "
+        "proof bodies, imports, reported failures, historical admissions and author/committer data remain unchanged.",
+        "",
+        "The scalar results distinguish a supplied full-Frame return from a projected core return. Cofinal visits "
+        "are retained only in the stronger bounded-right successor. A synthetic projected terminal gain is not "
+        "silently substituted for the added-field budget of original edges. Nine-motif front statements retain "
+        "their exact target-length, residual and following-edge hypotheses.",
+        "",
+        "The " + link(GUIDE, AUDIT + "/INDEX.json", "complete typed catalog") + " binds every original path/version "
+        "and occurrence. The " + link(GUIDE, AUDIT + "/COMMITS.json", "raw original commit objects") + " retain "
+        "attribution and chronology. An earlier source version never inherits a later stronger statement or a later native outcome.",
+        "",
+        "## Historical verification scope", "",
+        "Native37's later original ratification admits three exact source/full-type results and retains four "
+        "source rejections and two uninvoked sources. The separate Native38–45 review records 66 planned sources, "
+        "40 source calls, 27 type calls, 25 paired passes, 13 source failures, two type failures, ten dependency "
+        "blocks and 16 unentered sources. Native41 and Native44 stopped before native entry. These are original "
+        "version-specific records; they provide no current canonical object replay or unrestricted return proof.",
+        "",
+        link(GUIDE, AUDIT + "/ORIGINAL_STATUS.json", "The exact per-source status table") + " keeps the original "
+        "source hashes, historical caller scope and later original ratification separate. Native46's selected fixed-cap "
+        "repair remains a source qualification, with no new execution attributed by this placement.",
+        "",
+        "## Reading the mathematical families", "",
+        "| Family | Preserved typed contents | Reading guide |", "| --- | ---: | --- |",
+    ]
+    for family, contents in sorted(family_rows.items()):
+        child = UMBRELLA + "/" + family + "/history-c561-4ef1c00a.md"
+        lines = ["# " + family.replace("/", " / "), "",
+                 "This guide links exact original bodies. Status belongs to an exact source and historical "
+                 "attempt; the preserved files are inactive evidence, not an active import or native cache.", "",
+                 link(child, GUIDE, "Batch scope and status distinctions") + " · "
+                 + link(child, AUDIT + "/INDEX.json", "Complete original-version catalog"), ""]
+        if any(r["content_id"] in cap_ids for r in contents):
+            lines += [link(child, AUDIT + "/source-readings/RECOVERY_CAP_FINDINGS.md",
+                           "Complete cap-window and raw-front scope review")
+                      + " retains the exact input-length, full residual, true-center and following-edge requirements. "
+                      "Its report-only source references and historical Native38 observations remain qualified separately.", ""]
+        reviewed_scalar_groups = sorted({scalar_by_content[r["content_id"]] for r in contents
+                                         if r["content_id"] in scalar_by_content})
+        for key in reviewed_scalar_groups:
+            note = scalar_groups[key]
+            lines += ["## " + note["title"], "", note["scope"], "",
+                      link(child, AUDIT + "/source-readings/UNION_SCALAR_REVIEW.json",
+                           "Complete exact-source scalar review")
+                      + " retains all selected versions, imports, queries and historical outcomes. These subject refinements "
+                      "remain nested in the existing scalar-return hierarchy; an original alias keeps its actual location.", "",
+                      "The written premises remain:", ""]
+            lines += ["- " + item for item in note["hypotheses"]]
+            lines += ["", "The source limits remain:", ""]
+            lines += ["- " + item for item in note["limits"]]
+            lines += ["", "The six selected paired versions differ only in proof-local spans. Earlier versions with changed "
+                      "public claims are separately qualified in "
+                      + link(child, AUDIT + "/source-readings/EXTRA_VERSION_QUALIFICATIONS.json",
+                             "the earlier-version record") + "; no later claim or result is transferred backward.", ""]
+        qualified = [(r, q) for r in contents for q in annotations.get(r["content_id"], [])]
+        if qualified:
+            lines += ["## Source-specific qualifications", ""]
+            for r, q in qualified:
+                lines += ["- " + link(child, r["destination"], r["tuple"]["git_blob"][:12]) + ": " + q]
+            lines.append("")
+        lines += ["## Original contents", "", "| Original spelling | Current body | Exact identity |", "| --- | --- | --- |"]
+        for r in contents:
+            label = posixpath.basename(r["selected_context"]["original_path"]).replace("|", "\\|")
+            lines.append("| " + label + " | " + link(child, r["destination"], posixpath.basename(r["destination"])) + " | "
+                         + r["tuple"]["git_blob"] + " / " + str(r["tuple"]["bytes"]) + " B |")
+        lines += ["", "## Original execution context", "",
+                  "Historical Lean imports and controller programs remain byte-identical. The "
+                  + link(child, AUDIT + "/PROGRAM_CONTEXTS.json", "exact original-context records") + " supply only "
+                  "read-only original extraction vectors and source directories; execution working directories remain unspecified. A filename, source/type pass, "
+                  "or lexical import candidate does not establish a current runnable command or grant. No original "
+                  "program was executed by this placement.", ""]
+        files.append(put(child, "\n".join(lines), raw=True))
+        guide_lines.append("| " + family + " | " + str(len(contents)) + " | " + link(GUIDE, child, "Read this family") + " |")
+    guide_lines += [
+        "", "## References, reproductions and current obligations", "",
+        "Original references and imports remain literal. " + link(GUIDE, AUDIT + "/REFERENCES.json", "The finite reference correspondence")
+        + " distinguishes exact blob locations, original path-version candidates and unresolved historical references. "
+        "Module-name candidates are not an executable import binding.",
+        "",
+        "Use " + link(GUIDE, "docs/reproduction/ARCHIVED_RESEARCH.md", "the established detached-snapshot convention")
+        + " with the " + link(GUIDE, AUDIT + "/PROGRAM_CONTEXTS.json", "original program contexts") + ". "
+        "The original controls include supplied-input functions, transport/publication code and inactive Lean drivers. "
+        "No arbitrary direct Node/Python command, input object, helper or network authority is inferred. The exact "
+        "3051-byte imported Lean type body also appeared under lift_driver_before.py; that historical spelling remains "
+        "recorded without proposing Python execution.",
+        "",
+        "The " + link(GUIDE, AUDIT + "/CONTROL_ROLE_CANDIDATES.json", "manifest and selection role candidates")
+        + " are preservation metadata. The old75 and Exact200 domains remain unchanged; any later maintained admission "
+        "needs its exact original owner/input/schema predicates. Current mathematical obligations remain in "
+        + link(GUIDE, "docs/OPEN_PROBLEMS.md", "the authoritative backlog") + ".", "",
+    ]
+    files.append(put(GUIDE, "\n".join(guide_lines), raw=True))
+    (HERE / "SUPPORT_FILES.json").write_bytes(encode({"schema": "p196.tail624.motif-support-files.v1", "files": files}))
+    result = {"schema": "p196.tail624.motif-support-result.v1", "conditions": COUNTS["checks"],
+              "support_files": len(files), "support_bytes": sum(f["identity"]["bytes"] for f in files),
+              "original_commit_records": len(commits["records"]), "historical_status_rows": len(statuses["rows"]),
+              "program_and_inactive_lean_contexts": len(contexts["rows"]),
+              "control_candidate_contents": len(roles["rows"]),
+              "family_guides": len(family_rows), "pending_readings": pending,
+              "no_program_execution": True, "no_current_native_or_owner_grant": True}
+    (HERE / "SUPPORT_RESULT.json").write_bytes(encode(result))
+    print(json.dumps(result, sort_keys=True))
+
+if __name__ == "__main__":
+    build()
+
