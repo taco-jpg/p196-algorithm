@@ -1,0 +1,1867 @@
+{
+  "schema": "ROOT_CONSUMER_PACKAGING_CHECKER_PROJECTION_HISTORY_V1",
+  "scope": "Reviewer-only metadata accessors; no source, driver, full type, or subject packet amendment.",
+  "before": {
+    "git_blob": "05ec931cd0fae7aeecac8c1953eee2251879e49d",
+    "bytes": 19874,
+    "sha256": "bf3c6b532f9fd17e15e21d729d9ce5ade463f0b3e376ba119e750e575f40c5fc"
+  },
+  "after": {
+    "git_blob": "aecee5bd0c3edd6f78ce74ff423b08c2360fedfe",
+    "bytes": 19916,
+    "sha256": "dba33de7c0ee1d72ad6286099b74db2fe781d78724fd270aee022fd95433f922"
+  },
+  "full_before_utf8": "\nfunction Bclone(x){return JSON.parse(JSON.stringify(x));}\nfunction Bimports(raw){return [...raw.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);}\nfunction Bnamespace(raw){const m=raw.match(/^namespace ([A-Za-z0-9_.]+)$/m);if(!m)throw Error(\"namespace\");return m[1];}\nfunction BnamespaceAt(raw,pos,H){const stack=[];for(const z of H.maskLean(raw.slice(0,pos)).matchAll(/^\\s*(namespace|section|end)(?:[ \\t]+([A-Za-z_][A-Za-z0-9_.']*))?[ \\t]*$/gm)){if(z[1]===\"namespace\")stack.push({kind:\"namespace\",name:z[2]||\"\"});else if(z[1]===\"section\")stack.push({kind:\"section\",name:\"\"});else stack.pop();}return stack.filter(x=>x.kind===\"namespace\").map(x=>x.name).join(\".\");}\nfunction Bdeclarations(w,module,H,qualification){\n return H.contractDeclarations(w.raw).map((d,index)=>{\n  const namespace=BnamespaceAt(w.raw,d.source_start_utf16,H),kind=(H.maskLean(d.full_declaration).match(/\\b(theorem|def|abbrev|structure|inductive|instance|axiom)\\b/)||[])[1]||\"unknown\";\n  let full_header=d.full_header;\n  if(kind===\"theorem\"){const end=d.full_declaration.indexOf(\" := by\");if(end>=0)full_header=d.full_declaration.slice(0,end);}\n  const qualified_name=d.name.includes(\".\")?d.name:(namespace?namespace+\".\":\"\")+d.name;\n  return {index,module,namespace,name:d.name,qualified_name,kind,private:d.private,visibility:d.private?\"private\":\"public\",source:w.pin,source_start_utf16:d.source_start_utf16,source_end_utf16:d.source_end_utf16,source_start_byte:H.utf8(w.raw.slice(0,d.source_start_utf16)).length,source_end_byte:H.utf8(w.raw.slice(0,d.source_end_utf16)).length,full_header,full_declaration:d.full_declaration,header_identity:H.textPin(full_header),declaration_identity:H.textPin(d.full_declaration),current_qualification:qualification||null};\n });\n}\nfunction Bchecks(raw){\n const rows=[];for(const m of raw.matchAll(/^#check \\(([A-Za-z_][A-Za-z0-9_.']*)[ \\t]*:[ \\t]*/gm)){\n  let depth=1,end=m.index+m[0].length;\n  for(;end<raw.length;end++){if(raw[end]===\"(\")depth++;else if(raw[end]===\")\"&&--depth===0)break;}\n  if(depth!==0)throw Error(\"unclosed #check \"+m[1]);\n  rows.push({name:m[1],start:m.index,end:end+1,full:raw.slice(m.index,end+1),type:raw.slice(m.index+m[0].length,end)});\n }return rows;\n}\nfunction Baudits(raw){return [...raw.matchAll(/^#print axioms ([A-Za-z_][A-Za-z0-9_.']*)[ \\t]*$/gm)].map(m=>m[1]);}\nfunction Btypes(source,driver,decls,H){\n const cs=Bchecks(driver.raw),ds=decls.filter(d=>!d.private);\n if(cs.length!==ds.length)throw Error(\"public count\");\n return ds.map((d,index)=>{const c=cs[index];if(c.name!==d.name&&c.name!==d.qualified_name)throw Error(\"type order\");\n const end=d.source_start_utf16+d.full_header.length;\n return {index,name:d.name,qualified_name:d.qualified_name,source:source.pin,complete_source_type:d.full_header,declaration_quantified_type:H.typeFromHeader(d.full_header),complete_imported_type:c.type,complete_imported_example:c.full,driver_presentation:\"The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.\",source_start_utf16:d.source_start_utf16,source_end_utf16:end,source_start_byte:H.utf8(source.raw.slice(0,d.source_start_utf16)).length,source_end_byte:H.utf8(source.raw.slice(0,end)).length,driver_start_utf16:c.start,driver_end_utf16:c.end,driver_start_byte:H.utf8(driver.raw.slice(0,c.start)).length,driver_end_byte:H.utf8(driver.raw.slice(0,c.end)).length,source_type_identity:H.textPin(d.full_header),type_identity:H.textPin(c.type),example_identity:H.textPin(c.full),axiom_audit:\"#print axioms \"+d.name,fully_qualified_axiom_audit:\"#print axioms \"+d.qualified_name};\n });\n}\n\nfunction Bclosure(module,bank,authority){\n const seen=new Set(),visiting=new Set(),nodes=[],edges=[],standard_edges=[];\n function visit(m){if(seen.has(m))return;if(visiting.has(m))throw Error(\"cycle \"+m);const node=bank[m];if(!node)throw Error(\"missing import \"+m);visiting.add(m);for(const im of node.imports){if(im.startsWith(\"P196.\")){visit(im);edges.push({from:m,to:im,kind:\"PROJECT_IMPORT\",source:bank[im].source});}else standard_edges.push({from:m,to:im,kind:\"STANDARD_LIBRARY_IMPORT\",release:\"Lean v4.19.0\"});}visiting.delete(m);seen.add(m);const row=Bclone(node);row.index=nodes.length;if(m===module){row.status=\"SUBJECT_SOURCE_ONLY_UNCOMPILED\";row.qualification={status:\"PENDING_DISTINCT_SOURCE_TYPE_REVIEW_AND_NATIVE\",source:row.source,driver:node.qualification.driver};}nodes.push(row);}\n visit(module);return {schema:\"SCALAR_BOUNDARY_BUDGET_CLOSED_SOURCE_DEPENDENCY_V1\",subject:module,root:module,current_authority:authority,nodes,edges,standard_edges,topological_order:nodes.map(n=>n.module),reviewed_pending_parents:nodes.filter(n=>n.module!==module&&n.status!==\"QUALIFIED_ACTUAL225\").map(n=>({module:n.module,...n.qualification})),counts:{nodes:nodes.length,qualified:nodes.filter(n=>n.status===\"QUALIFIED_ACTUAL225\").length,pending:nodes.filter(n=>n.module!==module&&n.status!==\"QUALIFIED_ACTUAL225\").length,own:1,project_edges:edges.length,standard_edges:standard_edges.length},scope:\"Whole source dependency cone. Native45-rejected Lift history is not admitted; current reviewed Lift repair remains pending Native46. Selected local budget suppliers remain source-only. No numeric search, compiler or native action.\",execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,ref_mutations:0}};\n}\n\nfunction Rtypes(source,driver,decls,H){const audits=Baudits(source.raw);return Btypes(source,driver,decls,H).map((t,i)=>({...t,axiom_audit:\"#print axioms \"+audits[i],driver_presentation:\"The complete Root-authored source and imported driver are retained literally; no source, type or audit change.\"}));}\nfunction Rclosure(module,bank,authority){const C=Bclosure(module,bank,authority);C.schema=\"ROOT_SCALAR_FINITE_RETURN_CONSUMER_DEPENDENCY_CLOSURE_V1\";C.scope=\"Whole effective source dependency cone under actual225. The exact Native46 selected repairs and consumers remain reviewed pending native; new budget suppliers and FiniteReturn remain pending complete qualification. Historical frozen APIs are not rewritten.\";return C;}\n\nconst REXPECTED={\"FiniteReturn\":{\"module\":\"P196.OriginalMotifScalarFiniteReturn\",\"source\":\"bda833bf189400e82a75c75a95940e6f5204b44a\",\"driver\":\"4eb9dc85c93238799f166c42d5e1be91508e67ee\",\"body_peer\":\"e8142a912c2233a8214403be75d5df6ca7782639\",\"public\":3,\"declarations\":3,\"project_contracts\":5},\"TwelveReturn\":{\"module\":\"P196.OriginalMotifScalarTwelveReturnObstruction\",\"source\":\"600b74028611f7579c28241a74b936a8e73f9b80\",\"driver\":\"6c3d658633cbd046fb9d8391714a74e79fc85de9\",\"body_peer\":\"545dd437c9ce5462861e6e1942c40d9cecfbe819\",\"public\":2,\"declarations\":3,\"project_contracts\":9}};\nconst RAUTHORITY={\"PROVIDERS\":\"fc18489c7c51fd8e599f2c192a25274691fff890\",\"CURRENT\":\"b0c2987f8ec84ba73d45f6ec4b94b457310857be\",\"ADOPTION\":\"3199156fdf5a5cfc6228621722aa9666b9ace10c\",\"RATIFICATION\":\"1e31f81e8d46c3083e21602b0462bcaba7f8fda8\"};\n\nfunction checkRootScalarReturnConsumer(I,H){\n const comparisons=[],findings=[];\n function ck(name,ok,detail){comparisons.push({name,passed:!!ok});if(!ok)findings.push({name,detail:detail||\"Exact comparison failed.\"});}\n const E=REXPECTED[I.name];if(!E)throw Error(\"unknown subject\");\n const W=I.documents,P={};for(const [k,w]of Object.entries(W)){ck(\"whole.\"+k,H.equal(H.textPin(w.raw),w.pin));if(k!==\"SOURCE\"&&k!==\"DRIVER\")P[k]=JSON.parse(w.raw);}\n const S=W.SOURCE,D=W.DRIVER,C=P.CLOSURE,T=P.TYPES,A=P.DECLS,K=P.CONTRACTS,Q=P.QUALIFICATION,SDK=P.SDK,WORK=P.WORK;\n ck(\"source.exact_selected\",S.pin.git_blob===E.source);ck(\"source.Root_authored_whole_literal\",S.pin.git_blob===E.source);ck(\"driver.exact_selected\",D.pin.git_blob===E.driver);\n ck(\"subject.module\",I.module===E.module&&A.subject.module===E.module&&C.root===E.module);\n ck(\"source.namespace\",Bnamespace(S.raw)===E.module);\n ck(\"source.no_admission_tokens\",!/\\b(sorry|admit|native_decide|unsafe|axiom)\\b/.test(H.maskLean(S.raw)));\n ck(\"source.exact_imports\",H.equal(Bimports(S.raw),C.nodes.find(n=>n.module===E.module).imports));\n const decls=Bdeclarations(S,E.module,H,{status:\"SUBJECT_SOURCE_ONLY_UNCOMPILED\",source:S.pin,driver:D.pin});\n ck(\"declarations.count\",decls.length===E.declarations);\n ck(\"declarations.complete\",H.equal(decls,A.declarations));\n for(const [i,d]of A.declarations.entries()){\n  ck(\"declaration.\"+i+\".source\",H.equal(d.source,S.pin));\n  ck(\"declaration.\"+i+\".whole_body\",S.raw.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);\n  ck(\"declaration.\"+i+\".header\",d.full_declaration.startsWith(d.full_header));\n  ck(\"declaration.\"+i+\".body_identity\",H.equal(H.textPin(d.full_declaration),d.declaration_identity));\n  ck(\"declaration.\"+i+\".header_identity\",H.equal(H.textPin(d.full_header),d.header_identity));\n  ck(\"declaration.\"+i+\".byte_extent\",H.utf8(S.raw.slice(0,d.source_start_utf16)).length===d.source_start_byte&&H.utf8(S.raw.slice(0,d.source_end_utf16)).length===d.source_end_byte);\n }\n const types=Rtypes(S,D,decls,H);\n ck(\"types.complete_reconstruction\",H.equal(types,T.types));\n ck(\"types.count\",types.length===E.public);\n ck(\"driver.Root_authored_whole_literal\",D.pin.git_blob===E.driver);\n const names=types.map(t=>t.qualified_name);\n ck(\"audits.source_projection\",H.equal(Baudits(S.raw).map(n=>n.includes(\".\")?n:E.module+\".\"+n),names));\n ck(\"audits.driver_fully_qualified\",H.equal(Baudits(D.raw),names));\n ck(\"audits.packet\",H.equal(T.driver_axiom_commands,names)&&H.equal(T.ordered_qualified_audits,names));\n for(const t of T.types){\n  ck(\"type.\"+t.index+\".current_owner\",H.equal(t.source,S.pin));\n  ck(\"type.\"+t.index+\".complete_source_header\",S.raw.slice(t.source_start_utf16,t.source_end_utf16)===t.complete_source_type);\n  ck(\"type.\"+t.index+\".complete_driver_type\",D.raw.slice(t.driver_start_utf16,t.driver_end_utf16)===t.complete_imported_example);\n  ck(\"type.\"+t.index+\".source_identity\",H.equal(H.textPin(t.complete_source_type),t.source_type_identity));\n  ck(\"type.\"+t.index+\".type_identity\",H.equal(H.textPin(t.complete_imported_type),t.type_identity));\n }\n const body=P.BODY_PEER;\n ck(\"body_review.source_driver\",H.equal(body.subject.source,S.pin)&&H.equal(body.subject.driver,D.pin));\n ck(\"body_review.module\",body.subject.module===E.module);\n ck(\"body_review.distinct_closed\",body.status.startsWith(\"CLOSED_BOUNDED_\")&&Array.isArray(body.findings)&&body.findings.length===0);\n ck(\"body_review.immutable\",W.BODY_PEER.pin.git_blob===E.body_peer);\n ck(\"source_and_driver.no_amendment\",WORK.source_changes.length===0&&WORK.driver_changes.length===0);\n ck(\"authorship.Root\",WORK.authorship.source===\"Root\"&&WORK.authorship.driver===\"Root\"&&WORK.authorship.packaging===\"semantic_review\"&&WORK.authorship.distinct_body_reviewer===\"frontier_audit\");\n const providers=P.PROVIDERS.providers;ck(\"authority.exact225\",providers.length===225);ck(\"authority.current1177\",P.CURRENT.count===1177);\n for(const [name,pin] of Object.entries(RAUTHORITY))ck(\"authority.immutable.\"+name,W[name].pin.git_blob===pin);\n const auth={providers:W.PROVIDERS.pin,current:W.CURRENT.pin,adoption:W.ADOPTION.pin,ratification:W.RATIFICATION.pin};\n ck(\"authority.closed_snapshot\",H.equal(C.current_authority,auth)&&H.equal(Q.current_authority,auth)&&H.equal(WORK.current_authority,auth));\n ck(\"authority.subject_unqualified\",!providers.some(p=>p.module===E.module));\n const nodeMap=Object.fromEntries(C.nodes.map(n=>[n.module,n]));\n ck(\"closure.no_duplicate_nodes\",Object.keys(nodeMap).length===C.nodes.length);\n const visited=new Set(),active=new Set(),order=[],edges=[],standard=[];\n function visit(m){if(visited.has(m))return;ck(\"closure.node_present.\"+m,!!nodeMap[m]);if(!nodeMap[m])return;ck(\"closure.acyclic.\"+m,!active.has(m));if(active.has(m))return;active.add(m);for(const im of nodeMap[m].imports){if(im.startsWith(\"P196.\")){visit(im);edges.push({from:m,to:im,kind:\"PROJECT_IMPORT\",source:nodeMap[im]?.source});}else standard.push({from:m,to:im,kind:\"STANDARD_LIBRARY_IMPORT\",release:\"Lean v4.19.0\"});}active.delete(m);visited.add(m);order.push(m);}\n visit(E.module);\n ck(\"closure.reachable_exact\",visited.size===C.nodes.length);\n ck(\"closure.topological_order\",H.equal(order,C.topological_order));\n ck(\"closure.project_edges\",H.equal(edges,C.edges));\n ck(\"closure.standard_edges\",H.equal(standard,C.standard_edges));\n for(const n of C.nodes){\n  ck(\"closure.\"+n.index+\".whole_source\",H.equal(H.textPin(n.full_source_utf8),n.source));\n  ck(\"closure.\"+n.index+\".imports\",H.equal(Bimports(n.full_source_utf8),n.imports));\n  if(n.status===\"QUALIFIED_ACTUAL225\"){\n   const p=providers[n.qualification.provider_index];\n   ck(\"closure.\"+n.index+\".provider_row\",H.equal(p,n.provider_row));\n   ck(\"closure.\"+n.index+\".provider_source\",p?.module===n.module&&H.equal(p.source,n.source));\n   ck(\"closure.\"+n.index+\".provider_object\",H.equal(p?.object,n.object));\n   ck(\"closure.\"+n.index+\".current_authority\",H.equal(n.qualification.providers,W.PROVIDERS.pin));\n  }else if(n.module===E.module){ck(\"closure.own_exact\",H.equal(n.source,S.pin)&&n.full_source_utf8===S.raw);ck(\"closure.own_pending\",n.status===\"SUBJECT_SOURCE_ONLY_UNCOMPILED\");}\n  else {ck(\"closure.\"+n.index+\".pending_no_provider\",!providers.some(p=>p.module===n.module));ck(\"closure.\"+n.index+\".pending_source\",H.equal(n.qualification.source,n.source));}\n }\n const qrows=C.nodes.filter(n=>n.status===\"QUALIFIED_ACTUAL225\").map(n=>({module:n.module,source:n.source,object:n.object,provider_index:n.qualification.provider_index,provider_row:n.provider_row}));\n ck(\"qualification.complete_exact_rows\",H.equal(Q.qualified_suppliers,qrows));\n ck(\"qualification.pending_exact\",H.equal(Q.pending_suppliers,C.reviewed_pending_parents));\n ck(\"qualification.subject_pending\",Q.own_source_qualified===false&&Q.native_invocations===0);\n ck(\"contracts.count\",K.contracts.length===E.project_contracts);\n const owners=Object.fromEntries(K.whole_sources.map(o=>[o.module,o]));\n for(const [i,r]of K.contracts.entries()){\n  const o=owners[r.module];ck(\"contract.\"+i+\".owner_present\",!!o);if(!o)continue;\n  ck(\"contract.\"+i+\".owner_identity\",H.equal(H.textPin(o.full_source_utf8),o.source));\n  ck(\"contract.\"+i+\".current_source\",H.equal(r.source,o.source)&&H.equal(o.source,nodeMap[r.module]?.source));\n  ck(\"contract.\"+i+\".public\",r.private===false&&r.visibility.toLowerCase()===\"public\");\n  ck(\"contract.\"+i+\".whole_body\",o.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);\n  ck(\"contract.\"+i+\".header\",r.full_declaration.startsWith(r.full_header));\n  ck(\"contract.\"+i+\".body_identity\",H.equal(H.textPin(r.full_declaration),r.declaration_identity));\n  ck(\"contract.\"+i+\".header_identity\",H.equal(H.textPin(r.full_header),r.header_identity));\n  ck(\"contract.\"+i+\".byte_extents\",H.utf8(o.full_source_utf8.slice(0,r.source_start_utf16)).length===r.source_start_byte&&H.utf8(o.full_source_utf8.slice(0,r.source_end_utf16)).length===r.source_end_byte);\n }\n for(const [i,o]of SDK.whole_sources.entries())ck(\"SDK.owner.\"+i,H.equal(H.textPin(o.full_source_utf8),o.source)&&/leanprover\\/lean4\\/(?:blob\\/)?v4\\.19\\.0/.test(o.official_url));\n for(const r of SDK.contracts){const o=SDK.whole_sources.find(o=>o.source.git_blob===r.source.git_blob);\n  ck(\"SDK.\"+r.index+\".owner\",!!o);if(!o)continue;\n  ck(\"SDK.\"+r.index+\".whole_body\",o.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);\n  ck(\"SDK.\"+r.index+\".header\",r.full_declaration.startsWith(r.full_header));\n  ck(\"SDK.\"+r.index+\".identities\",H.equal(H.textPin(r.full_declaration),r.declaration_identity)&&H.equal(H.textPin(r.full_header),r.header_identity));\n }\n const natNames=[...new Set([...H.maskLean(S.raw).matchAll(/\\bNat\\.[A-Za-z_][A-Za-z0-9_']*/g)].map(m=>m[0]))];\n for(const name of natNames)ck(\"SDK.named_usage.\"+name,SDK.contracts.some(r=>r.qualified_name===name)||SDK.generated_declaration_bindings.some(r=>r.name===name));\n for(const g of SDK.generated_declaration_bindings)ck(\"SDK.generated.\"+g.name,SDK.contracts[g.contract_index]?.qualified_name===g.parent);\n if(I.name===\"FiniteReturn\"){\n const retained=P.RETAINED_SDK;\n for(const [i,r] of retained.contracts.entries())ck(\"SDK.retained_five.\"+i,SDK.contracts.some(s=>s.qualified_name===r.qualified_name&&s.full_header===r.full_header&&s.full_declaration===r.full_declaration&&H.equal(s.source,r.source)));\n const old=P.RETAINED_CONTRACT;\n ck(\"contract.retained_count\",old.contracts.length===5);\n for(const [i,r] of old.contracts.entries())ck(\"contract.retained_full.\"+i,K.contracts[i].full_header===r.full_header&&K.contracts[i].full_declaration===r.full_declaration&&H.equal(K.contracts[i].source,r.source));\n const donor=K.credited_modulo_argument_donor,owner=owners[donor.module];\n ck(\"credited_modulo_argument.whole_donor\",!!owner&&owner.full_source_utf8.slice(donor.source_start_utf16,donor.source_end_utf16)===donor.full_declaration&&H.equal(H.textPin(donor.full_declaration),donor.declaration_identity));\n ck(\"credited_modulo_argument.not_private_copy\",K.literal_private_reuse.length===0);\n}\n for(const parent of I.pending_parents){\n  for(const [key,w]of Object.entries(parent.documents))ck(\"parent.\"+parent.module+\".\"+key+\".whole\",H.equal(H.textPin(w.raw),w.pin));\n  const ps=parent.documents.SOURCE,pd=parent.documents.DRIVER,pa=JSON.parse(parent.documents.API.raw),pc=JSON.parse(parent.documents.CLOSURE.raw);\n  ck(\"parent.\"+parent.module+\".API_source\",H.equal(pa.subject.source,ps.pin)&&H.equal(pa.subject.driver,pd.pin));\n  ck(\"parent.\"+parent.module+\".closure_root\",pc.root===parent.module);\n  ck(\"parent.\"+parent.module+\".node\",nodeMap[parent.module]?.full_source_utf8===ps.raw);\n  for(const r of K.contracts.filter(r=>r.module===parent.module)){const found=(pa.own_declarations||pa.declarations?.complete_declarations||[]).find(d=>d.name===r.name);\n   ck(\"parent.\"+parent.module+\".\"+r.name+\".header\",found?.full_header===r.full_header);\n   ck(\"parent.\"+parent.module+\".\"+r.name+\".body\",found?.full_declaration===r.full_declaration);\n  }\n  if(parent.documents.PEER){const peer=JSON.parse(parent.documents.PEER.raw);\n   ck(\"parent.\"+parent.module+\".peer_subject\",H.equal(peer.subject.source,ps.pin)&&H.equal(peer.subject.driver,pd.pin)&&H.equal(peer.subject.API,parent.documents.API.pin));\n   ck(\"parent.\"+parent.module+\".peer_closed\",peer.status.startsWith(\"CLOSED\")&&peer.findings.length===0);\n  }else ck(\"parent.\"+parent.module+\".peer_pending_explicit\",[\"PENDING_DISTINCT_REVIEW\",\"PENDING_DISTINCT_FULL_API_REVIEW\"].includes(parent.peer_status));\n }\n for(const [i,r]of K.literal_private_reuse.entries()){\n  const own=A.declarations.find(d=>d.name===r.subject_declaration);\n  const parent=I.pending_parents.find(p=>p.module===r.donor_module),raw=parent.documents.SOURCE.raw;\n  ck(\"literal_private.\"+i+\".own_body\",own?.full_declaration===r.donor_complete_body);\n  ck(\"literal_private.\"+i+\".donor_source\",H.equal(parent.documents.SOURCE.pin,r.donor_source));\n  ck(\"literal_private.\"+i+\".donor_body\",H.contractDeclarations(raw).some(d=>d.private&&d.name===r.donor_declaration&&d.full_declaration===r.donor_complete_body));\n }\n ck(\"WORK.source_driver\",WORK.full_source_utf8===S.raw&&WORK.full_driver_utf8===D.raw);\n ck(\"WORK.complete_types\",H.equal(WORK.complete_public_types,T.types));\n ck(\"WORK.no_execution\",WORK.native_invocations===0&&WORK.source_compiler_invocations===0&&WORK.imported_driver_invocations===0);\n return {schema:\"ROOT_SCALAR_RETURN_CONSUMER_PURE_STATIC_CHECKS_V1\",status:findings.length?\"FINDINGS\":\"CLOSED_STATIC_PACKET_PENDING_DISTINCT_REVIEW_AND_NATIVE\",subject:{module:E.module,source:S.pin,driver:D.pin},comparison_count:comparisons.length,findings,comparisons,source_compiler_invocations:0,imported_driver_invocations:0,native_invocations:0,scope:\"Whole immutable Root source/driver/type identities, retained distinct Frontier body review, complete project/SDK owners, and effective current225 dependency closure. Pending repaired/consumer sources stay unqualified. This performs no Lean elaboration or proof execution.\"};\n}\n",
+  "full_after_utf8": "\nfunction Bclone(x){return JSON.parse(JSON.stringify(x));}\nfunction Bimports(raw){return [...raw.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);}\nfunction Bnamespace(raw){const m=raw.match(/^namespace ([A-Za-z0-9_.]+)$/m);if(!m)throw Error(\"namespace\");return m[1];}\nfunction BnamespaceAt(raw,pos,H){const stack=[];for(const z of H.maskLean(raw.slice(0,pos)).matchAll(/^\\s*(namespace|section|end)(?:[ \\t]+([A-Za-z_][A-Za-z0-9_.']*))?[ \\t]*$/gm)){if(z[1]===\"namespace\")stack.push({kind:\"namespace\",name:z[2]||\"\"});else if(z[1]===\"section\")stack.push({kind:\"section\",name:\"\"});else stack.pop();}return stack.filter(x=>x.kind===\"namespace\").map(x=>x.name).join(\".\");}\nfunction Bdeclarations(w,module,H,qualification){\n return H.contractDeclarations(w.raw).map((d,index)=>{\n  const namespace=BnamespaceAt(w.raw,d.source_start_utf16,H),kind=(H.maskLean(d.full_declaration).match(/\\b(theorem|def|abbrev|structure|inductive|instance|axiom)\\b/)||[])[1]||\"unknown\";\n  let full_header=d.full_header;\n  if(kind===\"theorem\"){const end=d.full_declaration.indexOf(\" := by\");if(end>=0)full_header=d.full_declaration.slice(0,end);}\n  const qualified_name=d.name.includes(\".\")?d.name:(namespace?namespace+\".\":\"\")+d.name;\n  return {index,module,namespace,name:d.name,qualified_name,kind,private:d.private,visibility:d.private?\"private\":\"public\",source:w.pin,source_start_utf16:d.source_start_utf16,source_end_utf16:d.source_end_utf16,source_start_byte:H.utf8(w.raw.slice(0,d.source_start_utf16)).length,source_end_byte:H.utf8(w.raw.slice(0,d.source_end_utf16)).length,full_header,full_declaration:d.full_declaration,header_identity:H.textPin(full_header),declaration_identity:H.textPin(d.full_declaration),current_qualification:qualification||null};\n });\n}\nfunction Bchecks(raw){\n const rows=[];for(const m of raw.matchAll(/^#check \\(([A-Za-z_][A-Za-z0-9_.']*)[ \\t]*:[ \\t]*/gm)){\n  let depth=1,end=m.index+m[0].length;\n  for(;end<raw.length;end++){if(raw[end]===\"(\")depth++;else if(raw[end]===\")\"&&--depth===0)break;}\n  if(depth!==0)throw Error(\"unclosed #check \"+m[1]);\n  rows.push({name:m[1],start:m.index,end:end+1,full:raw.slice(m.index,end+1),type:raw.slice(m.index+m[0].length,end)});\n }return rows;\n}\nfunction Baudits(raw){return [...raw.matchAll(/^#print axioms ([A-Za-z_][A-Za-z0-9_.']*)[ \\t]*$/gm)].map(m=>m[1]);}\nfunction Btypes(source,driver,decls,H){\n const cs=Bchecks(driver.raw),ds=decls.filter(d=>!d.private);\n if(cs.length!==ds.length)throw Error(\"public count\");\n return ds.map((d,index)=>{const c=cs[index];if(c.name!==d.name&&c.name!==d.qualified_name)throw Error(\"type order\");\n const end=d.source_start_utf16+d.full_header.length;\n return {index,name:d.name,qualified_name:d.qualified_name,source:source.pin,complete_source_type:d.full_header,declaration_quantified_type:H.typeFromHeader(d.full_header),complete_imported_type:c.type,complete_imported_example:c.full,driver_presentation:\"The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.\",source_start_utf16:d.source_start_utf16,source_end_utf16:end,source_start_byte:H.utf8(source.raw.slice(0,d.source_start_utf16)).length,source_end_byte:H.utf8(source.raw.slice(0,end)).length,driver_start_utf16:c.start,driver_end_utf16:c.end,driver_start_byte:H.utf8(driver.raw.slice(0,c.start)).length,driver_end_byte:H.utf8(driver.raw.slice(0,c.end)).length,source_type_identity:H.textPin(d.full_header),type_identity:H.textPin(c.type),example_identity:H.textPin(c.full),axiom_audit:\"#print axioms \"+d.name,fully_qualified_axiom_audit:\"#print axioms \"+d.qualified_name};\n });\n}\n\nfunction Bclosure(module,bank,authority){\n const seen=new Set(),visiting=new Set(),nodes=[],edges=[],standard_edges=[];\n function visit(m){if(seen.has(m))return;if(visiting.has(m))throw Error(\"cycle \"+m);const node=bank[m];if(!node)throw Error(\"missing import \"+m);visiting.add(m);for(const im of node.imports){if(im.startsWith(\"P196.\")){visit(im);edges.push({from:m,to:im,kind:\"PROJECT_IMPORT\",source:bank[im].source});}else standard_edges.push({from:m,to:im,kind:\"STANDARD_LIBRARY_IMPORT\",release:\"Lean v4.19.0\"});}visiting.delete(m);seen.add(m);const row=Bclone(node);row.index=nodes.length;if(m===module){row.status=\"SUBJECT_SOURCE_ONLY_UNCOMPILED\";row.qualification={status:\"PENDING_DISTINCT_SOURCE_TYPE_REVIEW_AND_NATIVE\",source:row.source,driver:node.qualification.driver};}nodes.push(row);}\n visit(module);return {schema:\"SCALAR_BOUNDARY_BUDGET_CLOSED_SOURCE_DEPENDENCY_V1\",subject:module,root:module,current_authority:authority,nodes,edges,standard_edges,topological_order:nodes.map(n=>n.module),reviewed_pending_parents:nodes.filter(n=>n.module!==module&&n.status!==\"QUALIFIED_ACTUAL225\").map(n=>({module:n.module,...n.qualification})),counts:{nodes:nodes.length,qualified:nodes.filter(n=>n.status===\"QUALIFIED_ACTUAL225\").length,pending:nodes.filter(n=>n.module!==module&&n.status!==\"QUALIFIED_ACTUAL225\").length,own:1,project_edges:edges.length,standard_edges:standard_edges.length},scope:\"Whole source dependency cone. Native45-rejected Lift history is not admitted; current reviewed Lift repair remains pending Native46. Selected local budget suppliers remain source-only. No numeric search, compiler or native action.\",execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,ref_mutations:0}};\n}\n\nfunction Rtypes(source,driver,decls,H){const audits=Baudits(source.raw);return Btypes(source,driver,decls,H).map((t,i)=>({...t,axiom_audit:\"#print axioms \"+audits[i],driver_presentation:\"The complete Root-authored source and imported driver are retained literally; no source, type or audit change.\"}));}\nfunction Rclosure(module,bank,authority){const C=Bclosure(module,bank,authority);C.schema=\"ROOT_SCALAR_FINITE_RETURN_CONSUMER_DEPENDENCY_CLOSURE_V1\";C.scope=\"Whole effective source dependency cone under actual225. The exact Native46 selected repairs and consumers remain reviewed pending native; new budget suppliers and FiniteReturn remain pending complete qualification. Historical frozen APIs are not rewritten.\";return C;}\n\nconst REXPECTED={\"FiniteReturn\":{\"module\":\"P196.OriginalMotifScalarFiniteReturn\",\"source\":\"bda833bf189400e82a75c75a95940e6f5204b44a\",\"driver\":\"4eb9dc85c93238799f166c42d5e1be91508e67ee\",\"body_peer\":\"e8142a912c2233a8214403be75d5df6ca7782639\",\"public\":3,\"declarations\":3,\"project_contracts\":5},\"TwelveReturn\":{\"module\":\"P196.OriginalMotifScalarTwelveReturnObstruction\",\"source\":\"600b74028611f7579c28241a74b936a8e73f9b80\",\"driver\":\"6c3d658633cbd046fb9d8391714a74e79fc85de9\",\"body_peer\":\"545dd437c9ce5462861e6e1942c40d9cecfbe819\",\"public\":2,\"declarations\":3,\"project_contracts\":9}};\nconst RAUTHORITY={\"PROVIDERS\":\"fc18489c7c51fd8e599f2c192a25274691fff890\",\"CURRENT\":\"b0c2987f8ec84ba73d45f6ec4b94b457310857be\",\"ADOPTION\":\"3199156fdf5a5cfc6228621722aa9666b9ace10c\",\"RATIFICATION\":\"1e31f81e8d46c3083e21602b0462bcaba7f8fda8\"};\n\nfunction checkRootScalarReturnConsumer(I,H){\n const comparisons=[],findings=[];\n function ck(name,ok,detail){comparisons.push({name,passed:!!ok});if(!ok)findings.push({name,detail:detail||\"Exact comparison failed.\"});}\n const E=REXPECTED[I.name];if(!E)throw Error(\"unknown subject\");\n const W=I.documents,P={};for(const [k,w]of Object.entries(W)){ck(\"whole.\"+k,H.equal(H.textPin(w.raw),w.pin));if(k!==\"SOURCE\"&&k!==\"DRIVER\")P[k]=JSON.parse(w.raw);}\n const S=W.SOURCE,D=W.DRIVER,C=P.CLOSURE,T=P.TYPES,A=P.DECLS,K=P.CONTRACTS,Q=P.QUALIFICATION,SDK=P.SDK,WORK=P.WORK;\n ck(\"source.exact_selected\",S.pin.git_blob===E.source);ck(\"source.Root_authored_whole_literal\",S.pin.git_blob===E.source);ck(\"driver.exact_selected\",D.pin.git_blob===E.driver);\n ck(\"subject.module\",I.module===E.module&&A.subject.module===E.module&&C.root===E.module);\n ck(\"source.namespace\",Bnamespace(S.raw)===E.module);\n ck(\"source.no_admission_tokens\",!/\\b(sorry|admit|native_decide|unsafe|axiom)\\b/.test(H.maskLean(S.raw)));\n ck(\"source.exact_imports\",H.equal(Bimports(S.raw),C.nodes.find(n=>n.module===E.module).imports));\n const decls=Bdeclarations(S,E.module,H,{status:\"SUBJECT_SOURCE_ONLY_UNCOMPILED\",source:S.pin,driver:D.pin});\n ck(\"declarations.count\",decls.length===E.declarations);\n ck(\"declarations.complete\",H.equal(decls,A.declarations));\n for(const [i,d]of A.declarations.entries()){\n  ck(\"declaration.\"+i+\".source\",H.equal(d.source,S.pin));\n  ck(\"declaration.\"+i+\".whole_body\",S.raw.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);\n  ck(\"declaration.\"+i+\".header\",d.full_declaration.startsWith(d.full_header));\n  ck(\"declaration.\"+i+\".body_identity\",H.equal(H.textPin(d.full_declaration),d.declaration_identity));\n  ck(\"declaration.\"+i+\".header_identity\",H.equal(H.textPin(d.full_header),d.header_identity));\n  ck(\"declaration.\"+i+\".byte_extent\",H.utf8(S.raw.slice(0,d.source_start_utf16)).length===d.source_start_byte&&H.utf8(S.raw.slice(0,d.source_end_utf16)).length===d.source_end_byte);\n }\n const types=Rtypes(S,D,decls,H);\n ck(\"types.complete_reconstruction\",H.equal(types,T.types));\n ck(\"types.count\",types.length===E.public);\n ck(\"driver.Root_authored_whole_literal\",D.pin.git_blob===E.driver);\n const names=types.map(t=>t.qualified_name);\n ck(\"audits.source_projection\",H.equal(Baudits(S.raw).map(n=>n.includes(\".\")?n:E.module+\".\"+n),names));\n ck(\"audits.driver_fully_qualified\",H.equal(Baudits(D.raw),names));\n ck(\"audits.packet\",H.equal(T.driver_axiom_commands,names)&&H.equal(T.ordered_qualified_audits,names));\n for(const t of T.types){\n  ck(\"type.\"+t.index+\".current_owner\",H.equal(t.source,S.pin));\n  ck(\"type.\"+t.index+\".complete_source_header\",S.raw.slice(t.source_start_utf16,t.source_end_utf16)===t.complete_source_type);\n  ck(\"type.\"+t.index+\".complete_driver_type\",D.raw.slice(t.driver_start_utf16,t.driver_end_utf16)===t.complete_imported_example);\n  ck(\"type.\"+t.index+\".source_identity\",H.equal(H.textPin(t.complete_source_type),t.source_type_identity));\n  ck(\"type.\"+t.index+\".type_identity\",H.equal(H.textPin(t.complete_imported_type),t.type_identity));\n }\n const body=P.BODY_PEER;\n ck(\"body_review.source_driver\",H.equal(body.subject.source,S.pin)&&H.equal(body.subject.driver,D.pin));\n ck(\"body_review.module\",body.subject.module===E.module);\n ck(\"body_review.distinct_closed\",body.status.startsWith(\"CLOSED_BOUNDED_\")&&Array.isArray(body.findings)&&body.findings.length===0);\n ck(\"body_review.immutable\",W.BODY_PEER.pin.git_blob===E.body_peer);\n ck(\"source_and_driver.no_amendment\",WORK.source_changes===0&&WORK.driver_changes===0);\n ck(\"authorship.Root\",WORK.authorship.source===\"Root\"&&WORK.authorship.driver===\"Root\"&&WORK.authorship.packaging===\"semantic_review\"&&WORK.authorship.distinct_body_reviewer===\"frontier_audit\");\n const providers=P.PROVIDERS.providers;ck(\"authority.exact225\",providers.length===225);ck(\"authority.current1177\",P.CURRENT.count===1177);\n for(const [name,pin] of Object.entries(RAUTHORITY))ck(\"authority.immutable.\"+name,W[name].pin.git_blob===pin);\n const auth={providers:W.PROVIDERS.pin,current:W.CURRENT.pin,adoption:W.ADOPTION.pin,ratification:W.RATIFICATION.pin};\n ck(\"authority.closed_snapshot\",H.equal(C.current_authority,auth)&&H.equal(Q.current_authority,auth)&&H.equal(WORK.current_authority,auth));\n ck(\"authority.subject_unqualified\",!providers.some(p=>p.module===E.module));\n const nodeMap=Object.fromEntries(C.nodes.map(n=>[n.module,n]));\n ck(\"closure.no_duplicate_nodes\",Object.keys(nodeMap).length===C.nodes.length);\n const visited=new Set(),active=new Set(),order=[],edges=[],standard=[];\n function visit(m){if(visited.has(m))return;ck(\"closure.node_present.\"+m,!!nodeMap[m]);if(!nodeMap[m])return;ck(\"closure.acyclic.\"+m,!active.has(m));if(active.has(m))return;active.add(m);for(const im of nodeMap[m].imports){if(im.startsWith(\"P196.\")){visit(im);edges.push({from:m,to:im,kind:\"PROJECT_IMPORT\",source:nodeMap[im]?.source});}else standard.push({from:m,to:im,kind:\"STANDARD_LIBRARY_IMPORT\",release:\"Lean v4.19.0\"});}active.delete(m);visited.add(m);order.push(m);}\n visit(E.module);\n ck(\"closure.reachable_exact\",visited.size===C.nodes.length);\n ck(\"closure.topological_order\",H.equal(order,C.topological_order));\n ck(\"closure.project_edges\",H.equal(edges,C.edges));\n ck(\"closure.standard_edges\",H.equal(standard,C.standard_edges));\n for(const n of C.nodes){\n  ck(\"closure.\"+n.index+\".whole_source\",H.equal(H.textPin(n.full_source_utf8),n.source));\n  ck(\"closure.\"+n.index+\".imports\",H.equal(Bimports(n.full_source_utf8),n.imports));\n  if(n.status===\"QUALIFIED_ACTUAL225\"){\n   const p=providers[n.qualification.provider_index];\n   ck(\"closure.\"+n.index+\".provider_row\",H.equal(p,n.provider_row));\n   ck(\"closure.\"+n.index+\".provider_source\",p?.module===n.module&&H.equal(p.source,n.source));\n   ck(\"closure.\"+n.index+\".provider_object\",H.equal(p?.object,n.object));\n   ck(\"closure.\"+n.index+\".current_authority\",H.equal(n.qualification.providers,W.PROVIDERS.pin));\n  }else if(n.module===E.module){ck(\"closure.own_exact\",H.equal(n.source,S.pin)&&n.full_source_utf8===S.raw);ck(\"closure.own_pending\",n.status===\"SUBJECT_SOURCE_ONLY_UNCOMPILED\");}\n  else {ck(\"closure.\"+n.index+\".pending_no_provider\",!providers.some(p=>p.module===n.module));ck(\"closure.\"+n.index+\".pending_source\",H.equal(n.qualification.source,n.source));}\n }\n const qrows=C.nodes.filter(n=>n.status===\"QUALIFIED_ACTUAL225\").map(n=>({module:n.module,source:n.source,object:n.object,provider_index:n.qualification.provider_index,provider_row:n.provider_row}));\n ck(\"qualification.complete_exact_rows\",H.equal(Q.qualified_suppliers,qrows));\n ck(\"qualification.pending_exact\",H.equal(Q.pending_suppliers,C.reviewed_pending_parents));\n ck(\"qualification.subject_pending\",Q.own_source_qualified===false&&Q.native_invocations===0);\n ck(\"contracts.count\",K.contracts.length===E.project_contracts);\n const owners=Object.fromEntries(K.whole_sources.map(o=>[o.module,o]));\n for(const [i,r]of K.contracts.entries()){\n  const o=owners[r.module];ck(\"contract.\"+i+\".owner_present\",!!o);if(!o)continue;\n  ck(\"contract.\"+i+\".owner_identity\",H.equal(H.textPin(o.full_source_utf8),o.source));\n  ck(\"contract.\"+i+\".current_source\",H.equal(r.source,o.source)&&H.equal(o.source,nodeMap[r.module]?.source));\n  ck(\"contract.\"+i+\".public\",r.private===false&&[\"public\",\"public_imported\"].includes(r.visibility.toLowerCase()));\n  ck(\"contract.\"+i+\".whole_body\",o.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);\n  ck(\"contract.\"+i+\".header\",r.full_declaration.startsWith(r.full_header));\n  ck(\"contract.\"+i+\".body_identity\",H.equal(H.textPin(r.full_declaration),r.declaration_identity));\n  ck(\"contract.\"+i+\".header_identity\",H.equal(H.textPin(r.full_header),r.header_identity));\n  ck(\"contract.\"+i+\".byte_extents\",H.utf8(o.full_source_utf8.slice(0,r.source_start_utf16)).length===r.source_start_byte&&H.utf8(o.full_source_utf8.slice(0,r.source_end_utf16)).length===r.source_end_byte);\n }\n for(const [i,o]of SDK.whole_sources.entries())ck(\"SDK.owner.\"+i,H.equal(H.textPin(o.full_source_utf8),o.source)&&/leanprover\\/lean4\\/(?:blob\\/)?v4\\.19\\.0/.test(o.official_url));\n for(const r of SDK.contracts){const o=SDK.whole_sources.find(o=>o.source.git_blob===r.source.git_blob);\n  ck(\"SDK.\"+r.index+\".owner\",!!o);if(!o)continue;\n  ck(\"SDK.\"+r.index+\".whole_body\",o.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);\n  ck(\"SDK.\"+r.index+\".header\",r.full_declaration.startsWith(r.full_header));\n  ck(\"SDK.\"+r.index+\".identities\",H.equal(H.textPin(r.full_declaration),r.declaration_identity)&&H.equal(H.textPin(r.full_header),r.header_identity));\n }\n const natNames=[...new Set([...H.maskLean(S.raw).matchAll(/\\bNat\\.[A-Za-z_][A-Za-z0-9_']*/g)].map(m=>m[0]))];\n for(const name of natNames)ck(\"SDK.named_usage.\"+name,SDK.contracts.some(r=>r.qualified_name===name)||SDK.generated_declaration_bindings.some(r=>r.name===name));\n for(const g of SDK.generated_declaration_bindings)ck(\"SDK.generated.\"+g.name,SDK.contracts[g.contract_index]?.qualified_name===g.parent);\n if(I.name===\"FiniteReturn\"){\n const retained=P.RETAINED_SDK;\n for(const [i,r] of retained.contracts.entries())ck(\"SDK.retained_five.\"+i,SDK.contracts.some(s=>s.qualified_name===r.qualified_name&&s.full_header===r.full_header&&s.full_declaration===r.full_declaration&&H.equal(s.source,r.source)));\n const old=P.RETAINED_CONTRACT;\n ck(\"contract.retained_count\",old.used_defining_contracts.length===5);\n for(const [i,r] of old.used_defining_contracts.entries())ck(\"contract.retained_full.\"+i,K.contracts[i].full_header===r.full_header&&K.contracts[i].full_declaration===r.full_declaration&&H.equal(K.contracts[i].source,r.source));\n const donor=K.credited_modulo_argument_donor,owner=owners[donor.module];\n ck(\"credited_modulo_argument.whole_donor\",!!owner&&owner.full_source_utf8.slice(donor.source_start_utf16,donor.source_end_utf16)===donor.full_declaration&&H.equal(H.textPin(donor.full_declaration),donor.declaration_identity));\n ck(\"credited_modulo_argument.not_private_copy\",K.literal_private_reuse.length===0);\n}\n for(const parent of I.pending_parents){\n  for(const [key,w]of Object.entries(parent.documents))ck(\"parent.\"+parent.module+\".\"+key+\".whole\",H.equal(H.textPin(w.raw),w.pin));\n  const ps=parent.documents.SOURCE,pd=parent.documents.DRIVER,pa=JSON.parse(parent.documents.API.raw),pc=JSON.parse(parent.documents.CLOSURE.raw);\n  ck(\"parent.\"+parent.module+\".API_source\",H.equal(pa.subject.source,ps.pin)&&H.equal(pa.subject.driver,pd.pin));\n  ck(\"parent.\"+parent.module+\".closure_root\",pc.root===parent.module);\n  ck(\"parent.\"+parent.module+\".node\",nodeMap[parent.module]?.full_source_utf8===ps.raw);\n  for(const r of K.contracts.filter(r=>r.module===parent.module)){const found=(pa.own_declarations||pa.declarations?.complete_declarations||[]).find(d=>d.name===r.name);\n   ck(\"parent.\"+parent.module+\".\"+r.name+\".header\",found?.full_header===r.full_header);\n   ck(\"parent.\"+parent.module+\".\"+r.name+\".body\",found?.full_declaration===r.full_declaration);\n  }\n  if(parent.documents.PEER){const peer=JSON.parse(parent.documents.PEER.raw);\n   ck(\"parent.\"+parent.module+\".peer_subject\",H.equal(peer.subject.source,ps.pin)&&H.equal(peer.subject.driver,pd.pin)&&H.equal(peer.subject.API,parent.documents.API.pin));\n   ck(\"parent.\"+parent.module+\".peer_closed\",peer.status.startsWith(\"CLOSED\")&&peer.findings.length===0);\n  }else ck(\"parent.\"+parent.module+\".peer_pending_explicit\",[\"PENDING_DISTINCT_REVIEW\",\"PENDING_DISTINCT_FULL_API_REVIEW\"].includes(parent.peer_status));\n }\n for(const [i,r]of K.literal_private_reuse.entries()){\n  const own=A.declarations.find(d=>d.name===r.subject_declaration);\n  const parent=I.pending_parents.find(p=>p.module===r.donor_module),raw=parent.documents.SOURCE.raw;\n  ck(\"literal_private.\"+i+\".own_body\",own?.full_declaration===r.donor_complete_body);\n  ck(\"literal_private.\"+i+\".donor_source\",H.equal(parent.documents.SOURCE.pin,r.donor_source));\n  ck(\"literal_private.\"+i+\".donor_body\",H.contractDeclarations(raw).some(d=>d.private&&d.name===r.donor_declaration&&d.full_declaration===r.donor_complete_body));\n }\n ck(\"WORK.source_driver\",WORK.full_source_utf8===S.raw&&WORK.full_driver_utf8===D.raw);\n ck(\"WORK.complete_types\",H.equal(WORK.complete_public_types,T.types));\n ck(\"WORK.no_execution\",WORK.native_invocations===0&&WORK.source_compiler_invocations===0&&WORK.imported_driver_invocations===0);\n return {schema:\"ROOT_SCALAR_RETURN_CONSUMER_PURE_STATIC_CHECKS_V1\",status:findings.length?\"FINDINGS\":\"CLOSED_STATIC_PACKET_PENDING_DISTINCT_REVIEW_AND_NATIVE\",subject:{module:E.module,source:S.pin,driver:D.pin},comparison_count:comparisons.length,findings,comparisons,source_compiler_invocations:0,imported_driver_invocations:0,native_invocations:0,scope:\"Whole immutable Root source/driver/type identities, retained distinct Frontier body review, complete project/SDK owners, and effective current225 dependency closure. Pending repaired/consumer sources stay unqualified. This performs no Lean elaboration or proof execution.\"};\n}\n",
+  "initial_exception": {
+    "message": "TypeError: Cannot read properties of undefined (reading 'length')"
+  },
+  "changes": [
+    {
+      "field": "WORK.source_changes/driver_changes",
+      "from": "array.length",
+      "to": "exact zero count",
+      "actual_schema": "The source packet stores the number of source and driver changes."
+    },
+    {
+      "field": "RETAINED_CONTRACT",
+      "from": "contracts",
+      "to": "used_defining_contracts",
+      "actual_schema": "The retained Frontier contract stores exactly five imported defining contracts under used_defining_contracts."
+    },
+    {
+      "field": "contract.visibility",
+      "from": "PUBLIC only",
+      "to": "PUBLIC or PUBLIC_IMPORTED, always private === false",
+      "actual_schema": "The retained exact Foundation orbit contract uses PUBLIC_IMPORTED."
+    }
+  ],
+  "native_invocations": 0,
+  "subject_changes": 0,
+  "intermediate_checker": {
+    "pin": {
+      "git_blob": "6e1dc4d59447148f91dbce037420ab6f3cb3ded6",
+      "bytes": 19888,
+      "sha256": "2546f69010a1ce815b010bff8332dfe3c69eb535d674e50b28a3f21f0854fc47"
+    },
+    "full_utf8": "\nfunction Bclone(x){return JSON.parse(JSON.stringify(x));}\nfunction Bimports(raw){return [...raw.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);}\nfunction Bnamespace(raw){const m=raw.match(/^namespace ([A-Za-z0-9_.]+)$/m);if(!m)throw Error(\"namespace\");return m[1];}\nfunction BnamespaceAt(raw,pos,H){const stack=[];for(const z of H.maskLean(raw.slice(0,pos)).matchAll(/^\\s*(namespace|section|end)(?:[ \\t]+([A-Za-z_][A-Za-z0-9_.']*))?[ \\t]*$/gm)){if(z[1]===\"namespace\")stack.push({kind:\"namespace\",name:z[2]||\"\"});else if(z[1]===\"section\")stack.push({kind:\"section\",name:\"\"});else stack.pop();}return stack.filter(x=>x.kind===\"namespace\").map(x=>x.name).join(\".\");}\nfunction Bdeclarations(w,module,H,qualification){\n return H.contractDeclarations(w.raw).map((d,index)=>{\n  const namespace=BnamespaceAt(w.raw,d.source_start_utf16,H),kind=(H.maskLean(d.full_declaration).match(/\\b(theorem|def|abbrev|structure|inductive|instance|axiom)\\b/)||[])[1]||\"unknown\";\n  let full_header=d.full_header;\n  if(kind===\"theorem\"){const end=d.full_declaration.indexOf(\" := by\");if(end>=0)full_header=d.full_declaration.slice(0,end);}\n  const qualified_name=d.name.includes(\".\")?d.name:(namespace?namespace+\".\":\"\")+d.name;\n  return {index,module,namespace,name:d.name,qualified_name,kind,private:d.private,visibility:d.private?\"private\":\"public\",source:w.pin,source_start_utf16:d.source_start_utf16,source_end_utf16:d.source_end_utf16,source_start_byte:H.utf8(w.raw.slice(0,d.source_start_utf16)).length,source_end_byte:H.utf8(w.raw.slice(0,d.source_end_utf16)).length,full_header,full_declaration:d.full_declaration,header_identity:H.textPin(full_header),declaration_identity:H.textPin(d.full_declaration),current_qualification:qualification||null};\n });\n}\nfunction Bchecks(raw){\n const rows=[];for(const m of raw.matchAll(/^#check \\(([A-Za-z_][A-Za-z0-9_.']*)[ \\t]*:[ \\t]*/gm)){\n  let depth=1,end=m.index+m[0].length;\n  for(;end<raw.length;end++){if(raw[end]===\"(\")depth++;else if(raw[end]===\")\"&&--depth===0)break;}\n  if(depth!==0)throw Error(\"unclosed #check \"+m[1]);\n  rows.push({name:m[1],start:m.index,end:end+1,full:raw.slice(m.index,end+1),type:raw.slice(m.index+m[0].length,end)});\n }return rows;\n}\nfunction Baudits(raw){return [...raw.matchAll(/^#print axioms ([A-Za-z_][A-Za-z0-9_.']*)[ \\t]*$/gm)].map(m=>m[1]);}\nfunction Btypes(source,driver,decls,H){\n const cs=Bchecks(driver.raw),ds=decls.filter(d=>!d.private);\n if(cs.length!==ds.length)throw Error(\"public count\");\n return ds.map((d,index)=>{const c=cs[index];if(c.name!==d.name&&c.name!==d.qualified_name)throw Error(\"type order\");\n const end=d.source_start_utf16+d.full_header.length;\n return {index,name:d.name,qualified_name:d.qualified_name,source:source.pin,complete_source_type:d.full_header,declaration_quantified_type:H.typeFromHeader(d.full_header),complete_imported_type:c.type,complete_imported_example:c.full,driver_presentation:\"The complete original imported #check type is literal; only its separate audit argument is namespace-qualified.\",source_start_utf16:d.source_start_utf16,source_end_utf16:end,source_start_byte:H.utf8(source.raw.slice(0,d.source_start_utf16)).length,source_end_byte:H.utf8(source.raw.slice(0,end)).length,driver_start_utf16:c.start,driver_end_utf16:c.end,driver_start_byte:H.utf8(driver.raw.slice(0,c.start)).length,driver_end_byte:H.utf8(driver.raw.slice(0,c.end)).length,source_type_identity:H.textPin(d.full_header),type_identity:H.textPin(c.type),example_identity:H.textPin(c.full),axiom_audit:\"#print axioms \"+d.name,fully_qualified_axiom_audit:\"#print axioms \"+d.qualified_name};\n });\n}\n\nfunction Bclosure(module,bank,authority){\n const seen=new Set(),visiting=new Set(),nodes=[],edges=[],standard_edges=[];\n function visit(m){if(seen.has(m))return;if(visiting.has(m))throw Error(\"cycle \"+m);const node=bank[m];if(!node)throw Error(\"missing import \"+m);visiting.add(m);for(const im of node.imports){if(im.startsWith(\"P196.\")){visit(im);edges.push({from:m,to:im,kind:\"PROJECT_IMPORT\",source:bank[im].source});}else standard_edges.push({from:m,to:im,kind:\"STANDARD_LIBRARY_IMPORT\",release:\"Lean v4.19.0\"});}visiting.delete(m);seen.add(m);const row=Bclone(node);row.index=nodes.length;if(m===module){row.status=\"SUBJECT_SOURCE_ONLY_UNCOMPILED\";row.qualification={status:\"PENDING_DISTINCT_SOURCE_TYPE_REVIEW_AND_NATIVE\",source:row.source,driver:node.qualification.driver};}nodes.push(row);}\n visit(module);return {schema:\"SCALAR_BOUNDARY_BUDGET_CLOSED_SOURCE_DEPENDENCY_V1\",subject:module,root:module,current_authority:authority,nodes,edges,standard_edges,topological_order:nodes.map(n=>n.module),reviewed_pending_parents:nodes.filter(n=>n.module!==module&&n.status!==\"QUALIFIED_ACTUAL225\").map(n=>({module:n.module,...n.qualification})),counts:{nodes:nodes.length,qualified:nodes.filter(n=>n.status===\"QUALIFIED_ACTUAL225\").length,pending:nodes.filter(n=>n.module!==module&&n.status!==\"QUALIFIED_ACTUAL225\").length,own:1,project_edges:edges.length,standard_edges:standard_edges.length},scope:\"Whole source dependency cone. Native45-rejected Lift history is not admitted; current reviewed Lift repair remains pending Native46. Selected local budget suppliers remain source-only. No numeric search, compiler or native action.\",execution:{native_invocations:0,source_compiler_invocations:0,imported_driver_invocations:0,ref_mutations:0}};\n}\n\nfunction Rtypes(source,driver,decls,H){const audits=Baudits(source.raw);return Btypes(source,driver,decls,H).map((t,i)=>({...t,axiom_audit:\"#print axioms \"+audits[i],driver_presentation:\"The complete Root-authored source and imported driver are retained literally; no source, type or audit change.\"}));}\nfunction Rclosure(module,bank,authority){const C=Bclosure(module,bank,authority);C.schema=\"ROOT_SCALAR_FINITE_RETURN_CONSUMER_DEPENDENCY_CLOSURE_V1\";C.scope=\"Whole effective source dependency cone under actual225. The exact Native46 selected repairs and consumers remain reviewed pending native; new budget suppliers and FiniteReturn remain pending complete qualification. Historical frozen APIs are not rewritten.\";return C;}\n\nconst REXPECTED={\"FiniteReturn\":{\"module\":\"P196.OriginalMotifScalarFiniteReturn\",\"source\":\"bda833bf189400e82a75c75a95940e6f5204b44a\",\"driver\":\"4eb9dc85c93238799f166c42d5e1be91508e67ee\",\"body_peer\":\"e8142a912c2233a8214403be75d5df6ca7782639\",\"public\":3,\"declarations\":3,\"project_contracts\":5},\"TwelveReturn\":{\"module\":\"P196.OriginalMotifScalarTwelveReturnObstruction\",\"source\":\"600b74028611f7579c28241a74b936a8e73f9b80\",\"driver\":\"6c3d658633cbd046fb9d8391714a74e79fc85de9\",\"body_peer\":\"545dd437c9ce5462861e6e1942c40d9cecfbe819\",\"public\":2,\"declarations\":3,\"project_contracts\":9}};\nconst RAUTHORITY={\"PROVIDERS\":\"fc18489c7c51fd8e599f2c192a25274691fff890\",\"CURRENT\":\"b0c2987f8ec84ba73d45f6ec4b94b457310857be\",\"ADOPTION\":\"3199156fdf5a5cfc6228621722aa9666b9ace10c\",\"RATIFICATION\":\"1e31f81e8d46c3083e21602b0462bcaba7f8fda8\"};\n\nfunction checkRootScalarReturnConsumer(I,H){\n const comparisons=[],findings=[];\n function ck(name,ok,detail){comparisons.push({name,passed:!!ok});if(!ok)findings.push({name,detail:detail||\"Exact comparison failed.\"});}\n const E=REXPECTED[I.name];if(!E)throw Error(\"unknown subject\");\n const W=I.documents,P={};for(const [k,w]of Object.entries(W)){ck(\"whole.\"+k,H.equal(H.textPin(w.raw),w.pin));if(k!==\"SOURCE\"&&k!==\"DRIVER\")P[k]=JSON.parse(w.raw);}\n const S=W.SOURCE,D=W.DRIVER,C=P.CLOSURE,T=P.TYPES,A=P.DECLS,K=P.CONTRACTS,Q=P.QUALIFICATION,SDK=P.SDK,WORK=P.WORK;\n ck(\"source.exact_selected\",S.pin.git_blob===E.source);ck(\"source.Root_authored_whole_literal\",S.pin.git_blob===E.source);ck(\"driver.exact_selected\",D.pin.git_blob===E.driver);\n ck(\"subject.module\",I.module===E.module&&A.subject.module===E.module&&C.root===E.module);\n ck(\"source.namespace\",Bnamespace(S.raw)===E.module);\n ck(\"source.no_admission_tokens\",!/\\b(sorry|admit|native_decide|unsafe|axiom)\\b/.test(H.maskLean(S.raw)));\n ck(\"source.exact_imports\",H.equal(Bimports(S.raw),C.nodes.find(n=>n.module===E.module).imports));\n const decls=Bdeclarations(S,E.module,H,{status:\"SUBJECT_SOURCE_ONLY_UNCOMPILED\",source:S.pin,driver:D.pin});\n ck(\"declarations.count\",decls.length===E.declarations);\n ck(\"declarations.complete\",H.equal(decls,A.declarations));\n for(const [i,d]of A.declarations.entries()){\n  ck(\"declaration.\"+i+\".source\",H.equal(d.source,S.pin));\n  ck(\"declaration.\"+i+\".whole_body\",S.raw.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);\n  ck(\"declaration.\"+i+\".header\",d.full_declaration.startsWith(d.full_header));\n  ck(\"declaration.\"+i+\".body_identity\",H.equal(H.textPin(d.full_declaration),d.declaration_identity));\n  ck(\"declaration.\"+i+\".header_identity\",H.equal(H.textPin(d.full_header),d.header_identity));\n  ck(\"declaration.\"+i+\".byte_extent\",H.utf8(S.raw.slice(0,d.source_start_utf16)).length===d.source_start_byte&&H.utf8(S.raw.slice(0,d.source_end_utf16)).length===d.source_end_byte);\n }\n const types=Rtypes(S,D,decls,H);\n ck(\"types.complete_reconstruction\",H.equal(types,T.types));\n ck(\"types.count\",types.length===E.public);\n ck(\"driver.Root_authored_whole_literal\",D.pin.git_blob===E.driver);\n const names=types.map(t=>t.qualified_name);\n ck(\"audits.source_projection\",H.equal(Baudits(S.raw).map(n=>n.includes(\".\")?n:E.module+\".\"+n),names));\n ck(\"audits.driver_fully_qualified\",H.equal(Baudits(D.raw),names));\n ck(\"audits.packet\",H.equal(T.driver_axiom_commands,names)&&H.equal(T.ordered_qualified_audits,names));\n for(const t of T.types){\n  ck(\"type.\"+t.index+\".current_owner\",H.equal(t.source,S.pin));\n  ck(\"type.\"+t.index+\".complete_source_header\",S.raw.slice(t.source_start_utf16,t.source_end_utf16)===t.complete_source_type);\n  ck(\"type.\"+t.index+\".complete_driver_type\",D.raw.slice(t.driver_start_utf16,t.driver_end_utf16)===t.complete_imported_example);\n  ck(\"type.\"+t.index+\".source_identity\",H.equal(H.textPin(t.complete_source_type),t.source_type_identity));\n  ck(\"type.\"+t.index+\".type_identity\",H.equal(H.textPin(t.complete_imported_type),t.type_identity));\n }\n const body=P.BODY_PEER;\n ck(\"body_review.source_driver\",H.equal(body.subject.source,S.pin)&&H.equal(body.subject.driver,D.pin));\n ck(\"body_review.module\",body.subject.module===E.module);\n ck(\"body_review.distinct_closed\",body.status.startsWith(\"CLOSED_BOUNDED_\")&&Array.isArray(body.findings)&&body.findings.length===0);\n ck(\"body_review.immutable\",W.BODY_PEER.pin.git_blob===E.body_peer);\n ck(\"source_and_driver.no_amendment\",WORK.source_changes===0&&WORK.driver_changes===0);\n ck(\"authorship.Root\",WORK.authorship.source===\"Root\"&&WORK.authorship.driver===\"Root\"&&WORK.authorship.packaging===\"semantic_review\"&&WORK.authorship.distinct_body_reviewer===\"frontier_audit\");\n const providers=P.PROVIDERS.providers;ck(\"authority.exact225\",providers.length===225);ck(\"authority.current1177\",P.CURRENT.count===1177);\n for(const [name,pin] of Object.entries(RAUTHORITY))ck(\"authority.immutable.\"+name,W[name].pin.git_blob===pin);\n const auth={providers:W.PROVIDERS.pin,current:W.CURRENT.pin,adoption:W.ADOPTION.pin,ratification:W.RATIFICATION.pin};\n ck(\"authority.closed_snapshot\",H.equal(C.current_authority,auth)&&H.equal(Q.current_authority,auth)&&H.equal(WORK.current_authority,auth));\n ck(\"authority.subject_unqualified\",!providers.some(p=>p.module===E.module));\n const nodeMap=Object.fromEntries(C.nodes.map(n=>[n.module,n]));\n ck(\"closure.no_duplicate_nodes\",Object.keys(nodeMap).length===C.nodes.length);\n const visited=new Set(),active=new Set(),order=[],edges=[],standard=[];\n function visit(m){if(visited.has(m))return;ck(\"closure.node_present.\"+m,!!nodeMap[m]);if(!nodeMap[m])return;ck(\"closure.acyclic.\"+m,!active.has(m));if(active.has(m))return;active.add(m);for(const im of nodeMap[m].imports){if(im.startsWith(\"P196.\")){visit(im);edges.push({from:m,to:im,kind:\"PROJECT_IMPORT\",source:nodeMap[im]?.source});}else standard.push({from:m,to:im,kind:\"STANDARD_LIBRARY_IMPORT\",release:\"Lean v4.19.0\"});}active.delete(m);visited.add(m);order.push(m);}\n visit(E.module);\n ck(\"closure.reachable_exact\",visited.size===C.nodes.length);\n ck(\"closure.topological_order\",H.equal(order,C.topological_order));\n ck(\"closure.project_edges\",H.equal(edges,C.edges));\n ck(\"closure.standard_edges\",H.equal(standard,C.standard_edges));\n for(const n of C.nodes){\n  ck(\"closure.\"+n.index+\".whole_source\",H.equal(H.textPin(n.full_source_utf8),n.source));\n  ck(\"closure.\"+n.index+\".imports\",H.equal(Bimports(n.full_source_utf8),n.imports));\n  if(n.status===\"QUALIFIED_ACTUAL225\"){\n   const p=providers[n.qualification.provider_index];\n   ck(\"closure.\"+n.index+\".provider_row\",H.equal(p,n.provider_row));\n   ck(\"closure.\"+n.index+\".provider_source\",p?.module===n.module&&H.equal(p.source,n.source));\n   ck(\"closure.\"+n.index+\".provider_object\",H.equal(p?.object,n.object));\n   ck(\"closure.\"+n.index+\".current_authority\",H.equal(n.qualification.providers,W.PROVIDERS.pin));\n  }else if(n.module===E.module){ck(\"closure.own_exact\",H.equal(n.source,S.pin)&&n.full_source_utf8===S.raw);ck(\"closure.own_pending\",n.status===\"SUBJECT_SOURCE_ONLY_UNCOMPILED\");}\n  else {ck(\"closure.\"+n.index+\".pending_no_provider\",!providers.some(p=>p.module===n.module));ck(\"closure.\"+n.index+\".pending_source\",H.equal(n.qualification.source,n.source));}\n }\n const qrows=C.nodes.filter(n=>n.status===\"QUALIFIED_ACTUAL225\").map(n=>({module:n.module,source:n.source,object:n.object,provider_index:n.qualification.provider_index,provider_row:n.provider_row}));\n ck(\"qualification.complete_exact_rows\",H.equal(Q.qualified_suppliers,qrows));\n ck(\"qualification.pending_exact\",H.equal(Q.pending_suppliers,C.reviewed_pending_parents));\n ck(\"qualification.subject_pending\",Q.own_source_qualified===false&&Q.native_invocations===0);\n ck(\"contracts.count\",K.contracts.length===E.project_contracts);\n const owners=Object.fromEntries(K.whole_sources.map(o=>[o.module,o]));\n for(const [i,r]of K.contracts.entries()){\n  const o=owners[r.module];ck(\"contract.\"+i+\".owner_present\",!!o);if(!o)continue;\n  ck(\"contract.\"+i+\".owner_identity\",H.equal(H.textPin(o.full_source_utf8),o.source));\n  ck(\"contract.\"+i+\".current_source\",H.equal(r.source,o.source)&&H.equal(o.source,nodeMap[r.module]?.source));\n  ck(\"contract.\"+i+\".public\",r.private===false&&r.visibility.toLowerCase()===\"public\");\n  ck(\"contract.\"+i+\".whole_body\",o.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);\n  ck(\"contract.\"+i+\".header\",r.full_declaration.startsWith(r.full_header));\n  ck(\"contract.\"+i+\".body_identity\",H.equal(H.textPin(r.full_declaration),r.declaration_identity));\n  ck(\"contract.\"+i+\".header_identity\",H.equal(H.textPin(r.full_header),r.header_identity));\n  ck(\"contract.\"+i+\".byte_extents\",H.utf8(o.full_source_utf8.slice(0,r.source_start_utf16)).length===r.source_start_byte&&H.utf8(o.full_source_utf8.slice(0,r.source_end_utf16)).length===r.source_end_byte);\n }\n for(const [i,o]of SDK.whole_sources.entries())ck(\"SDK.owner.\"+i,H.equal(H.textPin(o.full_source_utf8),o.source)&&/leanprover\\/lean4\\/(?:blob\\/)?v4\\.19\\.0/.test(o.official_url));\n for(const r of SDK.contracts){const o=SDK.whole_sources.find(o=>o.source.git_blob===r.source.git_blob);\n  ck(\"SDK.\"+r.index+\".owner\",!!o);if(!o)continue;\n  ck(\"SDK.\"+r.index+\".whole_body\",o.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);\n  ck(\"SDK.\"+r.index+\".header\",r.full_declaration.startsWith(r.full_header));\n  ck(\"SDK.\"+r.index+\".identities\",H.equal(H.textPin(r.full_declaration),r.declaration_identity)&&H.equal(H.textPin(r.full_header),r.header_identity));\n }\n const natNames=[...new Set([...H.maskLean(S.raw).matchAll(/\\bNat\\.[A-Za-z_][A-Za-z0-9_']*/g)].map(m=>m[0]))];\n for(const name of natNames)ck(\"SDK.named_usage.\"+name,SDK.contracts.some(r=>r.qualified_name===name)||SDK.generated_declaration_bindings.some(r=>r.name===name));\n for(const g of SDK.generated_declaration_bindings)ck(\"SDK.generated.\"+g.name,SDK.contracts[g.contract_index]?.qualified_name===g.parent);\n if(I.name===\"FiniteReturn\"){\n const retained=P.RETAINED_SDK;\n for(const [i,r] of retained.contracts.entries())ck(\"SDK.retained_five.\"+i,SDK.contracts.some(s=>s.qualified_name===r.qualified_name&&s.full_header===r.full_header&&s.full_declaration===r.full_declaration&&H.equal(s.source,r.source)));\n const old=P.RETAINED_CONTRACT;\n ck(\"contract.retained_count\",old.used_defining_contracts.length===5);\n for(const [i,r] of old.used_defining_contracts.entries())ck(\"contract.retained_full.\"+i,K.contracts[i].full_header===r.full_header&&K.contracts[i].full_declaration===r.full_declaration&&H.equal(K.contracts[i].source,r.source));\n const donor=K.credited_modulo_argument_donor,owner=owners[donor.module];\n ck(\"credited_modulo_argument.whole_donor\",!!owner&&owner.full_source_utf8.slice(donor.source_start_utf16,donor.source_end_utf16)===donor.full_declaration&&H.equal(H.textPin(donor.full_declaration),donor.declaration_identity));\n ck(\"credited_modulo_argument.not_private_copy\",K.literal_private_reuse.length===0);\n}\n for(const parent of I.pending_parents){\n  for(const [key,w]of Object.entries(parent.documents))ck(\"parent.\"+parent.module+\".\"+key+\".whole\",H.equal(H.textPin(w.raw),w.pin));\n  const ps=parent.documents.SOURCE,pd=parent.documents.DRIVER,pa=JSON.parse(parent.documents.API.raw),pc=JSON.parse(parent.documents.CLOSURE.raw);\n  ck(\"parent.\"+parent.module+\".API_source\",H.equal(pa.subject.source,ps.pin)&&H.equal(pa.subject.driver,pd.pin));\n  ck(\"parent.\"+parent.module+\".closure_root\",pc.root===parent.module);\n  ck(\"parent.\"+parent.module+\".node\",nodeMap[parent.module]?.full_source_utf8===ps.raw);\n  for(const r of K.contracts.filter(r=>r.module===parent.module)){const found=(pa.own_declarations||pa.declarations?.complete_declarations||[]).find(d=>d.name===r.name);\n   ck(\"parent.\"+parent.module+\".\"+r.name+\".header\",found?.full_header===r.full_header);\n   ck(\"parent.\"+parent.module+\".\"+r.name+\".body\",found?.full_declaration===r.full_declaration);\n  }\n  if(parent.documents.PEER){const peer=JSON.parse(parent.documents.PEER.raw);\n   ck(\"parent.\"+parent.module+\".peer_subject\",H.equal(peer.subject.source,ps.pin)&&H.equal(peer.subject.driver,pd.pin)&&H.equal(peer.subject.API,parent.documents.API.pin));\n   ck(\"parent.\"+parent.module+\".peer_closed\",peer.status.startsWith(\"CLOSED\")&&peer.findings.length===0);\n  }else ck(\"parent.\"+parent.module+\".peer_pending_explicit\",[\"PENDING_DISTINCT_REVIEW\",\"PENDING_DISTINCT_FULL_API_REVIEW\"].includes(parent.peer_status));\n }\n for(const [i,r]of K.literal_private_reuse.entries()){\n  const own=A.declarations.find(d=>d.name===r.subject_declaration);\n  const parent=I.pending_parents.find(p=>p.module===r.donor_module),raw=parent.documents.SOURCE.raw;\n  ck(\"literal_private.\"+i+\".own_body\",own?.full_declaration===r.donor_complete_body);\n  ck(\"literal_private.\"+i+\".donor_source\",H.equal(parent.documents.SOURCE.pin,r.donor_source));\n  ck(\"literal_private.\"+i+\".donor_body\",H.contractDeclarations(raw).some(d=>d.private&&d.name===r.donor_declaration&&d.full_declaration===r.donor_complete_body));\n }\n ck(\"WORK.source_driver\",WORK.full_source_utf8===S.raw&&WORK.full_driver_utf8===D.raw);\n ck(\"WORK.complete_types\",H.equal(WORK.complete_public_types,T.types));\n ck(\"WORK.no_execution\",WORK.native_invocations===0&&WORK.source_compiler_invocations===0&&WORK.imported_driver_invocations===0);\n return {schema:\"ROOT_SCALAR_RETURN_CONSUMER_PURE_STATIC_CHECKS_V1\",status:findings.length?\"FINDINGS\":\"CLOSED_STATIC_PACKET_PENDING_DISTINCT_REVIEW_AND_NATIVE\",subject:{module:E.module,source:S.pin,driver:D.pin},comparison_count:comparisons.length,findings,comparisons,source_compiler_invocations:0,imported_driver_invocations:0,native_invocations:0,scope:\"Whole immutable Root source/driver/type identities, retained distinct Frontier body review, complete project/SDK owners, and effective current225 dependency closure. Pending repaired/consumer sources stay unqualified. This performs no Lean elaboration or proof execution.\"};\n}\n"
+  },
+  "intermediate_checks": {
+    "schema": "ROOT_SCALAR_RETURN_CONSUMER_PURE_STATIC_CHECKS_V1",
+    "status": "FINDINGS",
+    "subject": {
+      "module": "P196.OriginalMotifScalarFiniteReturn",
+      "source": {
+        "git_blob": "bda833bf189400e82a75c75a95940e6f5204b44a",
+        "bytes": 3281,
+        "sha256": "6275a086b75609baa14606155fc4b3977cf2c1d8fe8e20940cca61842840650f"
+      },
+      "driver": {
+        "git_blob": "4eb9dc85c93238799f166c42d5e1be91508e67ee",
+        "bytes": 1405,
+        "sha256": "ede0b12226e064fdab88f86f8b8a2e67f1f8932a49d46e861d7029b113ea7222"
+      }
+    },
+    "comparison_count": 447,
+    "findings": [
+      {
+        "name": "contract.4.public",
+        "detail": "Exact comparison failed."
+      }
+    ],
+    "comparisons": [
+      {
+        "name": "whole.SOURCE",
+        "passed": true
+      },
+      {
+        "name": "whole.DRIVER",
+        "passed": true
+      },
+      {
+        "name": "whole.DECLS",
+        "passed": true
+      },
+      {
+        "name": "whole.TYPES",
+        "passed": true
+      },
+      {
+        "name": "whole.CONTRACTS",
+        "passed": true
+      },
+      {
+        "name": "whole.CLOSURE",
+        "passed": true
+      },
+      {
+        "name": "whole.QUALIFICATION",
+        "passed": true
+      },
+      {
+        "name": "whole.BODY_PEER",
+        "passed": true
+      },
+      {
+        "name": "whole.WORK",
+        "passed": true
+      },
+      {
+        "name": "whole.ORIGINAL_WORK",
+        "passed": true
+      },
+      {
+        "name": "whole.RETAINED_CONTRACT",
+        "passed": true
+      },
+      {
+        "name": "whole.RETAINED_SDK",
+        "passed": true
+      },
+      {
+        "name": "whole.SDK",
+        "passed": true
+      },
+      {
+        "name": "whole.PROVIDERS",
+        "passed": true
+      },
+      {
+        "name": "whole.CURRENT",
+        "passed": true
+      },
+      {
+        "name": "whole.ADOPTION",
+        "passed": true
+      },
+      {
+        "name": "whole.RATIFICATION",
+        "passed": true
+      },
+      {
+        "name": "source.exact_selected",
+        "passed": true
+      },
+      {
+        "name": "source.Root_authored_whole_literal",
+        "passed": true
+      },
+      {
+        "name": "driver.exact_selected",
+        "passed": true
+      },
+      {
+        "name": "subject.module",
+        "passed": true
+      },
+      {
+        "name": "source.namespace",
+        "passed": true
+      },
+      {
+        "name": "source.no_admission_tokens",
+        "passed": true
+      },
+      {
+        "name": "source.exact_imports",
+        "passed": true
+      },
+      {
+        "name": "declarations.count",
+        "passed": true
+      },
+      {
+        "name": "declarations.complete",
+        "passed": true
+      },
+      {
+        "name": "declaration.0.source",
+        "passed": true
+      },
+      {
+        "name": "declaration.0.whole_body",
+        "passed": true
+      },
+      {
+        "name": "declaration.0.header",
+        "passed": true
+      },
+      {
+        "name": "declaration.0.body_identity",
+        "passed": true
+      },
+      {
+        "name": "declaration.0.header_identity",
+        "passed": true
+      },
+      {
+        "name": "declaration.0.byte_extent",
+        "passed": true
+      },
+      {
+        "name": "declaration.1.source",
+        "passed": true
+      },
+      {
+        "name": "declaration.1.whole_body",
+        "passed": true
+      },
+      {
+        "name": "declaration.1.header",
+        "passed": true
+      },
+      {
+        "name": "declaration.1.body_identity",
+        "passed": true
+      },
+      {
+        "name": "declaration.1.header_identity",
+        "passed": true
+      },
+      {
+        "name": "declaration.1.byte_extent",
+        "passed": true
+      },
+      {
+        "name": "declaration.2.source",
+        "passed": true
+      },
+      {
+        "name": "declaration.2.whole_body",
+        "passed": true
+      },
+      {
+        "name": "declaration.2.header",
+        "passed": true
+      },
+      {
+        "name": "declaration.2.body_identity",
+        "passed": true
+      },
+      {
+        "name": "declaration.2.header_identity",
+        "passed": true
+      },
+      {
+        "name": "declaration.2.byte_extent",
+        "passed": true
+      },
+      {
+        "name": "types.complete_reconstruction",
+        "passed": true
+      },
+      {
+        "name": "types.count",
+        "passed": true
+      },
+      {
+        "name": "driver.Root_authored_whole_literal",
+        "passed": true
+      },
+      {
+        "name": "audits.source_projection",
+        "passed": true
+      },
+      {
+        "name": "audits.driver_fully_qualified",
+        "passed": true
+      },
+      {
+        "name": "audits.packet",
+        "passed": true
+      },
+      {
+        "name": "type.0.current_owner",
+        "passed": true
+      },
+      {
+        "name": "type.0.complete_source_header",
+        "passed": true
+      },
+      {
+        "name": "type.0.complete_driver_type",
+        "passed": true
+      },
+      {
+        "name": "type.0.source_identity",
+        "passed": true
+      },
+      {
+        "name": "type.0.type_identity",
+        "passed": true
+      },
+      {
+        "name": "type.1.current_owner",
+        "passed": true
+      },
+      {
+        "name": "type.1.complete_source_header",
+        "passed": true
+      },
+      {
+        "name": "type.1.complete_driver_type",
+        "passed": true
+      },
+      {
+        "name": "type.1.source_identity",
+        "passed": true
+      },
+      {
+        "name": "type.1.type_identity",
+        "passed": true
+      },
+      {
+        "name": "type.2.current_owner",
+        "passed": true
+      },
+      {
+        "name": "type.2.complete_source_header",
+        "passed": true
+      },
+      {
+        "name": "type.2.complete_driver_type",
+        "passed": true
+      },
+      {
+        "name": "type.2.source_identity",
+        "passed": true
+      },
+      {
+        "name": "type.2.type_identity",
+        "passed": true
+      },
+      {
+        "name": "body_review.source_driver",
+        "passed": true
+      },
+      {
+        "name": "body_review.module",
+        "passed": true
+      },
+      {
+        "name": "body_review.distinct_closed",
+        "passed": true
+      },
+      {
+        "name": "body_review.immutable",
+        "passed": true
+      },
+      {
+        "name": "source_and_driver.no_amendment",
+        "passed": true
+      },
+      {
+        "name": "authorship.Root",
+        "passed": true
+      },
+      {
+        "name": "authority.exact225",
+        "passed": true
+      },
+      {
+        "name": "authority.current1177",
+        "passed": true
+      },
+      {
+        "name": "authority.immutable.PROVIDERS",
+        "passed": true
+      },
+      {
+        "name": "authority.immutable.CURRENT",
+        "passed": true
+      },
+      {
+        "name": "authority.immutable.ADOPTION",
+        "passed": true
+      },
+      {
+        "name": "authority.immutable.RATIFICATION",
+        "passed": true
+      },
+      {
+        "name": "authority.closed_snapshot",
+        "passed": true
+      },
+      {
+        "name": "authority.subject_unqualified",
+        "passed": true
+      },
+      {
+        "name": "closure.no_duplicate_nodes",
+        "passed": true
+      },
+      {
+        "name": "closure.node_present.P196.OriginalMotifScalarFiniteReturn",
+        "passed": true
+      },
+      {
+        "name": "closure.acyclic.P196.OriginalMotifScalarFiniteReturn",
+        "passed": true
+      },
+      {
+        "name": "closure.node_present.P196.OriginalMotifScalarBoundaryLift",
+        "passed": true
+      },
+      {
+        "name": "closure.acyclic.P196.OriginalMotifScalarBoundaryLift",
+        "passed": true
+      },
+      {
+        "name": "closure.node_present.P196.Foundations.LychrelDigitSums",
+        "passed": true
+      },
+      {
+        "name": "closure.acyclic.P196.Foundations.LychrelDigitSums",
+        "passed": true
+      },
+      {
+        "name": "closure.reachable_exact",
+        "passed": true
+      },
+      {
+        "name": "closure.topological_order",
+        "passed": true
+      },
+      {
+        "name": "closure.project_edges",
+        "passed": true
+      },
+      {
+        "name": "closure.standard_edges",
+        "passed": true
+      },
+      {
+        "name": "closure.0.whole_source",
+        "passed": true
+      },
+      {
+        "name": "closure.0.imports",
+        "passed": true
+      },
+      {
+        "name": "closure.0.provider_row",
+        "passed": true
+      },
+      {
+        "name": "closure.0.provider_source",
+        "passed": true
+      },
+      {
+        "name": "closure.0.provider_object",
+        "passed": true
+      },
+      {
+        "name": "closure.0.current_authority",
+        "passed": true
+      },
+      {
+        "name": "closure.1.whole_source",
+        "passed": true
+      },
+      {
+        "name": "closure.1.imports",
+        "passed": true
+      },
+      {
+        "name": "closure.1.pending_no_provider",
+        "passed": true
+      },
+      {
+        "name": "closure.1.pending_source",
+        "passed": true
+      },
+      {
+        "name": "closure.2.whole_source",
+        "passed": true
+      },
+      {
+        "name": "closure.2.imports",
+        "passed": true
+      },
+      {
+        "name": "closure.own_exact",
+        "passed": true
+      },
+      {
+        "name": "closure.own_pending",
+        "passed": true
+      },
+      {
+        "name": "qualification.complete_exact_rows",
+        "passed": true
+      },
+      {
+        "name": "qualification.pending_exact",
+        "passed": true
+      },
+      {
+        "name": "qualification.subject_pending",
+        "passed": true
+      },
+      {
+        "name": "contracts.count",
+        "passed": true
+      },
+      {
+        "name": "contract.0.owner_present",
+        "passed": true
+      },
+      {
+        "name": "contract.0.owner_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.0.current_source",
+        "passed": true
+      },
+      {
+        "name": "contract.0.public",
+        "passed": true
+      },
+      {
+        "name": "contract.0.whole_body",
+        "passed": true
+      },
+      {
+        "name": "contract.0.header",
+        "passed": true
+      },
+      {
+        "name": "contract.0.body_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.0.header_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.0.byte_extents",
+        "passed": true
+      },
+      {
+        "name": "contract.1.owner_present",
+        "passed": true
+      },
+      {
+        "name": "contract.1.owner_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.1.current_source",
+        "passed": true
+      },
+      {
+        "name": "contract.1.public",
+        "passed": true
+      },
+      {
+        "name": "contract.1.whole_body",
+        "passed": true
+      },
+      {
+        "name": "contract.1.header",
+        "passed": true
+      },
+      {
+        "name": "contract.1.body_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.1.header_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.1.byte_extents",
+        "passed": true
+      },
+      {
+        "name": "contract.2.owner_present",
+        "passed": true
+      },
+      {
+        "name": "contract.2.owner_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.2.current_source",
+        "passed": true
+      },
+      {
+        "name": "contract.2.public",
+        "passed": true
+      },
+      {
+        "name": "contract.2.whole_body",
+        "passed": true
+      },
+      {
+        "name": "contract.2.header",
+        "passed": true
+      },
+      {
+        "name": "contract.2.body_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.2.header_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.2.byte_extents",
+        "passed": true
+      },
+      {
+        "name": "contract.3.owner_present",
+        "passed": true
+      },
+      {
+        "name": "contract.3.owner_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.3.current_source",
+        "passed": true
+      },
+      {
+        "name": "contract.3.public",
+        "passed": true
+      },
+      {
+        "name": "contract.3.whole_body",
+        "passed": true
+      },
+      {
+        "name": "contract.3.header",
+        "passed": true
+      },
+      {
+        "name": "contract.3.body_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.3.header_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.3.byte_extents",
+        "passed": true
+      },
+      {
+        "name": "contract.4.owner_present",
+        "passed": true
+      },
+      {
+        "name": "contract.4.owner_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.4.current_source",
+        "passed": true
+      },
+      {
+        "name": "contract.4.public",
+        "passed": false
+      },
+      {
+        "name": "contract.4.whole_body",
+        "passed": true
+      },
+      {
+        "name": "contract.4.header",
+        "passed": true
+      },
+      {
+        "name": "contract.4.body_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.4.header_identity",
+        "passed": true
+      },
+      {
+        "name": "contract.4.byte_extents",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.0",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.1",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.2",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.3",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.4",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.5",
+        "passed": true
+      },
+      {
+        "name": "SDK.owner.6",
+        "passed": true
+      },
+      {
+        "name": "SDK.0.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.0.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.0.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.0.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.1.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.1.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.1.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.1.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.2.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.2.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.2.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.2.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.3.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.3.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.3.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.3.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.4.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.4.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.4.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.4.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.5.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.5.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.5.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.5.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.6.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.6.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.6.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.6.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.7.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.7.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.7.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.7.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.8.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.8.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.8.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.8.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.9.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.9.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.9.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.9.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.10.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.10.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.10.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.10.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.11.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.11.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.11.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.11.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.12.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.12.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.12.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.12.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.13.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.13.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.13.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.13.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.14.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.14.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.14.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.14.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.15.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.15.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.15.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.15.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.16.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.16.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.16.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.16.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.17.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.17.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.17.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.17.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.18.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.18.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.18.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.18.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.19.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.19.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.19.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.19.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.20.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.20.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.20.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.20.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.21.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.21.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.21.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.21.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.22.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.22.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.22.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.22.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.23.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.23.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.23.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.23.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.24.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.24.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.24.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.24.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.25.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.25.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.25.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.25.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.26.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.26.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.26.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.26.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.27.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.27.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.27.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.27.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.28.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.28.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.28.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.28.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.29.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.29.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.29.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.29.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.30.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.30.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.30.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.30.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.31.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.31.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.31.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.31.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.32.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.32.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.32.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.32.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.33.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.33.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.33.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.33.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.34.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.34.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.34.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.34.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.35.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.35.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.35.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.35.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.36.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.36.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.36.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.36.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.37.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.37.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.37.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.37.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.38.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.38.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.38.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.38.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.39.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.39.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.39.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.39.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.40.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.40.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.40.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.40.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.41.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.41.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.41.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.41.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.42.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.42.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.42.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.42.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.43.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.43.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.43.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.43.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.44.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.44.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.44.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.44.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.45.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.45.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.45.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.45.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.46.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.46.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.46.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.46.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.47.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.47.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.47.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.47.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.48.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.48.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.48.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.48.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.49.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.49.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.49.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.49.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.50.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.50.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.50.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.50.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.51.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.51.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.51.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.51.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.52.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.52.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.52.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.52.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.53.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.53.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.53.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.53.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.54.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.54.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.54.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.54.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.55.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.55.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.55.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.55.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.56.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.56.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.56.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.56.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.57.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.57.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.57.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.57.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.58.owner",
+        "passed": true
+      },
+      {
+        "name": "SDK.58.whole_body",
+        "passed": true
+      },
+      {
+        "name": "SDK.58.header",
+        "passed": true
+      },
+      {
+        "name": "SDK.58.identities",
+        "passed": true
+      },
+      {
+        "name": "SDK.named_usage.Nat.mod_eq_of_lt",
+        "passed": true
+      },
+      {
+        "name": "SDK.named_usage.Nat.mod_self",
+        "passed": true
+      },
+      {
+        "name": "SDK.named_usage.Nat.mod_lt",
+        "passed": true
+      },
+      {
+        "name": "SDK.named_usage.Nat.mod_add_mod",
+        "passed": true
+      },
+      {
+        "name": "SDK.named_usage.Nat.zero_mod",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Nat.zero",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Nat.succ",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Eq.refl",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.And.intro",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.And.left",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.And.right",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Or.inl",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Or.inr",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Exists.intro",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.List.nil",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.List.cons",
+        "passed": true
+      },
+      {
+        "name": "SDK.generated.Eq.ndrec",
+        "passed": true
+      },
+      {
+        "name": "SDK.retained_five.0",
+        "passed": true
+      },
+      {
+        "name": "SDK.retained_five.1",
+        "passed": true
+      },
+      {
+        "name": "SDK.retained_five.2",
+        "passed": true
+      },
+      {
+        "name": "SDK.retained_five.3",
+        "passed": true
+      },
+      {
+        "name": "SDK.retained_five.4",
+        "passed": true
+      },
+      {
+        "name": "contract.retained_count",
+        "passed": true
+      },
+      {
+        "name": "contract.retained_full.0",
+        "passed": true
+      },
+      {
+        "name": "contract.retained_full.1",
+        "passed": true
+      },
+      {
+        "name": "contract.retained_full.2",
+        "passed": true
+      },
+      {
+        "name": "contract.retained_full.3",
+        "passed": true
+      },
+      {
+        "name": "contract.retained_full.4",
+        "passed": true
+      },
+      {
+        "name": "credited_modulo_argument.whole_donor",
+        "passed": true
+      },
+      {
+        "name": "credited_modulo_argument.not_private_copy",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.SOURCE.whole",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.DRIVER.whole",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.API.whole",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.CLOSURE.whole",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.PEER.whole",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.API_source",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.closure_root",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.node",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary.header",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary.body",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.grownMiddle.header",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.grownMiddle.body",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.scalarPacked.header",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.scalarPacked.body",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit.header",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.scalar_legal_path_orbit.body",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.peer_subject",
+        "passed": true
+      },
+      {
+        "name": "parent.P196.OriginalMotifScalarBoundaryLift.peer_closed",
+        "passed": true
+      },
+      {
+        "name": "WORK.source_driver",
+        "passed": true
+      },
+      {
+        "name": "WORK.complete_types",
+        "passed": true
+      },
+      {
+        "name": "WORK.no_execution",
+        "passed": true
+      }
+    ],
+    "source_compiler_invocations": 0,
+    "imported_driver_invocations": 0,
+    "native_invocations": 0,
+    "scope": "Whole immutable Root source/driver/type identities, retained distinct Frontier body review, complete project/SDK owners, and effective current225 dependency closure. Pending repaired/consumer sources stay unqualified. This performs no Lean elaboration or proof execution."
+  }
+}
