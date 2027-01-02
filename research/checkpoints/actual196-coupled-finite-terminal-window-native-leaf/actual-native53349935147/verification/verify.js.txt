@@ -1,0 +1,63 @@
+function(f,a,log,dec,jobs,H,U){
+const checks=[],canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon)+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}",eq=(x,y)=>canon(x)===canon(y),ck=(name,pass)=>checks.push({name,pass:!!pass}),pe=(x,y)=>x&&y&&["bytes","sha256","git_blob"].every(k=>x[k]===y[k]),J=n=>JSON.parse(f[n]);
+const m=JSON.parse(a["MANIFEST.json"]),t=m.targets[0],c=J("control/RESULT.json"),s=J("evidence/STATE.json"),r=J("target/RESULT.json"),i=J("target/INPUT.json"),idx=J("evidence/FILE_INDEX.json"),rt=J("evidence/runtime/RUNTIME_VERIFICATION.json"),pr=J("evidence/PROVIDER_RESTORATION.json");
+ck("original whole job log",pe(H(log),{bytes:1034259,sha256:"9993a50f3c1e9121c1bb1c045538ab6846cb5ce2f4fdeaa9e6db767352c1c719",git_blob:"d771e53467d2fd8ea747407d6fcd6b8c14ecbe3d"}));
+ck("actual hosted job",jobs.jobs.length===1&&jobs.jobs[0].id===165221890566&&jobs.jobs[0].run_id===53349935147&&jobs.jobs[0].status==="completed"&&jobs.jobs[0].conclusion==="success"&&jobs.jobs[0].steps.every(x=>x.conclusion==="success"));
+ck("exact28 direct files",Object.keys(f).length===28&&eq(Object.keys(dec.files).sort(),Object.keys(f).sort()));
+ck("two sealed public streams",dec.status==="EXACT_PUBLIC_BYTES_DECODED_NOT_ADMISSION"&&eq(dec.streams.map(x=>[x.stream,x.files]),[["current-leaf-evidence",27],["current-leaf-result",1]])&&dec.wire_bytes===1005798);
+ck("exact bulk export",c.public_evidence_export.files===27&&c.public_evidence_export.public_bytes===724368&&c.public_evidence_export.stream_sha256===dec.streams[0].stream_sha256);
+ck("one frozen target",m.targets.length===1&&t.module==="P196.Actual196NongrowthAdjacency.CoupledFiniteTerminalWindow");
+for(const role of ["source","audit"])ck("literal selected "+role,pe(H(f["selected/"+role+".lean"]),t[role])&&f["selected/"+role+".lean"]===a[t[role+"_path"]]&&f["selected/"+role+".lean"]===f["target/"+role+".lean.txt"]);
+ck("no proof placeholders or custom axiom",![f["selected/source.lean"],f["selected/audit.lean"]].some(x=>/\b(?:sorry|admit|native_decide|axiom)\b/.test(x)));
+ck("literal input target",eq(i.target,t));
+ck("literal original result",r.module===t.module&&r.kind===t.kind&&pe(r.source,t.source)&&pe(r.audit,t.audit)&&eq(r.endpoints,t.endpoints));
+ck("literal original STATE target",s.targets.length===1&&eq(s.targets[0],r));
+
+ck("original head/run/attempt",s.head==="f221e4192418be4d351ab2de579b98a852e2c8ea"&&c.head===s.head&&s.run_id==="53349935147"&&c.run===s.run_id&&s.attempt==="1"&&c.attempt===s.attempt);
+ck("three gate acceptance",r.accepted===true&&r.status==="COMPILE_REPLAY_FULL_AUDIT_PASS"&&s.status==="ALL_SELECTED_TARGETS_PASS"&&c.status===s.status&&c.engine_status===s.status&&c.engine_returncode===0&&c.native_engine_started===true&&eq(c.accepted_modules,[t.module]));
+ck("original engine",pe(H(a["run_exact.py"]),idx["run_exact.py"])&&Object.values(c.uploaded_engine_roles).every(p=>pe(p,H(a["run_exact.py"]))));
+ck("original manifest",pe(idx["MANIFEST.json"],H(a["MANIFEST.json"])));
+ck("original state binding",pe(H(f["evidence/STATE.json"]),idx["STATE.json"])&&pe(c.engine_state_pin,H(f["evidence/STATE.json"])));
+for(const [n,body]of Object.entries(f)){const k=n.startsWith("target/")?"targets/CoupledFiniteTerminalWindow/"+n.slice(7):n.startsWith("evidence/")?n.slice(9):null;if(k&&idx[k])ck("whole indexed "+n,pe(H(body),idx[k]));}
+ck("ordered three stages",eq(r.stages.map(x=>x.kind),["compile","replay","audit"]));
+const hex=f["objects/P196/Actual196NongrowthAdjacency/CoupledFiniteTerminalWindow.olean.hex.txt"],raw=new Uint8Array((hex.length-1)/2);
+ck("canonical object transport",/^[0-9a-f]+\n$/.test(hex)&&hex.length===281905);
+for(let j=0;j<raw.length;j++)raw[j]=parseInt(hex.slice(2*j,2*j+2),16);
+const op={bytes:raw.length,sha256:U.sha256(raw),git_blob:U.gitBlob(raw)};
+ck("exact original proof object",pe(op,r.object)&&pe(op,idx["targets/CoupledFiniteTerminalWindow/objects/P196/Actual196NongrowthAdjacency/CoupledFiniteTerminalWindow.olean"])&&op.git_blob==="84e18668a5ec7a7e4e31386b92e6eaa85300e174");
+for(const st of r.stages){const k=st.kind,out=f["target/"+k+".stdout.log"],err=f["target/"+k+".stderr.log"];
+ck(k+" literal receipt",eq(J("target/"+k+".json"),st));
+ck(k+" normal successful exit",st.status==="PASS"&&st.returncode===0&&st.timed_out===false&&st.elapsed_seconds>=0);
+ck(k+" immutable inputs",st.providers_unchanged===true&&st.inputs_unchanged===true&&pe(st.source,t.source)&&pe(st.audit,t.audit));
+ck(k+" exact output",pe(H(out),st.stdout)&&pe(H(err),st.stderr)&&err===""&&!/\b(?:error|warning):/.test(out));
+ck(k+" immutable object",pe(st.object_after,op)&&(k==="compile"?st.object_before===null:pe(st.object_before,op)));
+ck(k+" permitted axioms",st.only_permitted_axioms===true&&Object.values(st.observed_axioms).every(xs=>xs.every(x=>m.allowed_axioms.includes(x))));
+
+if(k==="replay"){ck("default kernel replay command",eq(st.command.slice(1),["-v",t.module])&&st.command[0].endsWith("/lean4checker/.lake/build/bin/lean4checker"));ck("exact replay module output",out==="replaying "+t.module+"\n");}
+else{ck(k+" strict Lean flags",eq(st.command.slice(1,5),["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]));
+const q=J("target/"+k+".queries.json"),joined=out+"\n"+err;
+ck(k+" literal query receipt",eq(q,st.ordered_query_result));
+ck(k+" combined query bytes",q.raw_log_bytes===U.utf8encode(joined).length&&q.raw_log_sha256===H(joined).sha256);
+ck(k+" exact query order",q.status==="PASS_ALL_ORDERED_QUERIES"&&q.expected_output_count===t.ordered_queries[k].length&&eq(q.events.map(e=>[e.kind,e.name]),t.ordered_queries[k]));
+const observed={};for(const match of joined.matchAll(/'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])/g))observed[match[1]]=match[2]?match[2].split(",").map(x=>x.trim()).filter(Boolean):[];
+ck(k+" independent axiom parse",eq(observed,st.observed_axioms));
+for(const e of q.events){if(e.kind==="axioms")ck(k+" axiom "+e.name,eq(e.axioms,observed[e.name]));else ck(k+" whole type "+e.name,joined.includes(e.complete_type_output)&&e.complete_type_output.startsWith(e.name+" :"));}
+if(k==="audit")for(const ep of t.endpoints){const e=q.events.find(x=>x.kind==="check"&&x.name===ep.name);ck("literal complete public statement "+ep.name,e&&e.complete_type_output.replace(/\s+/g,"")===(ep.name+ep.raw_type).replace(/\s+/g,""));}
+}}
+ck("complete provider manifest",eq(pr.providers,m.providers)&&pr.providers.length===1&&pr.providers[0].module==="P196.Agent104P620Witness.PrefixInverse");
+ck("two original provider roles",pr.received.length===2&&pr.received.every(x=>pe(x,x.role==="source"?m.providers[0].source:m.providers[0].object)&&x.staging==="PINNED_ACCEPTED_SYMLINK"));
+ck("only original provider imported",Object.keys(i.current_imported_files).length===2&&Object.values(i.current_imported_files).every(x=>pe(x,m.providers[0].source)||pe(x,m.providers[0].object)));
+ck("no provider build or replay",[r,s,pr,rt,i].every(x=>x.accepted_provider_builds===0&&x.accepted_provider_replays===0)&&c.provider_compile===0&&c.provider_replay===0);
+ck("original official runtime",rt.status==="PASS"&&rt.execution_kind==="GITHUB_ACTIONS_EXACT_RUNTIME"&&pe(rt.official_manifest,m.runtime.manifest)&&rt.archive.bytes===m.runtime.archive.bytes&&rt.archive.sha256===m.runtime.archive.sha256);
+ck("exact Lean version",rt.version==="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)");
+
+ck("complete runtime receipt inventory",rt.required_file_count===1491&&rt.files.length===1491&&new Set(rt.files.map(x=>x.path)).size===1491);
+ck("compiler checker identities",pe(i.compiler,rt.compiler)&&pe(i.checker,rt.checker)&&rt.checker.bytes===m.runtime.checker.bytes&&rt.checker.sha256===m.runtime.checker.sha256&&rt.checker_source_commit===m.runtime.checker_source_commit);
+ck("exact successful checker build",rt.checker_build.returncode===0&&rt.checker_build.timed_out===false&&eq(rt.checker_build.command.slice(1),["build","lean4checker"]));
+ck("one source and immutable history",c.new_source_claims===1&&c.original_seventeen_consumed_records_preserved===true&&c.original_rank66_continuation_preserved===true);
+ck("no accepted targets reselected",[c.original_rank16_selected_again,c.original_rank66_selected_again,c.original_identity_selected_again].every(x=>x===false));
+ck("carried750s budget no reset/refund",c.fresh_scope_cap_ns===750000000000&&c.prior_attempt_charge_ns===541892257280&&c.current_runner_charge_ns===45402937417&&c.fresh_scope_measured_charge_ns===587295194697&&c.fresh_scope_budget_usage_ns===587295194697&&c.prior_attempt_charge_ns+c.current_runner_charge_ns===c.fresh_scope_measured_charge_ns&&c.reset===false&&c.refund===false&&c.prior_scope_reset===false&&c.prior_scope_refund_ns===0&&c.prior_scope_budget_transfer_ns===0);
+ck("conservative sampled remainder",c.remaining_ns===162704774387&&750000000000-c.fresh_scope_measured_charge_ns===162704805303&&c.remaining_ns<=162704805303);
+ck("engine stderr empty",f["control/engine.stderr.log"]==="");
+return {schema:"p196-root95-original533499-direct-native-evidence-review-v1",status:checks.every(x=>x.pass)?"PASS_EXACT_NATIVE_EVIDENCE":"REVIEW_FAILURE",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,original_job:165221890566,original_run:53349935147,original_head:s.head,module:t.module,source:t.source,audit:t.audit,object:op,full_statement_scope:"One fixed five-column local original-transducer witness; no whole Admissible completion or actual196 occurrence.",budget:{cap_ns:c.fresh_scope_cap_ns,prior_charge_ns:c.prior_attempt_charge_ns,current_charge_ns:c.current_runner_charge_ns,cumulative_charge_ns:c.fresh_scope_measured_charge_ns,arithmetic_remaining_ns:162704805303,sampled_remaining_ns:c.remaining_ns,refund:false,reset:false},acquisitions:0,native_executions:0};
+}

@@ -1,0 +1,67 @@
+/* Decode only bounded P196_TERMINAL_PUBLIC log events. No acquisition or admission.
+   Usage: module.exports(H,U,wholeAlreadyAcquiredJobLogText)
+   H/U are the original pinned 2bcdeb4 UTF8/hash/byte helpers. */
+module.exports=function(H,U,text){
+ const mark="P196_TERMINAL_PUBLIC ",streams=new Map(),MAX=8388608;
+ const canonical=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";
+ const eq=(a,b)=>canonical(a)===canonical(b);
+ const pin=raw=>({bytes:raw.length,sha256:U.sha256(raw),git_blob:U.gitBlob(raw)});
+ let wire=0;
+ for(const line0 of text.split("\n")){
+  const line=line0.endsWith("\r")?line0.slice(0,-1):line0;
+  const i=line.indexOf(mark);if(i<0)continue;
+  const raw=line.slice(i+mark.length),v=JSON.parse(raw);
+  if(canonical(v)!==raw)throw Error("Noncanonical or duplicate event JSON");
+  wire+=U.utf8encode(raw+"\n").length+mark.length;if(wire>MAX+131072)throw Error("Combined public wire bound");
+  if(!["current-leaf-evidence","current-leaf-result"].includes(v.stream))throw Error("Unselected stream");
+  if(!streams.has(v.stream))streams.set(v.stream,{events:[],files:new Map(),sealed:false});
+  const s=streams.get(v.stream);if(s.sealed)throw Error("Event after seal");
+  if(v.kind==="STREAM_END"){
+   s.sealed=true;s.seal=v;
+   const bytes=U.utf8encode(s.events.join(""));
+   if(v.events!==s.events.length||v.stream_sha256!==U.sha256(bytes))throw Error("Whole stream identity");
+   continue;
+  }
+  s.events.push(raw+"\n");
+  if(v.kind==="FILE_BEGIN"){
+   if(typeof v.name!=="string"||!/^[A-Za-z0-9_./-]+$/.test(v.name)||v.name.startsWith("/")||v.name.includes("..")||s.files.has(v.name)||s.files.size>=32)throw Error("Exact public file set");
+   if(v.encoding!=="UTF8"||v.pin.bytes>2097152||v.pin.bytes<0)throw Error("Public encoding or size");
+   s.files.set(v.name,{begin:v,chunks:[],done:false});
+  }else if(v.kind==="FILE_CHUNK"){
+   const f=s.files.get(v.name);if(!f||f.done||v.index!==f.chunks.length)throw Error("Chunk order");
+   const b=U.b64decode(v.data);if(!b.length||b.length>16384)throw Error("Chunk bound");
+   f.chunks.push(b);
+  }else if(v.kind==="FILE_END"){
+   const f=s.files.get(v.name);if(!f||f.done||v.chunks!==f.chunks.length)throw Error("End order");
+   const n=f.chunks.reduce((a,b)=>a+b.length,0);if(n>2097152)throw Error("Public file bound");
+   const b=new Uint8Array(n);let at=0;for(const c of f.chunks){b.set(c,at);at+=c.length;}
+   const p=pin(b);if(!eq(p,v.pin)||!eq(p,f.begin.pin))throw Error("Exact whole public file identity");
+   const decoded=U.utf8decode(b);if(!eq(Array.from(U.utf8encode(decoded)),Array.from(b)))throw Error("Strict UTF8 roundtrip");
+   f.done=true;f.raw=b;f.text=decoded;f.pin=p;
+  }else throw Error("Unknown public event");
+ }
+ const files={},observations=[];
+ for(const [id,s]of streams){
+  if(!s.sealed||s.seal.files.length!==s.files.size)throw Error("Incomplete stream");
+  let total=0;
+  for(const row of s.seal.files){
+   const f=s.files.get(row.name);
+   if(!f||!f.done||!eq(row.pin,f.pin)||!eq(row.original,f.begin.original_binary_pin))throw Error("Whole manifest mismatch");
+   total+=f.raw.length;
+   if(Object.prototype.hasOwnProperty.call(files,row.name))throw Error("Duplicate cross-stream role");
+   files[row.name]=f.text;
+   if(row.original!==null){
+    if(!/^[0-9a-f]*\n$/.test(f.text)||(f.text.length-1)%2)throw Error("Exact lowercase hex");
+    const hex=f.text.slice(0,-1),obj=new Uint8Array(hex.length/2);
+    for(let j=0;j<obj.length;j++)obj[j]=parseInt(hex.slice(j*2,j*2+2),16);
+    if(!eq(pin(obj),row.original))throw Error("Exact original binary pin");
+   }
+  }
+  if(total!==s.seal.public_bytes||total>4194304)throw Error("Exact public total");
+  observations.push({stream:id,files:s.files.size,events:s.events.length,public_bytes:total,stream_sha256:s.seal.stream_sha256});
+ }
+ if(!streams.has("current-leaf-evidence")||!streams.has("current-leaf-result")||
+    !Object.prototype.hasOwnProperty.call(files,"control/RESULT.json"))throw Error("Both complete selected streams required");
+ return {schema:"p196-fresh-terminal-public-stream-decoding-v1",status:"EXACT_PUBLIC_BYTES_DECODED_NOT_ADMISSION",
+   files,streams:observations,wire_bytes:wire,acquisitions:0,native_execution:0,native_admission:false};
+};
