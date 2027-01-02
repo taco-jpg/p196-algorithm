@@ -1,0 +1,21 @@
+# Dynamic scalar stock merging and birth: exact affine return synthesis
+
+2027-01-01. Intake main 0e0df0cc482b8f801498c379ea53d72d7099f20e; README, original lean/P196/Foundations/LychrelDigitSums.lean lines 116–137 and requested terminal-scalar-front checkpoint at 2988f90fd609a1841e5451016ae96a8bb506e15d reviewed. No accepted witness. Conditional paper proof and executed Python checks only; Lean and Lake unavailable. No original definition changed.
+
+## Physical map and exact return criterion
+
+Fold genuine decimal digits into outside-in pair sums q (first positive) and optional actual middle digit d. Any maximal scalar run can be variable x>=3; other run lengths are specified literals. Evaluate the true carry sequence on a baseline with each variable length three, raw LSD-first coefficients q, optional 2d, reverse(q), carry zero, append actual leading one on overflow. At each folded cut record low incoming carry, high outgoing carry and, on overflow, the previous high digit. Use actual emitted digit pairing and true center, retaining an unequal-digit-pair safety witness.
+
+If the middle copy of each variable run is a complete cut-state loop, it may be pumped independently. Each extra copy adds one output coefficient in the same maximal run. Adjacent equal output runs can merge, and literal-only runs may be promoted to new variable coordinates with constant lengths. Thus an exact guarded transition is y_j=b_j+sum_{i in I_j}x_i, where I_j partition the input indices. All source and output variable lengths must be >=3. Width identity: h(target)-h(source)+2 sum b_j = genuine overflow, h twice fixed literal length plus actual center parity.
+
+Compose maps along a returning walk. The matrix still has exactly one unit per input column, giving a functional digraph i->f(i). Positive growth, all intermediate lower length guards, and x<=y suffice for all-time safety by monotonicity. The first ordinary successor of a canonical realization of the starting template is a positive nonpalindromic seed, avoiding the need to assume the realization itself is nonpalindromic.
+
+Exact fixed-walk solver: peel indegree-zero vertices. Assign their largest possible values x_i=b_i+sum of previously removed incoming coordinates. Reject any below three. These maxima cannot hurt another inequality or guard. Remaining vertices form cycles; add all incoming tree maxima to the respective b_j. Each cycle requires nonnegative sum of effective b, by summing its inequalities. If so, choose consecutive coordinate values by equality except at the closing edge, whose inequality follows from the sum. Increase all cycle variables by a common integer offset; this preserves the inequalities and satisfies every guard touching a cyclic coordinate. Guards involving only trees hold iff they hold at tree maxima. This is a complete integer feasibility test for a fixed functional-column return, no bounded reserve scan, and handles mergers and constant-born coordinates.
+
+## Execution
+
+32,000 direct decimal integer comparisons; 22,804 accepted affine equalities; 7,708 guard-blocked; 1,080 accepted merge checks; 620 accepted birth checks; 1,000 bounded-brute solver cross-checks, with independent assertions on every returned solver witness.
+
+Promote policy: 1,430 starting shapes, 70,189 distinct vertices, 70,153 edges, six merge edges, 11,730 birth edges, 36 unsafe/nonloop stops, 1,394 cap stops; no shape-return walk. All 1,394 capped initial paths had already encountered a composed constant-only length guard below three, proving those prefixes infeasible for every starting reserve, not excluding downstream cycles or other shapes. A second policy retaining literal-only runs timed out without a completed result. No physical renewal certificate. Source and examples preserved in local reproducibility archive; executed source SHA256 bffcb4f4fdd072289f15410adc6d789d74491ec5921754d1f9281ac1064a1974. lean --version and lake --version: command not found. No Lean verification.
+
+Next target: guard-aware demotion of constant-only newborn stocks to their exact literal lengths, with selective promotion at later clocks. This retains switching paths excluded by mandatory permanent promotion. Existence unresolved.

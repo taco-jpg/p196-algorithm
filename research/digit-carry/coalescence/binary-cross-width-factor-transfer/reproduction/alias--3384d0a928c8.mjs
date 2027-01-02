@@ -1,0 +1,9 @@
+const rev=n=>BigInt(String(n).split("").reverse().join("")),ck=(x,s)=>{if(!x)throw Error(s)};
+function num(q,c){return BigInt(q.map(x=>Math.min(9,x)).join("")+(c<0?"":String(c/2))+q.map(x=>x-Math.min(9,x)).reverse().join(""))}
+function fold(n){let d=String(n).split("").map(Number),m=d.length>>1;return {q:d.slice(0,m).map((x,i)=>x+d[d.length-1-i]),c:d.length%2?2*d[m]:-1}}
+function step(q,c){let l=[0],m=q.length,h=Array(m+1);for(let x of q)l.push((x+l.at(-1))/10|0);h[m]=c<0?l[m]:(c+l[m])/10|0;for(let i=m-1;i>=0;i--)h[i]=(q[i]+h[i+1])/10|0;let lo=q.map((x,i)=>(x+l[i])%10),hi=q.map((x,i)=>(x+h[i+1])%10),g=h[0],z=c<0?-1:(c+l[m])%10;if(!g)return {q:lo.map((x,i)=>x+hi[i]),c:c<0?-1:2*z,g,l,h};let r=lo.map((x,i)=>x+(i?hi[i-1]:1));if(c>=0)r.push(hi.at(-1)+z);return {q:r,c:c>=0?-1:2*hi.at(-1),g,l,h}}
+function start(b){let q=b.flatMap(x=>[11-x,10*x]).concat([10,8]),p=b.flatMap(x=>[1-x,1+10*x]).concat([0,9]),N=num(q,-1),M=num(p,18),Y=N+rev(N),r=fold(Y),want=b.flatMap((x,i)=>[2+(i?b[i-1]:0)-x,2]).concat([1+b.at(-1),9]);ck(M+rev(M)===Y&&r.q.join(",")===want.join(",")&&r.c===16&&Y!==rev(Y),"alias");ck(Y+rev(Y)!==rev(Y+rev(Y)),"next safe");return {Y,q:r.q,c:r.c}}
+let seed=8327183,rand=n=>((seed=Math.imul(seed,1664525)+1013904223>>>0)%n),checks=0;
+for(let k=1;k<=40;k++)for(let j=0;j<20;j++){let b=[0,...Array.from({length:k-1},()=>rand(2))];start(b);checks++}
+let examples=[];for(let b of [[0,0,0,0,0,0],[0,1,0,1,0,1],[0,0,1,1,0,0],[0,1,1,1,1,0]]){let z=start(b),hist=[];for(let t=0;t<10;t++){let a=step(z.q,z.c);hist.push({t,q:z.q,c:z.c,g:a.g});z={q:a.q,c:a.c}}examples.push({b,hist})}
+console.log(JSON.stringify({checks,examples}));

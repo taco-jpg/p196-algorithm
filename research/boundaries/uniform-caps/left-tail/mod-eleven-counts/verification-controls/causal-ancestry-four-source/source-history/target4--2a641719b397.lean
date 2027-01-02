@@ -1,0 +1,13 @@
+import P196.OriginalCountObserver.TenthModElevenFibreThirteen
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThirteen.stage34_actual_step
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThirteen.stage34_actual_has_ten_history
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThirteen.history_ten_thirteen_iff
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThirteen.domain_thirteen_iff
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThirteen.literal196_thirteen_unique
+
+#print axioms P196.OriginalCountObserver.TenthModElevenFibreThirteen.canonical_thirteen_unique

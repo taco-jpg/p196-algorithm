@@ -1,0 +1,35 @@
+import P196.OriginalCountObserver.ThirdModElevenAliasExclusion
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.original_predecessor_mem
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_predecessor_list
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_parent_predecessor_list
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_original_predecessor
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_parent_original_predecessor
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_grandparent_no_valid_parent
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_not_third_image
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_has_valid_two_step_history
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.actual_has_valid_third_history
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.third_image_has_bad_word
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.third_image_closed
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.third_image_original_closed
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.canonical_after_eight
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.history_domain_original_closed
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.history_domain_literal_all_times
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.alias_not_history_domain
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenAliasExclusion.literal196_alias_ne_all_times

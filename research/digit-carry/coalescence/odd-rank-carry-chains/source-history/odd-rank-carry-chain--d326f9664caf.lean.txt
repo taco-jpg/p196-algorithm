@@ -1,0 +1,125 @@
+import Std
+
+/-!
+Arithmetic core only. Standalone Lean 4.19 draft; NOT compiled in the
+author's runtime. The accompanying note supplies the ordinary decimal
+carry-to-pair-chain bridge at every actual width. No existence claim.
+-/
+namespace OddRankCarryChain
+
+def mass : List (Nat × Nat) → Nat
+  | [] => 0
+  | (a, b) :: xs => a + b + mass xs
+
+def chain (a b : Nat) : List (Nat × Nat) → Prop
+  | [] => True
+  | (c, d) :: xs => a + 10*b = 10*c + d ∧ chain c d xs
+
+theorem nextGood (a b c d : Nat)
+    (h : a + 10*b = 10*c + d)
+    (hg : (a + 10*b) % 11 = 0) :
+    (c + 10*d) % 11 = 0 := by
+  omega
+
+theorem pairLower (a b : Nat)
+    (hp : 0 < a+b) (hg : (a+10*b) % 11 = 0) :
+    2 ≤ a+b := by
+  omega
+
+theorem pairExact (a b : Nat)
+    (hm : a+b = 2) (hg : (a+10*b) % 11 = 0) :
+    a = 1 ∧ b = 1 := by
+  omega
+
+theorem zeroChain (xs : List (Nat × Nat)) (a b : Nat)
+    (hz : a+b = 0) (hc : chain a b xs) : mass xs = 0 := by
+  induction xs generalizing a b with
+  | nil => rfl
+  | cons x xs ih =>
+    rcases x with ⟨c,d⟩
+    change a+10*b = 10*c+d ∧ chain c d xs at hc
+    have hcd : c+d = 0 := by omega
+    have ht := ih c d hcd hc.2
+    simp only [mass]
+    omega
+
+theorem chainLower (xs : List (Nat × Nat)) (a b : Nat)
+    (hp : 0 < a+b) (hg : (a+10*b) % 11 = 0)
+    (hc : chain a b xs) : 2*xs.length ≤ mass xs := by
+  induction xs generalizing a b with
+  | nil => simp [mass]
+  | cons x xs ih =>
+    rcases x with ⟨c,d⟩
+    change a+10*b = 10*c+d ∧ chain c d xs at hc
+    have hp' : 0<c+d := by omega
+    have hg' := nextGood a b c d hc.1 hg
+    have hl := pairLower c d hp' hg'
+    have ht := ih c d hp' hg' hc.2
+    simp only [List.length_cons, mass]
+    omega
+
+theorem oddRankCarryLower (u : Nat) (xs : List (Nat × Nat))
+    (hc : chain u u xs) (hn : 0 < u+mass xs) :
+    2*xs.length+1 ≤ u+mass xs := by
+  have hu : 0<u := by
+    by_cases h : u = 0
+    · have hz : u+u = 0 := by omega
+      have hm := zeroChain xs u u hz hc
+      omega
+    · omega
+  have hp : 0<u+u := by omega
+  have hg : (u+10*u) % 11 = 0 := by omega
+  have ht := chainLower xs u u hp hg hc
+  omega
+
+-- r,s encode odd old/new ranks 2*r+1,2*s+1. The list contains
+-- exactly the reflected carry pairs of the destination rank.
+theorem massOneRankNonincrease (r s u : Nat)
+    (xs : List (Nat × Nat)) (hlen : xs.length=s)
+    (hc : chain u u xs)
+    (hdigits : 2*(2*r+1) = (2*s+1)+(u+mass xs)) :
+    s ≤ r := by
+  have hn : 0 < u+mass xs := by omega
+  have hb := oddRankCarryLower u xs hc hn
+  omega
+
+-- General mass balance: old rank P with mass m, new odd rank
+-- 2*s+1 with mass m'. Products passed as already-bound scalars.
+theorem newRankCarryBudget (oldMass newMass u : Nat)
+    (xs : List (Nat × Nat)) (hc : chain u u xs)
+    (hn : 0<u+mass xs)
+    (hdigits : 2*oldMass = newMass + (u+mass xs)) :
+    newMass + (2*xs.length+1) ≤ 2*oldMass := by
+  have hb := oddRankCarryLower u xs hc hn
+  omega
+
+-- If the carry-profile differences are bounded by nine, symmetry
+-- of their decimal derivative forces both reflected equalities.
+theorem smallReflection (a b c d : Int)
+    (ha : 0 ≤ a ∧ a ≤ 9) (hb : 0 ≤ b ∧ b ≤ 9)
+    (hc : 0 ≤ c ∧ c ≤ 9) (hd : 0 ≤ d ∧ d ≤ 9)
+    (he : a - 10*b = c - 10*d) :
+    a = c ∧ b = d := by
+  omega
+
+-- Maximum bound: at a maximal carry residue, nonnegative output
+-- mass and folded mass 18*m imply that the maximum is <= 2*m.
+theorem carryMax (m v M : Nat) (hv : v ≤ M)
+    (h : 10*M ≤ 18*m+v) : M ≤ 2*m := by
+  omega
+
+-- Exact first-moment identity, already divided by the odd rank.
+-- lc is the product of actual source length and uniform carry mass;
+-- moment is the ordinary first moment of carries divided by rank.
+theorem growthPalindromeMoment (m c lc moment : Int)
+    (h : 18*m = 20*c + 9*lc - 18*moment) :
+    c % 9 = 0 := by
+  omega
+
+theorem growthPalindromeSmallMassImpossible (m c lc moment : Int)
+    (hc : 1 ≤ c ∧ c ≤ 8)
+    (h : 18*m = 20*c + 9*lc - 18*moment) : False := by
+  have h9 := growthPalindromeMoment m c lc moment h
+  omega
+
+end OddRankCarryChain
