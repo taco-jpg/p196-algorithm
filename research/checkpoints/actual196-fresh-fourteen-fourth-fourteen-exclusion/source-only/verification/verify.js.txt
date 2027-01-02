@@ -1,0 +1,30 @@
+module.exports.verify=function(I,H,S){
+ const checks=[],check=(name,pass)=>checks.push({name,pass:!!pass});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const [k,p] of Object.entries(I.pins))check("whole "+k,eq(H(I[k]),p));
+ const G=I.graph,initial=G.original_result,added=G.additional_four_complete_rows,ranked=G.all_ranked_rows;
+ check("fixed width4 roots",G.invocation.width===4&&eq(G.invocation.roots,[[3,10,15,2],[3,10,17,7]]));
+ check("fixed1200 cap and no frontier",G.invocation.cap===1200&&initial.cap===1200&&initial.complete&&initial.acyclic&&initial.frontier.length===0&&initial.blocked===null);
+ check("eleven held and four new rows",initial.rows.length===11&&added.length===4&&ranked.length===15&&G.original_inverse_calls===15&&G.repeated_inverse_calls===0&&G.cap_increase===0&&G.original_14_column_W2_census_calls===0);
+ const rows=[...initial.rows,...added],by=new Map(ranked.map(r=>[r.word.join(","),r]));
+ for(const row of rows){const rank=by.get(row.word.join(","));check("row "+row.word.join(","),row.status==="COMPLETE_ROW"&&row.word.length===4&&row.word.every(x=>Number.isInteger(x)&&x>=0&&x<=18)&&row.word[0]>0&&!!rank);check("closed strict descent "+row.word.join(","),row.predecessors.every(p=>by.has(p.join(","))&&by.get(p.join(",")).rank<rank.rank));check("literal ranktree node "+row.word.join(","),I.pure.includes("(.node "+rank.key+" ["+row.word.join(",")+"] "+rank.rank)&&rank.key===row.word.reduce((a,d)=>19*a+d,1));}
+ check("root ranks1/4 and source ranks3/6",eq([[3,10,15,2],[3,10,17,7],[14,3,2,14],[14,3,11,14]].map(w=>by.get(w.join(",")).rank),[1,4,3,6]));
+ const pd=S.declarations(I.pure),ad=S.declarations(I.actual),pt=pd.filter(d=>d.kind==="theorem"),at=ad.filter(d=>d.kind==="theorem");
+ check("public pure0/0/5 and actual0/6 callers",eq(pt.map(d=>S.binders(d.raw_type).arguments.length),[0,0,5])&&eq(at.map(d=>S.binders(d.raw_type).arguments.length),[0,6])&&[...pt,...at].every(d=>!d.private));
+ check("original full inverse checker",I.pure.includes("CheckedRows rankTree (fastLongPred 4)")&&I.pure.includes("checked_long_path_bound (checkedRows_fast_to_long all_rows_checked) path selected"));
+ check("ordinary decide only",!/\b(sorry|admit|native_decide)\b|^axiom\b/m.test(S.mask(I.pure)+"\n"+S.mask(I.actual))&&I.pure.includes("unfold CheckedRows\n  decide"));
+ check("six original actual caller positions",eq(S.binders(at.find(d=>d.name==="supplied_fresh_fourteen_fourth_ne_fourteen").raw_type).arguments,["b","s","r","W","supplied","history"]));
+ check("whole second-earlier record FIRST",S.binders(at.at(-1).raw_type).result==="FreshFourteenSecondPreviousData b s r W ∧ ActualColumns b 3≠14");
+ check("same supplied canonical and columns",I.actual.includes(":= supplied.2.2.2.2")&&I.actual.includes(":= core.1.1")&&I.actual.includes("columnsD 3 (by omega)"));
+ check("no added age premise",I.actual.includes("have late : 12≤b := by")&&I.actual.includes("(early_no_fourteen ⟨b,by omega⟩) headActual")&&!S.binders(at.at(-1).raw_type).parameter_text.includes("late"));
+ check("exact seven-edge application",I.actual.includes("b (ActualWidth b) 4 7 d (by decide) (by omega) (by omega) canonical")&&I.actual.includes("fourth_fourteen_paths_bound 7 (2+9*a) q choice path"));
+ check("early twelve head diagnostics",I.early.length===12&&I.early.every((x,i)=>x.t===i&&x.head!==14));
+ check("early Lean statement exact",I.actual.includes("theorem early_no_fourteen : ∀ t : Fin 12, ActualHead t.val≠14 := by\n  decide"));
+ const strip=s=>s.replace(/^import \S+\n/gm,"").trim();
+ for(const k of ["parentFull","canonicalFull","pureAudit","own"])check("literal full-audit body "+k,I.full.includes(strip(I[k])));
+ const ids=S.declarations(I.full).map(d=>d.owner);check("no named full-audit declaration duplicates",new Set(ids).size===ids.length);
+ check("pure typed applications",S.auditExamples(I.pureAudit).length===3&&I.pureAudit.includes(".fourth_fourteen_paths_bound n c q choice path"));
+ check("actual typed applications",S.auditExamples(I.own).length===2&&I.own.includes("b s r W supplied history"));
+ check("all public queries exact",pt.every(d=>I.pureAudit.includes("#check "+d.owner)&&I.pureAudit.includes("#print axioms "+d.owner))&&at.every(d=>I.own.includes("#check "+d.owner)&&I.own.includes("#print axioms "+d.owner)));
+ return {schema:"Root95.Fresh14FourthFourteen.AuthorResult.v1",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,lean:"NOT_RUN",native:"NOT_RUN",inverse_reexecutions:0,original196:"OPEN"};
+};
