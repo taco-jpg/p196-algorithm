@@ -128,6 +128,32 @@ theorem derivative_source_safe (n A a M l Z : Nat)
     have hBD:100*B≤D*B:=Nat.mul_le_mul_right B hD
     omega
 
+/-- Palindromic positive outer coefficient with nonzero units. -/
+theorem pal_cap_phi (a A : Nat) (ha:0<a) (_hA:A<10^a) (hU:A%10≠0)
+    (hpal:paddedReverse a A=A) :
+    A+Phi a A=11*10^(a-1) := by
+  have hr:=reverse_predecessor_unit (a-1) A hU
+  rw [show a-1+1=a by omega,hpal] at hr
+  have hb:=paddedReverse_lt a (A-1)
+  have hp:10^a=10^(a-1)*10:=by
+    calc
+      _ = 10^(a-1+1) := by congr 1; omega
+      _ = _ := by rw [Nat.pow_succ]
+  unfold Phi
+  omega
+
+theorem nine_run_phi (a : Nat) (ha:2≤a) :
+    Phi a (10^a-1)=10^(a-1)+1 := by
+  have hD:100≤10^a:=Nat.pow_le_pow_right (by decide :0<10) ha
+  have h1:=reverse_high_zeros 1 (a-1) 1 (by decide)
+  rw [show 1+(a-1)=a by omega,show paddedReverse 1 1=1 by decide +kernel,Nat.mul_one] at h1
+  have hR:=reverse_complement a 1 (by omega)
+  rw [h1] at hR
+  unfold Phi
+  omega
+
+#print axioms pal_cap_phi
+#print axioms nine_run_phi
 #print axioms derivative_source_safe
 #print axioms inner_contact_interval
 #print axioms F_phi
