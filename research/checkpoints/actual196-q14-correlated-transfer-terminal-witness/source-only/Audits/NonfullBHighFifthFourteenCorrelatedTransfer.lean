@@ -1,0 +1,14 @@
+import P196.Actual196NongrowthAdjacency.NonfullBHighFifthFourteenCorrelatedTransfer
+
+namespace NonfullBFourteenCorrelatedTransferAudit
+open P196.Actual196NongrowthAdjacency.NonfullBHighFifthFourteenCorrelatedTransfer
+set_option autoImplicit false
+set_option Elab.async false
+example :
+    starts.contains witness9=true ∧
+    traceCheck witness9 [witness10,witness11,witness12,witness13]=true ∧
+    witness13.grammar=.done := by
+  exact P196.Actual196NongrowthAdjacency.NonfullBHighFifthFourteenCorrelatedTransfer.scalar_terminal_witness
+#check P196.Actual196NongrowthAdjacency.NonfullBHighFifthFourteenCorrelatedTransfer.scalar_terminal_witness
+#print axioms P196.Actual196NongrowthAdjacency.NonfullBHighFifthFourteenCorrelatedTransfer.scalar_terminal_witness
+end NonfullBFourteenCorrelatedTransferAudit

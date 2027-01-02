@@ -1,0 +1,23 @@
+function correlatedTransfer(){
+ const grammarNext=(s,x)=>{const rules={s00:[[4,"s01"],[7,"tail12"]],s01:[[9,"s01"],[14,"s11"],[17,"tail12"]],s11:[[14,"s10"],[17,"tail2"]],s10:[[4,"s00"],[9,"s10"],[7,"tail2"]],tail2:[[2,"done"]],tail12:[[12,"done"]],done:[]};return rules[s].filter(r=>r[0]===x).map(r=>r[1]);};
+ const cuts=(x,c)=>[0,1].filter(r=>x<=18&&c[0]<=1&&c[1]<=1&&c[1]===Math.floor((x+r)/10)).map(r=>[Math.floor((x+c[0])/10),r]);
+ const growing=(x,p,c)=>(x+c[0])%10+(p+c[1])%10;
+ const flat=(x,c,n)=>{const t=2*x+c[0]+n[1],k=10*(n[0]+c[1]);return k<=t&&t-k<=18?[t-k]:[]};
+ const key=s=>JSON.stringify(s);
+ function steps(s){const [pQ,pV,pU,cs,grammar]=s,[cq,ca,cf,ce,cv,cu,cg]=cs,out=[];
+  for(let Q=0;Q<=18;Q++)for(const q of cuts(Q,cq)){const A=growing(Q,pQ,cq);
+   for(const a of cuts(A,ca))for(const F of flat(A,ca,a))for(const f of cuts(F,cf))for(const E of flat(F,cf,f))for(const e of cuts(E,ce))for(const V of flat(E,ce,e))for(const v of cuts(V,cv)){const U=growing(V,pV,cv);
+    for(const u of cuts(U,cu)){const G=growing(U,pU,cu);for(const g of cuts(G,cg))for(const emitted of flat(G,cg,g))for(const nextGrammar of grammarNext(grammar,emitted))out.push({state:[Q,V,U,[q,a,f,e,v,u,g],nextGrammar],values:[Q,A,F,E,V,U,G,emitted]});}
+   }
+  }return out;
+ }
+ const initial=[];for(const p of[0,9])for(const qh of p===9?[1]:[0,1])for(const vh of[0,1])for(const uh of[0,1])initial.push([p,10,4,[[p===9?1:0,qh],[0,0],[1,0],[1,1],[1,vh],[0,uh],[1,1]],"s10"]);
+ function starts(){const out=[];for(const before of initial)for(const r of steps(before))if(r.state[4]==="s10"&&(before[0]===0?[3,4,12,13]:[12,13]).includes(r.state[0]))out.push({initial:before,...r});return out;}
+ function explore(limit){const startsRows=starts(),byKey=new Map(),nodes=[],queue=[],edges=[];function add(s,from,values){const k=key(s);if(byKey.has(k))return byKey.get(k);if(nodes.length>=limit)return null;const i=nodes.length;byKey.set(k,i);nodes.push({state:s,from,values,complete:false});queue.push(i);return i;}
+  const roots=[];for(const s of startsRows)roots.push({id:add(s.state,null,s.values),initial:s.initial});let blocked=0,accept=null;
+  for(let at=0;at<queue.length;at++){const i=queue[at];if(nodes[i].state[4]==="done"){accept=i;break;}const rr=steps(nodes[i].state),row=[];let full=true;for(const r of rr){const j=add(r.state,i,r.values);if(j===null){full=false;blocked++;}else row.push(j);}nodes[i].complete=full;edges[i]=row;if(blocked)break;}
+  let witness=null;if(accept!==null){const rev=[];let i=accept;while(i!==null){rev.push(i);i=nodes[i].from;}const ids=rev.reverse();const root=roots.find(r=>r.id===ids[0]);witness={root,ids,rows:ids.map(i=>nodes[i])};}
+  return{schema:"Root95Q14CorrelatedTransferDiagnostic_v1",scope:"Scalar overapproximation only; actual-row and original-language attachments NOT_PROVED; Lean source UNCOMPILED.",limit,initial_count:initial.length,root_count:startsRows.length,unique_roots:new Set(roots.map(r=>r.id)).size,nodes,edges,roots,blocked,complete:blocked===0&&accept===null,accept,witness};
+ }
+ return{initial,steps,starts,explore};
+}

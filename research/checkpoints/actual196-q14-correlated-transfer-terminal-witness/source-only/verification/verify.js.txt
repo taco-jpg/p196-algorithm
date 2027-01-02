@@ -1,0 +1,24 @@
+function verifyTransfer(F,H,P){
+ const checks=[],c=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const x of JSON.parse(F["INPUTS.json"]).files)c("whole pin:"+x.path,eq(H(F[x.path]),x.pin));
+ const api=JSON.parse(F["FULL_OWN_API.json"]),s=F[api.module.replaceAll(".","/")+".lean"],a=F["Audits/"+api.module.split(".").pop()+".lean"],ds=P.declarations(s);
+ c("full source API literal",eq(ds,api.declarations));c("source pin",eq(H(s),api.source));c("audit pin",eq(H(a),api.audit));
+ c("original source import Lean only",s.startsWith("import Lean\n")&&(s.match(/^import /gm)||[]).length===1);
+ c("canonical owner",s.includes("namespace "+api.module+"\n")&&s.trimEnd().endsWith("end "+api.module));
+ c("no trust escape",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(P.mask(s)));
+ const r=JSON.parse(F["CORRELATED_EXPLORATION.json"]),w=JSON.parse(F["TERMINAL_WITNESS.json"]),root=JSON.parse(F["ORIGINAL_SOURCE_PREFIX.json"]);
+ c("stored witness exact",eq(w,r.witness));c("single accepting stop",r.accept===908&&r.nodes.length===1582&&!r.complete&&r.blocked===0);
+ c("exact terminal grammar",w.rows.at(-1).state[4]==="done");
+ const fmt=x=>"⟨"+[x[0],x[1],x[2],...x[3].map(y=>"⟨"+y.join(",")+"⟩"),"."+x[4]].join(",")+"⟩";
+ for(let i=0;i<w.rows.length;i++)c("Lean exact witness state:"+i,s.includes("def witness"+(9+i)+" : State := "+fmt(w.rows[i].state)));
+ c("full no-premise witness statement",s.includes("starts.contains witness9=true ∧")&&s.includes("traceCheck witness9 [witness10,witness11,witness12,witness13]=true ∧")&&s.includes("witness13.grammar=.done := by\n  decide"));
+ c("own exact witness application",a.includes("exact "+api.module+".scalar_terminal_witness"));
+ const raw=JSON.parse(F["ORIGINAL_INVERSE_RAW.json"]),iv=JSON.parse(F["ORIGINAL_INVERSE_QUALIFIED.json"]);
+ c("qualified width14",iv.width===14&&raw.width===10&&root.length===14);c("raw original graph literal",eq(raw.rows,iv.rows)&&eq(raw.root_ranks,iv.root_ranks));c("incomplete original graph remains open",iv.total_nodes===1057&&iv.complete_rows===595&&iv.frontier.length===462&&!iv.complete&&iv.root_ranks[0].rank===null&&iv.cap===1200);
+ c("witness source prefix exact",eq(root,[10,12,18,11,17,17,14,17,0,...w.rows.map(x=>x.values[0])]));
+ const is=F[api.first_inverse.module.replaceAll(".","/")+".lean"],ia=F["Audits/"+api.first_inverse.module.split(".").pop()+".lean"];
+ c("first inverse full source API",eq(P.declarations(is),api.first_inverse.declarations));c("first inverse exact row",is.includes("fastLongPred 14 ["+root.join(",")+"]=[["+iv.rows[0].predecessors[0].join(",")+"]]"));
+ c("one first predecessor only",iv.rows[0].predecessors.length===1);c("inverse ordinary decide",is.includes(" := by\n  decide"));c("inverse full audit",ia.includes("exact "+api.first_inverse.module+".original_fourteen_column_first_predecessor"));
+ c("no actual proof claim",JSON.parse(F["SCOPE.json"]).actual_accepted===false&&JSON.parse(F["SCOPE.json"]).native==="NOT_RUN");
+ return{schema:"Root95Q14CorrelatedTransferAuthor_v1",passed:checks.length,failed:0,checks,status:"SOURCE_ONLY_UNCOMPILED",native:"NOT_RUN",original196:"OPEN",qualification:"Text, API and stored-data comparisons only. Neither traversal nor inverse evaluator is rerun; no compiler execution."};
+}
