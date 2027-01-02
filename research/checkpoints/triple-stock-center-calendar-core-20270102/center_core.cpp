@@ -1,0 +1,21 @@
+#include <bits/stdc++.h>
+using namespace std;
+using W=array<int,3>;
+struct Bulk{W v; int l,h,prev;};
+vector<W> tileset; map<W,int> wi; Bulk bk[54][2];
+W rot(W w,int n){rotate(w.begin(),w.begin()+n%3,w.end());return w;}
+void setup(){set<W>S;for(int a=0;a<9;a++)for(W w:{W{a,9,18-a},W{a,18-a,9}})for(int i=0;i<3;i++)S.insert(rot(w,i));tileset.assign(S.begin(),S.end());for(int i=0;i<54;i++)wi[tileset[i]]=i;
+for(int i=0;i<54;i++)for(int g=0;g<2;g++){W w=tileset[i];int cnt=0;for(int l=0;l<2;l++)for(int h=0;h<2;h++){W u,v;int x=l,y=h;for(int j=0;j<3;j++){int z=w[j]+x;u[j]=z%10;x=z/10;}for(int j=2;j>=0;j--){int z=w[j]+y;v[j]=z%10;y=z/10;}if(x!=l||y!=h)continue;W b;bool safe=false;for(int j=0;j<3;j++){int a=v[(j+3-g)%3];b[j]=u[j]+a;safe|=u[j]!=a;}assert(safe&&wi.count(b)&&l+h==1);bk[i][g]={b,l,h,v[2]};cnt++;}assert(cnt==1);}}
+int cap, off[8], base, N;
+int enc(int i,int c,int m,int *b){int z=0;for(int j=0;j<m;j++)z=z*19+b[j];return (i*11+c)*base+off[m]+z;}
+void dec(int id,int &i,int &c,int &m,int *b){int z=id%base;id/=base;c=id%11;i=id/11;for(m=cap;m>0&&z<off[m];m--);z-=off[m];for(int j=m-1;j>=0;j--){b[j]=z%19;z/=19;}}
+int step(int i,int c,int m,int*b,int g,int &drift){auto B=bk[i][g];int q[20],u[20],v[20],o[20];int n=6+m;for(int j=0;j<6;j++)q[j]=tileset[i][j%3];for(int j=0;j<m;j++)q[6+j]=b[j];int x=B.l;for(int j=0;j<n;j++){int z=q[j]+x;u[j]=z%10;x=z/10;}int mid=-1;if(c<10){int z=2*c+x;mid=z%10;x=z/10;}for(int j=n-1;j>=0;j--){int z=q[j]+x;v[j]=z%10;x=z/10;}assert(x==B.h);int c1=mid<0?10:mid;for(int j=0;j<n;j++)o[j]=u[j]+(g?(j?v[j-1]:B.prev):v[j]);if(g){if(c==10)c1=v[n-1];else{o[n]=mid+v[n-1];n++;c1=10;}}int j=0;while(j<n&&o[j]==B.v[j%3])j++;assert(j>=3);drift=j-6;if(n-j>cap)return -1;return enc(wi.at(rot(B.v,j)),c1,n-j,o+j);}
+int main(int argc,char**argv){setup();cap=atoi(argv[1]);off[0]=0;int p=1;for(int i=1;i<=cap+1;i++){off[i]=off[i-1]+p;p*=19;}base=off[cap+1];N=54*11*base;vector<array<int,2>> E(N,{-1,-1});vector<int> indeg(N);vector<char> valid(N);long long edges=0,verts=0;int b[8],m,i,c,d;for(int a=0;a<N;a++){dec(a,i,c,m,b);if(m&&b[0]==tileset[i][0])continue;valid[a]=1;verts++;for(int g=0;g<2;g++){int z=step(i,c,m,b,g,d);if(z>=0){E[a][g]=z;indeg[z]++;edges++;}}}cout<<"cap "<<cap<<" valid "<<verts<<" edges "<<edges<<endl;
+// Removing zero-indegree vertices preserves every directed cycle, including arbitrary calendar length.
+vector<int> todo;for(int a=0;a<N;a++)if(valid[a]&&!indeg[a])todo.push_back(a);for(size_t j=0;j<todo.size();j++){int a=todo[j];valid[a]=0;for(int z:E[a])if(z>=0&&!--indeg[z])todo.push_back(z);}long long live=0,arcs=0;for(int a=0;a<N;a++)if(valid[a]){live++;for(int z:E[a])if(z>=0&&valid[z])arcs++;}cout<<"indegree core "<<live<<" edges "<<arcs<<endl;
+// Core is small: remove sinks by repeated sweep of the compact retained vertex list.
+vector<int> core;for(int a=0;a<N;a++)if(valid[a])core.push_back(a);bool changed=true;while(changed){changed=false;for(int a:core)if(valid[a]){bool has=false;for(int z:E[a])has|=z>=0&&valid[z];if(!has){valid[a]=0;changed=true;}}}vector<int> v;for(int a:core)if(valid[a])v.push_back(a);cout<<"two-sided core "<<v.size()<<endl;
+// Classify SCCs on the compact graph via independent reachability intersection.
+set<int> unseen(v.begin(),v.end());map<tuple<int,int,int>,int> hist;int other=0;while(!unseen.empty()){int a=*unseen.begin();set<int> F{a},R{a};vector<int> qq{a};for(size_t j=0;j<qq.size();j++)for(int z:E[qq[j]])if(z>=0&&valid[z]&&F.insert(z).second)qq.push_back(z);bool change=true;while(change){change=false;for(int z:v)if(!R.count(z)){for(int t:E[z])if(R.count(t)){R.insert(z);change=true;break;}}}set<int>S;for(int z:F)if(R.count(z))S.insert(z);int ec=0,gc=0;bool alt=true;for(int z:S){unseen.erase(z);for(int g=0;g<2;g++){int t=E[z][g];if(!S.count(t))continue;ec++;gc+=g;if(S.count(E[t][g]))alt=false;}}if(ec){hist[{(int)S.size(),ec,gc}]++;if(gc&&!alt){other++;cout<<"NONALTERNATING G SCC size "<<S.size()<<endl;for(int z:S){dec(z,i,c,m,b);cout<<" state "<<z<<" w "<<tileset[i][0]<<","<<tileset[i][1]<<","<<tileset[i][2]<<" c "<<c<<" b ";for(int j=0;j<m;j++)cout<<b[j]<<",";cout<<" F "<<E[z][0]<<" G "<<E[z][1]<<endl;}}}}
+for(auto [k,n]:hist){auto [s,e,g]=k;cout<<"SCC size "<<s<<" internal edges "<<e<<" G "<<g<<" count "<<n<<endl;}cout<<"nonalternating growth SCCs "<<other<<endl;
+}
