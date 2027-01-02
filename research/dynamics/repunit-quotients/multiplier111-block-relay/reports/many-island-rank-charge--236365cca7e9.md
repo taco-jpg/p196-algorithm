@@ -1,0 +1,21 @@
+# Multiplier-111 many-island rank charge
+
+This extends the preceding block relay's scoped divisor obstruction to arbitrary numbers of symmetric alternating 6/7 islands, all runs of length at least two. It is not a general Lychrel exclusion.
+
+Use the notation B=1000, U_j=(B^j-1)/999, C, K0,K1,K2 of the multiplier-111 relay. Let the palindromic tape be 9 6^(a0) 7^(b1) 6^(a1) ... 7^(bd) 6^(ad) 9, with a,b positive, symmetric under reflection, and all a,b>=2. There are d descent boundaries 7->6 in units-first order; denote reversed block exponents of those boundaries by j_1,...,j_d (the boundary index i has j=m-i). As before the K2 convolution carry H consists of the two first groups 011,111, interior 111e(p)-[p=7,q=6], final 112, and tail100. Thus H mod37 =1-d. Since T^3(n0)=111(K2+R K2)-99H, divisibility by111 at this third step occurs precisely when d=1+37k.
+
+For that congruence class H=111Ebase-100(B^m-1)-sum_l(B^(j_l)-1)+(B-1)-37k, Ebase=C-5U_m+B^m-3B^(m-1)-4. Exact substitution gives
+
+K3=2321C-495U_m+198(B^(m-1)+1)+891(sum_l U_(j_l)-1)+33k.
+
+In particular its low outer block coefficient is 20592+33000k; normalized low block592, incoming block carry into next block 20+33k. Its high outer coefficient is 20592, independent of k.
+
+For a stock block of symbol c in {6,7}, let r count remaining reversed descents. A(c,r)=2321c-495+891r is its unnormalized base-1000 coefficient. In units-first order the first 6 stock has r=d; each 6->7 switch decreases r by one and each 7->6 retains r. This follows by reversing the descent positions in a palindromic tape, so a reversed descent falls at the 6->7 switch. Define k(c,r)=floor((A(c,r)-1)/999) and z(c,r)=A(c,r)-999k(c,r). Then k(c,r+37)=k(c,r)+33 and z(c,r+37)=z(c,r). Across a boundary, the new block emits z_new+k_old-k_new and outgoing carry k_new. Indeed |k_old-k_new|<=3, and the 37 explicit canonical residues for both symbols have distance at least11 from 0/1000, so no base1000 wrap. Subsequent blocks emit z_new unchanged. The first 6 stock emits342 then336 (because its phase is r=1 mod37 and incoming block carry differs from its canonical carry by6). The last 6 stock at r=0 emits canonical444 after first perturbed block, and the high boundary emits605, prefix20. This proves exact true decimal K3 geometry for all lengths and all ranks. In particular n3 still has leading22 and trailing12, so is nonpalindromic.
+
+To compute the next actual reversed carry H3, a steady repeated canonical block z has a constant entering/outgoing convolution carry e=floor(digitSum(z)/9). Indeed digitSum(z) is 3 mod9 for c6 and 2 mod9 for c7, never an ambiguous threshold, and the raw sum of three consecutive digits within a periodic block is its digit sum. A transition from canonical u to canonical w via perturbed first block v produces two three-carry groups (using previous actual block's last two digits and entering carry); after these the outgoing carry is e(w), as the third digit in the second block sees exactly digitSum(w). All extra copies therefore contribute 111e(w), zero mod37. The low boundary charge is011+111=122=11 mod37; high boundary605 and prefix20 give 111 and000, hence zero.
+
+The exact period of 37 rank transitions r=1..37 consists of
+6,r -> 7,r-1 -> 6,r-1.
+The attached exact arithmetic checker evaluates these using original digit convolution, not a free carry choice. Sum of their four emitted carry-group integers (two groups per boundary) over all 37 ranks is 19906=37*538; at rank1 alone the sum is 656=27 mod37. Periodicity is exact by the rank+37 identity (both normalized block differences and convolution carries repeat). Therefore all d=1+37k island tapes have H3 mod37 =11+27=1, independent of all lengths. The actual next numeric reversal has g=0 since K3's leading two digits20 give 111K3 no extra overflow. Hence T^4(n0)=111(K3+R K3)-99H3 =12 mod111, exactly as for one island. Padding conventions are fixed by the true leading20 prefix, low592 block and final convolution exhaustion.
+
+The entire rank-period extension therefore stays in divisor-111 through three genuine nonpalindromic clocks but is forced out at the fourth, for every possible nondepleting number of these phase cycles. No claim about other rank palettes or a Lychrel existence result.

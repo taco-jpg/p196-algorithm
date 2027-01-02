@@ -1,0 +1,485 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+Same-next signed-packet compensation. Uses the repository's original
+natural-number reversal and canonical decimal digit semantics.
+No assertion of an infinite Lychrel orbit.
+-/
+namespace P196.ResidueReembedding
+open DecimalDigits
+
+abbrev Digs := Nat → Nat
+
+def setD (d : Digs) (i a : Nat) : Digs := fun j => if j = i then a else d j
+
+def weight (W i : Nat) : Int := (10 : Int)^i - (10 : Int)^(W-1-i)
+
+theorem setD_outside (d : Digs) (W i a : Nat) (h : W ≤ i) :
+    value (setD d i a) W = value d W := by
+  apply value_congr
+  intro j hj
+  simp [setD, show j ≠ i by omega]
+
+theorem setD_value (d : Digs) (W i a : Nat) (hi : i < W) :
+    (value (setD d i a) W : Int) = (value d W : Int) +
+      ((a : Int) - (d i : Int)) * (10 : Int)^i := by
+  induction W with
+  | zero => omega
+  | succ W ih =>
+    by_cases he : i = W
+    · subst i
+      simp only [value, Int.natCast_add, Int.natCast_mul, Int.natCast_pow]
+      rw [setD_outside d W W a (by omega)]
+      simp [setD, Int.sub_mul]
+      omega
+    · have hlt : i < W := by omega
+      simp only [value, Int.natCast_add, Int.natCast_mul, Int.natCast_pow]
+      rw [ih hlt]
+      simp only [setD, if_neg (Ne.symm he)]
+      omega
+
+structure Edit where
+  i : Nat
+  before : Nat
+  after : Nat
+  deriving DecidableEq
+
+def edit (W : Nat) (d : Digs) (e : Edit) : Digs :=
+  setD (setD d e.i e.after) (W-1-e.i) (columnSum d W e.i - e.after)
+
+def Valid (W : Nat) (d : Digs) (e : Edit) : Prop :=
+  0 < e.i ∧ 2*e.i < W-1 ∧ d e.i = e.before ∧ e.after ≤ 9 ∧
+  e.after ≤ columnSum d W e.i ∧ columnSum d W e.i - e.after ≤ 9
+
+def delta (W : Nat) (e : Edit) : Int :=
+  ((e.after : Int) - (e.before : Int)) * weight W e.i
+
+theorem edit_unchanged (W : Nat) (d : Digs) (e : Edit) (j : Nat)
+    (hlo : j ≠ e.i) (hhi : j ≠ W-1-e.i) : edit W d e j = d j := by
+  simp [edit, setD, hlo, hhi]
+
+theorem edit_q (W : Nat) (d : Digs) (e : Edit) (h : Valid W d e)
+    (j : Nat) (hj : j < W) : columnSum (edit W d e) W j = columnSum d W j := by
+  obtain ⟨hp, hsep, hb, ha, hle, hhi⟩ := h
+  have hdiff : e.i ≠ W-1-e.i := by omega
+  have hsym : W-1-(W-1-j)=j := by omega
+  by_cases h1 : j=e.i
+  · subst j
+    have hmirror : W-1-(W-1-e.i)=e.i := by omega
+    simp only [columnSum, reflected] at hle ⊢
+    simp [edit, setD, hdiff, Nat.add_sub_of_le hle, columnSum, reflected]
+  · by_cases h2 : j=W-1-e.i
+    · subst j
+      have hmirror : W-1-(W-1-e.i)=e.i := by omega
+      simp only [columnSum, reflected] at hle ⊢
+      simp [edit, setD, hdiff, hmirror, columnSum, reflected]
+      omega
+    · have h3 : W-1-j ≠ e.i := by omega
+      have h4 : W-1-j ≠ W-1-e.i := by omega
+      simp only [columnSum, reflected]
+      rw [edit_unchanged W d e j h1 h2, edit_unchanged W d e (W-1-j) h3 h4]
+
+theorem edit_bounded (W : Nat) (d : Digs) (e : Edit)
+    (hd : ∀ j, j < W → d j ≤ 9) (h : Valid W d e) :
+    ∀ j, j < W → edit W d e j ≤ 9 := by
+  obtain ⟨hp, hsep, hb, ha, hle, hhi⟩ := h
+  intro j hj
+  by_cases h1 : j=e.i
+  · subst j
+    have hdiff : e.i ≠ W-1-e.i := by omega
+    simpa [edit, setD, hdiff] using ha
+  · by_cases h2 : j=W-1-e.i
+    · subst j
+      simpa [edit, setD] using hhi
+    · rw [edit_unchanged W d e j h1 h2]
+      exact hd j hj
+
+theorem edit_leading (W : Nat) (d : Digs) (e : Edit) (h : Valid W d e) :
+    edit W d e (W-1) = d (W-1) := by
+  obtain ⟨hp, hsep, _⟩ := h
+  exact edit_unchanged W d e (W-1) (by omega) (by omega)
+
+theorem edit_value (W : Nat) (d : Digs) (e : Edit) (h : Valid W d e) :
+    (value (edit W d e) W : Int) = (value d W : Int) + delta W e := by
+  obtain ⟨hp, hsep, hb, ha, hle, hhi⟩ := h
+  unfold edit
+  rw [setD_value _ W _ _ (by omega), setD_value _ W _ _ (by omega)]
+  have hdiff : W-1-e.i ≠ e.i := by omega
+  simp only [setD, if_neg hdiff]
+  rw [Int.ofNat_sub hle]
+  simp only [columnSum, reflected, Int.natCast_add, delta, weight, ← hb]
+  -- the high digit adjustment is the negative of the low adjustment
+  have hcancel : ((d e.i : Int) + (d (W-1-e.i) : Int) - (e.after : Int) -
+       (d (W-1-e.i) : Int)) = (d e.i : Int) - (e.after : Int) := by omega
+  rw [hcancel, Int.mul_sub]
+  simp only [Int.sub_mul]
+  omega
+
+def execute (W : Nat) (d : Digs) : List Edit → Digs
+  | [] => d
+  | e :: es => execute W (edit W d e) es
+
+def total (W : Nat) : List Edit → Int
+  | [] => 0
+  | e :: es => delta W e + total W es
+
+theorem valid_other (W : Nat) (d : Digs) (e f : Edit)
+    (he : Valid W d e) (hf : Valid W d f) (h : e.i ≠ f.i) : Valid W (edit W d e) f := by
+  obtain ⟨hp, hsep, hb, ha, hle, hhi⟩ := hf
+  have hsepE := he.2.1
+  have hpos : f.i ≠ W-1-e.i := by omega
+  have hval := edit_unchanged W d e f.i (Ne.symm h) hpos
+  have hq := edit_q W d e he f.i (by omega)
+  exact ⟨hp, hsep, hval.trans hb, ha, by rwa [hq], by rwa [hq]⟩
+
+theorem execute_exact (W : Nat) (d : Digs) (es : List Edit)
+    (hd : ∀ j, j < W → d j ≤ 9)
+    (hv : ∀ e, e ∈ es → Valid W d e)
+    (hn : es.Pairwise (fun e f => e.i ≠ f.i)) :
+    (∀ j, j < W → execute W d es j ≤ 9) ∧
+    (∀ j, j < W → columnSum (execute W d es) W j = columnSum d W j) ∧
+    execute W d es (W-1) = d (W-1) ∧
+    (value (execute W d es) W : Int) = (value d W : Int) + total W es := by
+  induction es generalizing d with
+  | nil => exact ⟨hd, fun _ _ => rfl, rfl, by simp [execute, total]⟩
+  | cons e es ih =>
+    have he := hv e (by simp)
+    have hn' := List.pairwise_cons.mp hn
+    have hv' : ∀ f, f ∈ es → Valid W (edit W d e) f := by
+      intro f hf
+      exact valid_other W d e f he (hv f (by simp [hf])) (hn'.1 f hf)
+    obtain ⟨hb, hq, hl, hval⟩ := ih (edit W d e) (edit_bounded W d e hd he) hv' hn'.2
+    refine ⟨hb, ?_, ?_, ?_⟩
+    · intro j hj
+      exact (hq j hj).trans (edit_q W d e he j hj)
+    · exact hl.trans (edit_leading W d e he)
+    · simp only [execute, total]
+      rw [hval, edit_value W d e he]
+      omega
+
+theorem exact_same_next (W : Nat) (d f : Digs)
+    (hd : ∀ j, j < W → d j ≤ 9) (hf : ∀ j, j < W → f j ≤ 9)
+    (hld : 0 < d (W-1)) (hlf : 0 < f (W-1))
+    (hq : ∀ j, j < W → columnSum d W j = columnSum f W j) :
+    Lychrel196.step (value d W) = Lychrel196.step (value f W) := by
+  rw [Lychrel196.step, Lychrel196.step, reverse10_value d W hd (Or.inr hld),
+    reverse10_value f W hf (Or.inr hlf), ← value_add, ← value_add]
+  exact value_congr _ _ W hq
+
+/-- Arbitrary independent signed pair moves preserve the literal successor, true
+leading width and every used mirrored digit sum, with exact signed difference. -/
+theorem execute_same_next (W : Nat) (d : Digs) (es : List Edit)
+    (hd : ∀ j, j < W → d j ≤ 9) (hl : 0 < d (W-1))
+    (hv : ∀ e, e ∈ es → Valid W d e)
+    (hn : es.Pairwise (fun e f => e.i ≠ f.i)) :
+    Lychrel196.step (value (execute W d es) W) = Lychrel196.step (value d W) ∧
+    (value (execute W d es) W : Int) = (value d W : Int) + total W es := by
+  obtain ⟨hb, hq, hlead, hval⟩ := execute_exact W d es hd hv hn
+  exact ⟨exact_same_next W _ _ hb hd (hlead ▸ hl) hl hq, hval⟩
+
+/-- Every position outside the selected mirrored pairs is fixed, including the true center. -/
+theorem execute_unchanged (W : Nat) (d : Digs) (es : List Edit) (j : Nat)
+    (h : ∀ e, e ∈ es → j ≠ e.i ∧ j ≠ W-1-e.i) : execute W d es j = d j := by
+  induction es generalizing d with
+  | nil => rfl
+  | cons e es ih =>
+    have he := h e (by simp)
+    change execute W (edit W d e) es j = d j
+    rw [ih _ (fun f hf => h f (by simp [hf]))]
+    exact edit_unchanged W d e j he.1 he.2
+
+theorem execute_center (W : Nat) (d : Digs) (es : List Edit) (j : Nat)
+    (hcenter : 2*j = W-1)
+    (hv : ∀ e, e ∈ es → Valid W d e) : execute W d es j = d j := by
+  apply execute_unchanged
+  intro e he
+  have hsep := (hv e he).2.1
+  omega
+
+/-- The adjacent reflected-weight identity, at the true physical width. -/
+theorem weight_step (W i : Nat) (hi : i+1 < W) :
+    10 * weight W (i+1) - weight W i = 99 * (10 : Int)^i := by
+  unfold weight
+  have h : W-1-i = (W-1-(i+1))+1 := by omega
+  rw [h, Int.pow_succ, Int.pow_succ]
+  simp only [Int.mul_sub, Int.sub_mul, Int.mul_assoc]
+  have h1 : 10 * (10 : Int)^i * 10 = 100 * (10 : Int)^i := by omega
+  have h2 : 10 * (10 : Int)^i * 10 - (10 : Int)^i = 99 * (10 : Int)^i := by
+    rw [h1]; omega
+  -- commute the left multiplier and use the exact decimal coefficient
+  simp only [Int.mul_comm 10 ((10 : Int)^i), Int.mul_comm 10 ((10 : Int)^(W-1-(i+1)))]
+  omega
+
+/-- Signed modular congruence, expressed using integer divisibility. -/
+def Cong (m x y : Int) : Prop := m ∣ x-y
+
+theorem cong_refl (m x : Int) : Cong m x x := by simp [Cong]
+
+theorem cong_add {m a b c d : Int} (h₁ : Cong m a b) (h₂ : Cong m c d) :
+    Cong m (a+c) (b+d) := by
+  unfold Cong at *
+  have h := Int.dvd_add h₁ h₂
+  have he : a+c-(b+d) = (a-b)+(c-d) := by omega
+  rwa [he]
+
+theorem cong_trans {m a b c : Int} (h₁ : Cong m a b) (h₂ : Cong m b c) :
+    Cong m a c := by
+  unfold Cong at *
+  have h := Int.dvd_add h₁ h₂
+  have he : a-c = (a-b)+(b-c) := by omega
+  rwa [he]
+
+theorem cong_mul (k : Int) {m a b : Int} (h : Cong m a b) :
+    Cong m (k*a) (k*b) := by
+  unfold Cong at *
+  rw [← Int.mul_sub]
+  obtain ⟨z,hz⟩ := h
+  refine ⟨k*z, ?_⟩
+  rw [hz]
+  simp [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+
+theorem pow10_add (i j : Nat) : (10 : Int)^(i+j) = (10 : Int)^i * (10 : Int)^j := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [show i+(j+1)=i+j+1 by omega, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]
+
+/-- A period p of decimal powers also gives a period of reflected signed weights,
+without changing the actual source width. -/
+theorem weight_period (m : Int) (W i p : Nat) (hi : i+p < W)
+    (hm : m ∣ (10 : Int)^p-1) : Cong m (weight W (i+p)) (weight W i) := by
+  unfold Cong weight
+  have h : W-1-i = (W-1-(i+p))+p := by omega
+  rw [h, pow10_add, pow10_add]
+  have hEq : (10 : Int)^i * 10^p - 10^(W-1-(i+p)) -
+      (10^i - 10^(W-1-(i+p))*10^p) =
+      (10^p-1)*(10^i + 10^(W-1-(i+p))) := by
+    simp only [Int.sub_mul, Int.mul_add, Int.one_mul]
+    rw [Int.mul_comm ((10 : Int)^p) ((10 : Int)^i),
+      Int.mul_comm ((10 : Int)^p) ((10 : Int)^(W-1-(i+p)))]
+    omega
+  rw [hEq]
+  obtain ⟨z,hz⟩ := hm
+  refine ⟨z*(10^i+10^(W-1-(i+p))), ?_⟩
+  rw [hz, Int.mul_assoc]
+
+theorem weight_period_multiple (m : Int) (W i p t : Nat)
+    (hi : i+p*t < W) (hm : m ∣ (10 : Int)^p-1) :
+    Cong m (weight W (i+p*t)) (weight W i) := by
+  induction t with
+  | zero => simpa using cong_refl m (weight W i)
+  | succ t ih =>
+    have h : i+p*(t+1) = (i+p*t)+p := by rw [Nat.mul_succ]; omega
+    rw [h]
+    apply cong_trans (weight_period m W (i+p*t) p (by omega) hm)
+    apply ih
+    omega
+
+structure Group where
+  rank : Nat
+  digit : Nat
+  neg : Nat
+  pos : List Nat
+  deriving DecidableEq
+
+def Group.moves (g : Group) : List Edit :=
+  ⟨g.neg, 9, 9-g.digit⟩ :: g.pos.map (fun i => ⟨i, 0, g.digit⟩)
+
+def Group.target (g : Group) : Int := 99 * (g.digit : Int) * (10 : Int)^g.rank
+
+def Group.Good (m : Int) (W : Nat) (g : Group) : Prop :=
+  g.rank+1 < W ∧ g.digit ≤ 9 ∧ g.pos.length = 10 ∧
+  Cong m (weight W g.neg) (weight W g.rank) ∧
+  (∀ i, i ∈ g.pos → Cong m (weight W i) (weight W (g.rank+1)))
+
+theorem positive_moves (m : Int) (W k r : Nat) (ps : List Nat)
+    (hp : ∀ i, i ∈ ps → Cong m (weight W i) (weight W r)) :
+    Cong m (total W (ps.map (fun i => ⟨i, 0, k⟩)))
+      ((ps.length : Int)*(k : Int)*weight W r) := by
+  induction ps with
+  | nil => simp [total, Cong]
+  | cons i ps ih =>
+    have h1 := cong_mul (k : Int) (hp i (by simp))
+    have h2 := ih (fun j hj => hp j (by simp [hj]))
+    have h := cong_add h1 h2
+    simp only [List.map_cons, total, delta, Int.natCast_zero, Int.sub_zero,
+      List.length_cons, Int.natCast_add, Int.natCast_one]
+    have hEq : ((ps.length : Int)+1)*(k : Int)*weight W r =
+        (k : Int)*weight W r + (ps.length : Int)*(k : Int)*weight W r := by
+      rw [Int.add_mul, Int.add_mul, Int.one_mul]
+      omega
+    rw [hEq]
+    exact h
+
+theorem group_compensation (m : Int) (W : Nat) (g : Group) (h : g.Good m W) :
+    Cong m (total W g.moves) g.target := by
+  obtain ⟨hr,hk,hn,hneg,hpos⟩ := h
+  have h1 := cong_mul (-(g.digit : Int)) hneg
+  have h2 := positive_moves m W g.digit (g.rank+1) g.pos hpos
+  rw [hn] at h2
+  have h := cong_add h1 h2
+  unfold Group.moves total delta
+  rw [Int.ofNat_sub hk]
+  change Cong m ((9-(g.digit : Int)-9)*weight W g.neg +
+    total W (g.pos.map (fun i => ⟨i, 0, g.digit⟩))) g.target
+  have hnegEq : (9-(g.digit : Int)-9) = -(g.digit : Int) := by omega
+  rw [hnegEq]
+  have heq : -(g.digit : Int) * weight W g.rank +
+      10 * (g.digit : Int) * weight W (g.rank+1) = g.target := by
+    unfold Group.target
+    have hwt := weight_step W g.rank hr
+    have hmul := congrArg (fun x : Int => (g.digit : Int)*x) hwt
+    simp only [Int.mul_sub, ← Int.mul_assoc] at hmul
+    rw [Int.mul_comm (g.digit : Int) 10, Int.mul_comm (g.digit : Int) 99] at hmul
+    rw [Int.neg_mul]
+    omega
+  rw [← heq]
+  exact h
+
+def groupMoves : List Group → List Edit
+  | [] => []
+  | g::gs => g.moves ++ groupMoves gs
+
+def groupTarget : List Group → Int
+  | [] => 0
+  | g::gs => g.target + groupTarget gs
+
+theorem total_append (W : Nat) (a b : List Edit) :
+    total W (a++b) = total W a+total W b := by
+  induction a with
+  | nil => simp [total]
+  | cons e es ih => simp [total, ih, Int.add_assoc]
+
+theorem groups_compensation (m : Int) (W : Nat) (gs : List Group)
+    (hg : ∀ g, g ∈ gs → g.Good m W) : Cong m (total W (groupMoves gs)) (groupTarget gs) := by
+  induction gs with
+  | nil => simp [total, groupMoves, groupTarget, Cong]
+  | cons g gs ih =>
+    simp only [groupMoves, groupTarget, total_append]
+    exact cong_add (group_compensation m W g (hg g (by simp)))
+      (ih (fun f hf => hg f (by simp [hf])))
+
+/-- Simultaneous compensation of independently chosen signed packets, with
+additional arbitrary disjoint outer-defect edits. Every operation is on actual
+canonical digits, so the true center, width and physical successor are retained. -/
+theorem physical_multi_rank_compensation (W : Nat) (d : Digs) (m : Int)
+    (gs : List Group) (extra : List Edit)
+    (hd : ∀ j, j < W → d j ≤ 9) (hl : 0 < d (W-1))
+    (hg : ∀ g, g ∈ gs → g.Good m W)
+    (hv : ∀ e, e ∈ groupMoves gs ++ extra → Valid W d e)
+    (hn : (groupMoves gs ++ extra).Pairwise (fun e f => e.i ≠ f.i)) :
+    let f := execute W d (groupMoves gs ++ extra)
+    Lychrel196.step (value f W) = Lychrel196.step (value d W) ∧
+    Cong m (value f W : Int) ((value d W : Int)+groupTarget gs+total W extra) ∧
+    (∀ j, j < W → columnSum f W j = columnSum d W j) ∧
+    (∀ j, 2*j = W-1 → f j = d j) ∧
+    f (W-1) = d (W-1) := by
+  dsimp only
+  have h := execute_same_next W d (groupMoves gs ++ extra) hd hl hv hn
+  obtain ⟨hb,hq,hlead,hval⟩ := execute_exact W d (groupMoves gs ++ extra) hd hv hn
+  refine ⟨h.1, ?_, hq, fun j hj => execute_center W d _ j hj hv, hlead⟩
+  rw [hval, total_append]
+  have hc := cong_add (cong_refl m (value d W : Int))
+    (cong_add (groups_compensation m W gs hg) (cong_refl m (total W extra)))
+  simpa only [Int.add_assoc] using hc
+
+/-- Explicit period-spaced geometry, independent of the rank and the digit. -/
+def periodGroup (p r k : Nat) : Group :=
+  ⟨r,k,r+p,(List.range 10).map (fun t => r+1+p*(t+2))⟩
+
+theorem periodGroup_good (m : Int) (W p r k : Nat)
+    (hp : 0 < p) (hr : r < p) (hk : k ≤ 9) (hW : 12*p < W)
+    (hm : m ∣ (10 : Int)^p-1) : (periodGroup p r k).Good m W := by
+  refine ⟨by dsimp [periodGroup]; omega, hk, by simp [periodGroup], ?_, ?_⟩
+  · exact weight_period m W r p (by omega) hm
+  · intro i hi
+    simp only [periodGroup, List.mem_map] at hi
+    obtain ⟨t,ht,rfl⟩ := hi
+    have ht' := List.mem_range.mp ht
+    have he := Nat.mul_le_mul_left p (show t+2 ≤ 11 by omega)
+    exact weight_period_multiple m W (r+1) p (t+2) (by omega) hm
+
+theorem source_not_pal_of_odd (W : Nat) (d : Digs)
+    (hd : ∀ j, j < W → d j ≤ 9) (hl : 0 < d (W-1))
+    (i : Nat) (hi : i < W) (ho : columnSum d W i % 2 = 1) :
+    ¬ Lychrel196.Palindrome (value d W) := by
+  intro hp
+  have hs := (palindrome_value_iff d W hd (Or.inr hl)).mp hp i hi
+  simp only [columnSum, reflected] at ho
+  omega
+
+theorem successor_not_pal_of_defect (W : Nat) (d : Digs)
+    (hW : 0 < W) (hd : ∀ j, j < W → d j ≤ 9) (hl : 0 < d (W-1))
+    (i : Nat) (hi : i < W) (hgt : 9 < columnSum d W i)
+    (hne : columnSum d W i ≠ 11) :
+    ¬ Lychrel196.Palindrome (Lychrel196.step (value d W)) := by
+  intro hp
+  rcases (step_palindrome_iff d W hW hd hl).mp hp with h | h
+  · have := h i hi
+    omega
+  · rcases h.2 i hi with h0 | h11 <;> omega
+
+/-- Safety for one physical clock, both before and after the same-next change.
+This does not assert that the next physical word contains a new reservoir. -/
+theorem safe_physical_multi_rank_compensation (W : Nat) (d : Digs) (m : Int)
+    (gs : List Group) (extra : List Edit)
+    (hW : 0 < W) (hd : ∀ j, j < W → d j ≤ 9) (hl : 0 < d (W-1))
+    (hg : ∀ g, g ∈ gs → g.Good m W)
+    (hv : ∀ e, e ∈ groupMoves gs ++ extra → Valid W d e)
+    (hn : (groupMoves gs ++ extra).Pairwise (fun e f => e.i ≠ f.i))
+    (i j : Nat) (hi : i < W) (hj : j < W)
+    (ho : columnSum d W i % 2 = 1)
+    (hgt : 9 < columnSum d W j) (hne : columnSum d W j ≠ 11) :
+    let f := execute W d (groupMoves gs ++ extra)
+    Lychrel196.step (value f W) = Lychrel196.step (value d W) ∧
+    Cong m (value f W : Int) ((value d W : Int)+groupTarget gs+total W extra) ∧
+    ¬ Lychrel196.Palindrome (value d W) ∧
+    ¬ Lychrel196.Palindrome (value f W) ∧
+    ¬ Lychrel196.Palindrome (Lychrel196.step (value f W)) := by
+  dsimp only
+  have h := physical_multi_rank_compensation W d m gs extra hd hl hg hv hn
+  obtain ⟨hb,hq,hlead,hval⟩ := execute_exact W d (groupMoves gs ++ extra) hd hv hn
+  refine ⟨h.1,h.2.1,source_not_pal_of_odd W d hd hl i hi ho,?_,?_⟩
+  · apply source_not_pal_of_odd W _ hb (by rw [hlead]; exact hl) i hi
+    rw [hq i hi]
+    exact ho
+  · rw [h.1]
+    exact successor_not_pal_of_defect W d hW hd hl j hj hgt hne
+
+/-- All-neutral stock by itself is not inductive: arbitrary width, exact
+original reverse-add, and a nonpalindromic source with palindromic successor. -/
+def halfNine (h : Nat) : Digs := fun i => if i < h then 0 else 9
+
+theorem halfNine_q (h i : Nat) (hi : i < 2*h) :
+    columnSum (halfNine h) (2*h) i = 9 := by
+  unfold columnSum reflected halfNine
+  by_cases h1 : i < h
+  · have h2 : ¬ (2*h-1-i < h) := by omega
+    simp [h1,h2]
+  · have h2 : 2*h-1-i < h := by omega
+    simp [h1,h2]
+
+theorem neutral_stock_not_inductive (h : Nat) (hh : 0 < h) :
+    ¬ Lychrel196.Palindrome (value (halfNine h) (2*h)) ∧
+    Lychrel196.Palindrome (Lychrel196.step (value (halfNine h) (2*h))) := by
+  have hd : ∀ i, i < 2*h → halfNine h i ≤ 9 := by
+    intro i hi
+    unfold halfNine
+    split <;> omega
+  have hl : 0 < halfNine h (2*h-1) := by
+    simp [halfNine, show ¬ (2*h-1 < h) by omega]
+  refine ⟨source_not_pal_of_odd (2*h) (halfNine h) hd hl 0 (by omega) ?_, ?_⟩
+  · rw [halfNine_q h 0 (by omega)]
+  · apply (step_palindrome_iff (halfNine h) (2*h) (by omega) hd hl).mpr
+    left
+    intro i hi
+    rw [halfNine_q h i hi]
+    exact Nat.le_refl 9
+
+#print axioms execute_same_next
+#print axioms weight_period_multiple
+#print axioms physical_multi_rank_compensation
+#print axioms periodGroup_good
+#print axioms safe_physical_multi_rank_compensation
+#print axioms neutral_stock_not_inductive
+end P196.ResidueReembedding

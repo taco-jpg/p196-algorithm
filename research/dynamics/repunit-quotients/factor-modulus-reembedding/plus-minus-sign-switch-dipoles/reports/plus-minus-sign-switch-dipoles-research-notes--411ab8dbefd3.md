@@ -1,0 +1,5 @@
+# Exact plus/minus sign switch and two-scale dipole
+
+The attached packet proves a same-width, same-folded factor alias between a nonpalindromic minus-factor source and plus-factor source for arbitrary admitted endpoint digits. It preserves the original numerical next value exactly. A particular central swap gives a genuine two-scale finite original trajectory with nine nonpalindromic clocks and a new dual-extreme endpoint (outer 18 prefix charge 3, terminal 0 prefix charge 0).
+
+The corrected middle coefficient in the exact common-next polynomial is **−11R/10**. The earlier +7R intermediate derivation is superseded and is not present here. Symbolic block normalization, true width/center and nonpalindrome dominance are exact for r≥4,m≥2r; finite numeric replay is additional validation. Root independently replayed immutable packet 8432066446431d71dc21547b0f061c0455d49926: 482 sign aliases, 36 complete parameter checks, all nine dominance conditions true and final folded stock verified. No actual role return, all-time safety invariant or Lychrel seed has been proved.

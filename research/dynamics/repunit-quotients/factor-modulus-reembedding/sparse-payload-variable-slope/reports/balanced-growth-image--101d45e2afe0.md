@@ -1,0 +1,37 @@
+# Exact balanced growth-image lift: genuine larger-rank entry at clock 12
+2027-01-01. Continuation of balanced-rank-bridge.md. Paper theorem and executable Python regression, NOT Lean checked. No finite Lychrel witness or all-time closed class.
+
+## 1. Enlarged physical renewal interface
+For every integer e>=2, let w=4e. A reduced tape R of length w is admissible if it is symmetric, has entries 0..9, R_0>0, and sum_{k=0}^3 R_{j+ke}=18 for every residue j mod e. This is strictly broader than the former A(9-A)rev(9-A)rev(A) class: writing R=A B rev(B) rev(A), the only stock constraint is D_j=A_j+B_j-9=-D_{e-1-j}. D need not vanish, and can consist of any nested antisymmetric defects compatible with digits.
+
+The following exact constructive lift is new. Every admissible R has a genuine positive w-digit seed N with digit-column sums 18, whose ordinary growing reverse-add successor M is nonpalindromic, of width w+1, and whose symmetric raw pair-sum tape is
+P(z)=(1+z)R(z).
+Furthermore N,M,step(M) are all divisible by 10^e-1. This supplies a general physical interface for nested defects, not a formal polynomial cancellation or substitution of an alias along an orbit.
+
+Proof: choose a symmetric binary word b of length w with b_0=1 and four-block folds equal to 2, requiring b_i=0 at R_i=0 and b_i=1 at R_i=9. For each pair of distinct mirror residues j and e-1-j, choose exactly two 1s in the four positions in column j, then reflect. At most two entries are 9 and at most two are 0 because the column sum is 18. In column 0 the additional forced b_0=1 cannot create three forced 1s: if R_0<9, two other 9s would already make the column sum exceed 18; if R_0=9 it is already forced. A fixed mirror residue has two reflected pairs with R values x,y satisfying x+y=9; choose one pair for b=1 consistent with forced bits. For e>=2, the endpoints are not in a fixed mirror residue.
+
+Put q_i=R_i+9b_i. Then q is symmetric, has entries 0..18 but never 9, q_0>=10 and every four-block fold is 36. The ordinary raw-to-digit normalization has outgoing carry b_i irrespective of incoming carry, because R=0 forces b=0, R=9 forces b=1, and all interior R values are 1..8. Thus it grows, and its ordinary digits (low-first) are d_i=R_i+b_{i-1}-b_i with b_{-1}=0, plus the true top digit d_w=1. For 1<=i<w, symmetry gives d_i+d_{w-i}=R_i+R_{i-1}; the endpoints give R_0. This proves P=(1+z)R with the actual growth reflection, not a padded reversal.
+
+Realize q by actual source digits n_i with n_i+n_{w-1-i}=q_i and residue-column sums 18. For distinct mirrored residues choose n_i in [max(0,q_i-9),min(9,q_i)] at each of the four positions. The sum of lower bounds is <=18 and that of upper bounds >=18 because their pointwise intervals contain q_i/2 and the column q sum is 36. Every integer sum between the extrema is reachable; choose 18 then reflect the complementary digits into the other column. At a fixed mirror residue choose arbitrary legal splits for each of the two physical pairs; its column sum is automatically 18. The leading digit is positive because q_0>=10. This produces N, and its genuine reverse-add is precisely M.
+
+If M were palindrome, its endpoints force R_0=2. At all interior paired positions d_i=d_{w-i} then implies R_i-2b_i=R_{i-1}-2b_{i-1}. Since b_0=1 and R_0=2, all R_i=2b_i, contradicting the R column sum 18 (b column sum 2). Thus M is nonpalindromic for EVERY lift. The N seed itself need not be nonpalindromic, but M can be used as a positive nonpalindromic seed independently. Finally N has uniform fold18; M has raw source q fold36; step(M) has raw source P fold36 (because R fold18 and (1+z) doubles that constant modulo z^e-1). This gives all three divisibilities. No assertion that step(M) is always nonpalindromic is made.
+
+## 2. Exact inverse recognition
+Given any genuine symmetric raw tape P of width 4e+1, there is at most one candidate R for the above image: R_0=P_0, R_i=P_i-R_{i-1} for i=1..4e-1. It must end at R_{4e-1}=P_{4e}. Check symmetry, 0<=R_i<=9, R_0>0 and fold18. These conditions are necessary and sufficient for membership in this enlarged growth-image class. The lift in section 1 is constructive and costs O(e) digit/bit operations. It does not make arbitrary aliases actual successors: equality of raw words only guarantees equality of the NEXT integer; every path used in a renewal certificate must be actual and separately safe.
+
+General growth identity with arbitrary (possibly nonsymmetric) ordinary outgoing carry word c of an even source of width w, final carry 1: write C(z)=sum c_i z^i and C*(z)=z^(w-1)C(1/z). Then
+P=(1+z)(q-9C)+(1-10z)(C*-C).
+Thus the antisymmetric carry term measures the exact failure of the symmetric carry lift. In particular P(-1)=-22 C(-1); vanishing alternating carry sum is necessary for the above growth-image class. This identity allows actual arbitrary-growth paths to be tested without assuming symmetric carries.
+
+## 3. Actual bridge re-enters this enlarged class at rank +1
+Recover the preceding exact affine bridge, with s>=7, starting rank e0=s+2. At actual clock 11 the source q has width 4(s+3), no raw 9, and outer raw value 12. Its reduced tape R=q-9b (b=1 iff q>=10) is H rev(H) with
+H = 3 2 5 0 8 4 2^(s-5) 4 8 0 5 4 9 1 5 7^(s-3).
+This follows by the exact affine run normalization/zip in the existing bridge checker, now extended through clock13 (see accompanying verifier). At rank E=s+3, split H into A and B:
+A=3 2 5 0 8 4 2^(s-5) 4 8,
+B=0 5 4 9 1 5 7^(s-3).
+A+B = 3 7 9^(s-1) 11 15, so D=(-6,-2,0^(s-1),2,6) is antisymmetric. R has fold18, admissible by section 1. Clock12 actually grows and its raw tape belongs to the enlarged growth-image class at rank E. Clock12 is nonpalindromic by the lift calculation (endpoints 1,2). Clock13 is flat, and its symmetric raw input P has a carry (e.g. adjacent R entries 8 and 4 sum to 12), so its ordinary output cannot be a palindrome: uniqueness of symmetric raw reconstruction at equal width would force the zero-carry tape of the palindrome itself. Thus all clocks 0..13 are safe. Rank E divides every actual integer at clocks 10,11,12,13. This is a genuine larger-rank re-entry to a strictly larger physically realizable class, not yet closure of that class under an inductive macro. The old strict complement class misses this re-entry precisely because D!=0.
+
+## 4. What remains
+For the all-time theorem, find a subfamily of the admissible R tapes containing an actual entry and with repeated genuine growth-image returns, rank/stock replenishment, and all intermediate ordinary steps safe. The enlarged interface does not prove that any such repeat exists. One could represent D as nested antisymmetric tiles, with the exact inverse convolution above as a return condition and the carry-skew identity as a local constraint. A diagnostic search of 300000 random relaxed cap templates at bulk length 30, up to 100 ordinary clocks, found the known +1 entry at clock12 but no two increasing-rank entries; not a proof of exclusion, not an exhaustion of nested families. The analytical lift is independent of that search.
+
+Executed independent Python regression: 1585 generated admissible R lifts across e=2..64 and 74 representative bridge extensions s=7..80. All assertions pass. The all-parameter identities are paper-level; the checker below adds exact affine-ray replay, not a finite-sample inference. Lean/lake absent in current runtime, no kernel verification or proof acceptance claimed. No change to original definitions.

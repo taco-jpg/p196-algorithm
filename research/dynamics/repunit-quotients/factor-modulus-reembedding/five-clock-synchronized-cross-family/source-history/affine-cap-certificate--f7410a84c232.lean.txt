@@ -1,0 +1,65 @@
+import Std
+
+/- Uncompiled Lean 4.19 draft. This is the affine arithmetic portion only;
+   it does not formalize the physical decimal normalization or prove existence. -/
+namespace SynchronizedCrossFamily
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+structure Cap where
+  h : Nat
+  u : Nat
+  v : Nat
+  w : Nat
+  deriving Repr
+
+def caps : List Cap := [
+  ⟨8, 19209862, 690137309862, 690137309871⟩,
+  ⟨9, 101319489, 580510419489, 580510419580⟩,
+  ⟨10, 1015405474, 494525505474, 494525506479⟩,
+  ⟨10, 1269350219, 549780450219, 549780461378⟩,
+  ⟨10, 2537709340, 90659909340, 90659921757⟩,
+  ⟨10, 4966409779, 190220809779, 190220844405⟩,
+  ⟨10, 9921929558, 270441729558, 270441797711⟩,
+  ⟨11, 18743958117, 541882458117, 541882506412⟩,
+  ⟨11, 97283429302, 970697029302, 970696571631⟩,
+  ⟨12, 183665859695, 50304949695, 50304133352⟩,
+  ⟨12, 930334456644, 453355546644, 453345566971⟩,
+  ⟨13, 1750668913290, 6709993290, 6691133932⟩]
+
+def reversePadded : Nat → Nat → Nat
+  | 0, _ => 0
+  | m + 1, n => (n % 10) * 10^m + reversePadded m (n / 10)
+
+def B : Int := 1000000000000
+
+-- The cap, scaled by B-1, is affine in X=B^(k-1).
+def capCoeffs (c : Cap) : Int × Int :=
+  ((B-1) * Int.ofNat c.u * B + Int.ofNat c.v * B,
+   (B-1) * Int.ofNat c.w - Int.ofNat c.v * B)
+
+-- Coefficients after the proposed scalar cap step.
+-- Decimal-width interpretation and padded reversal semantics are separate obligations.
+def nextCoeffs (c : Cap) : Int × Int :=
+  let H : Int := (10 : Int)^c.h
+  let rv := Int.ofNat (reversePadded 12 c.v)
+  let rw := Int.ofNat (reversePadded 12 c.w)
+  let ru := Int.ofNat (reversePadded c.h c.u)
+  let (p,q) := capCoeffs c
+  (p + (B-1)*(H*B-H*rw)-H*rv, q-(B-1)*ru+H*rv)
+
+def evalAffine (p : Int × Int) (x : Int) : Int := p.1*x+p.2
+
+-- Draft: eleven exact coefficient equalities, not a finite sampling in X.
+theorem capCoefficientCertificate :
+    (caps.zip caps.tail).all (fun p => nextCoeffs p.1 == capCoeffs p.2) = true := by
+  decide
+
+theorem affineStepAllX (c d : Cap) (h : nextCoeffs c = capCoeffs d) (x : Int) :
+    evalAffine (nextCoeffs c) x = evalAffine (capCoeffs d) x := by
+  rw [h]
+
+#print axioms capCoefficientCertificate
+#print axioms affineStepAllX
+end SynchronizedCrossFamily
