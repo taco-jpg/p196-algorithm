@@ -162,3 +162,7 @@ The frozen nonlocal-carry source group is separated into its mathematical subjec
 - [Strict palindrome-quotient cellular-automaton preimages](dynamics/common-futures/palindrome-quotients/strict-ca-preimages/README.md)
 
 The guides preserve exact paper assumptions, five prepared standalone program paths, and the two separately cited immutable quotient papers. Finite checks, capped UNKNOWN outcomes, and paper arguments remain distinct from current formal verification.
+
+## Signed-cap contact and asymmetric palindromic payloads
+
+The [signed-cap and payload guide](digit-carry/scalar-rays/signed-pulses/asymmetric-cap-payloads/README.md) connects the exact original signed-channel overview, finite contact arguments, sparse binary-payload construction and unequal-time GF ancestors. It retains their separate physical guards and fixed-rank limitations, with four prepared standalone Node.js commands and exact original companion links. These source arguments and finite programs carry no new all-time recurrence or current Lean/kernel acceptance.
