@@ -1,0 +1,33 @@
+module.exports=function(F,H,U){
+ const checks=[];function need(name,ok){if(!ok)throw Error(name);checks.push({name,pass:true});}
+ const expectedHead="30cf6db43ad76d267e4c47888e80eea46e4dbe0f", expectedRun="53320798090";
+ const log=F["original-job.log"];need("original log exact",H(log).git_blob==="9524f595b0801445eda5e4e202ea98634d8a3853");
+ const events=[];for(const line of log.split(/\r?\n/)){const at=line.indexOf("P196_PUBLIC_DATA_EVENT ");if(at<0)continue;const raw=line.slice(at+23);if(!raw.startsWith("{")||!raw.endsWith("}"))continue;events.push({raw,event:JSON.parse(raw)});}
+ need("complete eighteen event stream",events.length===18);const m=events[0].event,z=events[17].event;
+ need("manifest schema",m.schema==="p196-isolated-data-public-manifest-v1");
+ need("exact activation identity",m.head===expectedHead&&m.run===expectedRun&&m.attempt==="1");
+ need("no redactions or absent outputs",m.redactions===0&&m.absent.length===0&&m.all_present_files_validated_before_emission===true);
+ need("manifest grants no native authority",m.native_authorization===false);
+ const stream=events.slice(0,-1).map(x=>"P196_PUBLIC_DATA_EVENT "+x.raw+"\n").join("");
+ need("complete trailer",z.schema==="p196-isolated-data-public-complete-v1"&&z.events_before_trailer===17&&z.files===3);
+ need("stream bytes and digest",H(stream).bytes===z.stream_bytes_before_trailer&&H(stream).sha256===z.stream_sha256_before_trailer);
+ let total=0,chunkCount=0;
+ for(const row of m.files){const cs=events.slice(1,-1).filter(x=>x.event.path===row.path).map(x=>x.event);
+ need("chunk count:"+row.path,cs.length===row.chunks);const all=new Uint8Array(row.pin.bytes);let offset=0;
+ for(let i=0;i<cs.length;i++){const c=cs[i],b=U.b64decode(c.base64);need("chunk schema/index/offset:"+row.path+":"+i,c.schema==="p196-isolated-data-public-chunk-v1"&&c.index===i&&c.offset===offset);need("whole chunk digest:"+row.path+":"+i,b.length===c.bytes&&U.sha256(b)===c.sha256);all.set(b,offset);offset+=b.length;chunkCount++;}
+ const raw=U.utf8decode(all),p=H(raw);need("complete file triple:"+row.path,offset===row.pin.bytes&&p.bytes===row.pin.bytes&&p.sha256===row.pin.sha256&&p.git_blob===row.pin.git_blob);need("saved file exact:"+row.path,F[row.path]===raw);total+=offset;}
+ need("all sixteen chunks consumed",chunkCount===16);need("all183348 raw bytes",total===183348&&m.total_raw_bytes===total&&z.total_raw_bytes===total);
+ const r=JSON.parse(F["RESULT.json"]),t=r.test_result,n=t.transport_plan_tests,run=JSON.parse(F["run.json"]),jobs=JSON.parse(F["jobs.json"]);
+ need("actual successful Actions run",String(run.id)===expectedRun&&run.head_sha===expectedHead&&run.status==="completed"&&run.conclusion==="success"&&run.run_attempt===1);
+ const job=jobs.jobs.find(x=>x.id===165128864668);need("actual successful unique test job",jobs.total_count===1&&job&&job.status==="completed"&&job.conclusion==="success");
+ need("current isolated result",r.schema==="p196-rank66-unrun-private-identities-isolated-test-job-result-v1"&&r.status==="PASS_DATA_ONLY_ISOLATED_CONTROL_TESTS_NOT_NATIVE_AUTHORIZATION"&&r.head===expectedHead&&r.run===expectedRun&&r.attempt==="1");
+ need("one child success",r.python_test_processes_started===1&&r.python_test_returncode===0&&r.test_process_cleanup.started===true&&r.test_process_cleanup.returncode===0&&r.test_process_cleanup.signals.length===0);
+ need("356 actual checks",t.schema==="p196-rank66-unrun-private-identities-offline-control-tests-v1"&&t.status==="PASS_OFFLINE_CONTROL_TESTS_NOT_AUTHORIZATION"&&t.passed===356&&t.failed===0&&t.checks.length===356&&t.checks.every(x=>x.status==="PASS"));
+ need("34 original transport checks",n.schema==="p196-pure-rank16-rank66-existing-transport-plan-offline-tests-v1"&&n.passed===34&&n.failed===0&&n.checks.length===34);
+ need("no real child process/network attempts",t.real_network_or_process_attempts.length===0&&n.real_network_or_process_attempts.length===0);
+ need("no native/provider execution",["native","provider_execution","runtime_execution","source_claim_creation","live_ref_mutation"].every(k=>r[k]===0)&&t.native===0&&t.provider_execution===0&&n.engine_entry_invocations===0);
+ need("no native charge reset",r.native_envelope_reset===false&&r.data_elapsed_ns===25855849841);
+ need("exact59 fixture reads",r.fixture_blob_gets===59&&r.downloads.length===59&&r.fixture_http_bytes===1536698);
+ need("stderr empty",F["test.stderr.log"]==="");
+ return{schema:"Root95.Rank66Identity.ActualDataCustodyVerification.v1",passed:checks.length,failed:0,checks,run:expectedRun,job:165128864668,head:expectedHead,whole_files:3,chunks:16,total_bytes:total,actual_python_passed:356,actual_transport_passed:34,native:0,provider_execution:0,native_authorization:false};
+};
