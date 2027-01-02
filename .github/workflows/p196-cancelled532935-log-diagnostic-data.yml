@@ -1,0 +1,104 @@
+name: P196 cancelled DATA bounded final-log diagnostic
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/actual196-rank-nine-memory-repair-native-pass/cancelled532935-bounded-log-diagnostic/ACTIVATE.json
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-cancelled-job165043284637-log-diagnostic-v1
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check fixed offline tests, then inspect only the cancelled DATA job
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,resource,runpy,signal,sys,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def need(ok):
+              if not ok:
+                  raise RuntimeError("RECOVERY_BOOTSTRAP_REJECTED")
+          phase="CONTEXT"
+          try:
+              resource.setrlimit(resource.RLIMIT_AS,(512*1024*1024,512*1024*1024))
+              resource.setrlimit(resource.RLIMIT_CPU,(30,30))
+              signal.signal(signal.SIGALRM,lambda _s,_f:(_ for _ in ()).throw(RuntimeError("DIAGNOSTIC_BOOTSTRAP_DEADLINE")))
+              signal.alarm(60)
+              need(os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm")
+              need(os.environ["GITHUB_REF_NAME"]=="main" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+              need(os.environ["GITHUB_EVENT_NAME"]=="push")
+              need(re.fullmatch("[0-9a-f]{40}",os.environ["GITHUB_SHA"]) is not None)
+              root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-cancelled532935-log-diagnostic-program"
+              root.mkdir(exist_ok=False)
+              specs=[["diagnose_cancelled_data.py",{"bytes":33931,"sha256":"2e901b3cab80736733a067c4e7c989a3883b11c92965a94ac55c0512367fbe9b","git_blob":"295d55ff30f2d3e266d7e23a22df18f0c065cad4"}],["test_diagnostic.py",{"bytes":38302,"sha256":"bc3fb9fefd56e58195f1c58da410012b28b29277eae27c82e148daa075c5024d","git_blob":"2a752232871106870ad1293f2d05c29473d2ecd6"}]]
+              opener=urllib.request.build_opener(NoRedirect)
+              for name,pin in specs:
+                  phase="FETCH_PROGRAM" if name=="diagnose_cancelled_data.py" else "FETCH_TESTS"
+                  request=urllib.request.Request(
+                      "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],
+                      headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                               "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},
+                      method="GET")
+                  with opener.open(request,timeout=30) as response:
+                      body=response.read(160001)
+                  phase="VALIDATE_PROGRAM" if name=="diagnose_cancelled_data.py" else "VALIDATE_TESTS"
+                  need(len(body)<=160000)
+                  envelope=json.loads(body)
+                  need(envelope["sha"]==pin["git_blob"] and envelope["size"]==pin["bytes"] and
+                       envelope["encoding"]=="base64")
+                  data=base64.b64decode("".join(envelope["content"].split()),validate=True)
+                  need(len(data)==pin["bytes"] and hashlib.sha256(data).hexdigest()==pin["sha256"])
+                  need(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==pin["git_blob"])
+                  phase="WRITE_PROGRAM" if name=="diagnose_cancelled_data.py" else "WRITE_TESTS"
+                  with (root/name).open("xb") as output:
+                      output.write(data)
+              program=root/"diagnose_cancelled_data.py"
+              test=root/"test_diagnostic.py"
+              sys.argv=[str(test),str(program)]
+              phase="OFFLINE_TESTS"
+              try:
+                  runpy.run_path(str(test),run_name="__main__")
+              except SystemExit as result:
+                  need(result.code==0)
+              phase="READER_EXEC_HANDOFF"
+              signal.alarm(0)
+              os.execv(sys.executable,[sys.executable,"-u",str(program)])
+          except BaseException as error:
+              allowed_phases=("CONTEXT","FETCH_PROGRAM","FETCH_TESTS","VALIDATE_PROGRAM","VALIDATE_TESTS",
+                              "WRITE_PROGRAM","WRITE_TESTS","OFFLINE_TESTS","READER_EXEC_HANDOFF")
+              allowed_classes=("AssertionError","SystemExit","HTTPError","URLError","TimeoutError",
+                               "ConnectionError","OSError","FileExistsError","FileNotFoundError",
+                               "PermissionError","ValueError","KeyError","TypeError","SyntaxError",
+                               "ImportError","ModuleNotFoundError","UnicodeDecodeError","JSONDecodeError",
+                               "RuntimeError","Rejected","MemoryError")
+              class_name=type(error).__name__
+              diagnostic={"phase":phase if phase in allowed_phases else "UNKNOWN",
+                          "exception_class":class_name if class_name in allowed_classes else "OtherException",
+                          "native_invocations":0,"reader_exec_succeeded":False}
+              print("P196_CANCELLED532935_BOOTSTRAP_DIAGNOSTIC "+
+                    json.dumps(diagnostic,separators=(",",":")),flush=True)
+              print("P196_CANCELLED532935_BOOTSTRAP_FAILED_NO_NATIVE",flush=True)
+              raise SystemExit(1) from None
+          PY
+      - name: Preserve bounded metadata, safe final-log suffix and diagnostic result
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-cancelled532935-log-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-cancelled532935-log-diagnostic
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
