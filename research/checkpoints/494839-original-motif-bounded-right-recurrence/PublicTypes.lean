@@ -27,5 +27,16 @@ example (f : Nat → Frame)
       (∀ j (hj : j < p), v j hj = e (a+j)) :=
   infinite_scalar_bounded_right_full_return f e hinitial B hRight T
 
-#print axioms bounded_right_path_return
-#print axioms infinite_scalar_bounded_right_full_return
+
+example (f : Nat → Frame)
+    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))
+    (B : Nat)
+    (hVisits : ∀ T : Nat, ∃ j : Nat,
+      T ≤ j ∧ (f j).right.length ≤ B)
+    (T : Nat) :
+    ∃ a p : Nat, T ≤ a ∧ 0 < p ∧ f (a+p) = f a :=
+  cofinal_bounded_right_path_return f e B hVisits T
+
+#print axioms P196.OriginalMotifBoundedRightRecurrence.bounded_right_path_return
+#print axioms P196.OriginalMotifBoundedRightRecurrence.infinite_scalar_bounded_right_full_return
+#print axioms P196.OriginalMotifBoundedRightRecurrence.cofinal_bounded_right_path_return

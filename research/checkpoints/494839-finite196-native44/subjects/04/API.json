@@ -1,0 +1,1037 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_TYPE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_REVIEW_PACKET_COMPLETE",
+  "subject": {
+    "module": "P196.OriginalMotifScalarBoundaryForward",
+    "namespace": "P196.OriginalMotifScalarBoundaryForward",
+    "source": {
+      "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+      "bytes": 6504,
+      "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+    },
+    "driver": {
+      "git_blob": "a1f4ff7bd7bcaa4ab1ac07b476216e951a34da66",
+      "bytes": 1274,
+      "sha256": "aaf69a2cabe6f1df230d6e22c386532f4878c84a528a08f7b5c20ce667196ec9"
+    },
+    "full_source_utf8": "import P196.OriginalMotifScalarBoundaryLift\n\n/-!\nForward direction for the exact scalar boundary interface.\nOne true original step with a positive uniform middle determines the complete\nlow-carry and high-discard equations. Canonical cap bounds, the middle digit\nflip and actual binary width growth remain explicit hypotheses.\nReuse the public padded reversal theorem; no converse lift or cycle is\nreproved. Private value/repunit adapters are literal from the same Lift.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifScalarBoundaryForward\nopen DecimalDigits\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem value_lt_pow (e : Nat → Nat) (k : Nat)\n    (hd : ∀ i, i < k → e i ≤ 9) : value e k < 10^k := by\n  induction k with\n  | zero => simp [value]\n  | succ k ih =>\n    have h := ih (fun i hi => hd i (by omega))\n    have hb := Nat.mul_le_mul_right (10^k) (hd k (by omega))\n    simp only [value, Nat.pow_succ]\n    omega\n\nprivate theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L := by\n  simp only [scalarRepunit,value,Nat.one_mul]\n\nprivate theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    rw [repunit_succ,Nat.pow_succ,Nat.mul_add]\n    omega\n\nprivate theorem block_reverse_lt (S n : Nat) :\n    liftBlockReverse S n < 10^S := by\n  unfold liftBlockReverse\n  apply value_lt_pow\n  intro i hi\n  have hm := Nat.mod_lt (n / 10^(S-1-i)) (by decide : 0 < 10)\n  omega\n\n/-- A true original packed step with at least one middle digit supplies\nthe exact legal cap edge, including its discarded digit on a growth. -/\ntheorem scalar_packed_step_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n    (hstep : Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') :\n    LegalScalarBoundary S x y d x' y' d' g := by\n  let H : Nat := 10^S\n  let Q : Nat := 10^L\n  let R := scalarRepunit L\n  let c : Nat := if d=6 then 1 else 0\n  let rx := liftBlockReverse S x\n  let ry := liftBlockReverse S y\n  let A := x+ry\n  let z := if g=0 then y' else 10*y'+d'\n  have hc : d*R+d*R+c=d'*R+Q*c := by\n    have hr : 9*R+1=Q := repunit_nine L\n    rcases hd with h3 | h6\n    · have h6' : d'=6 := by omega\n      simp only [c,h3,h6',show (3:Nat)≠6 by decide,if_false,\n        Nat.mul_zero,Nat.add_zero]\n      omega\n    · have h3' : d'=3 := by omega\n      simp only [c,h6,h3',if_true,Nat.mul_one]\n      omega\n  have htarget : scalarPacked S (L+g) x' y' d' =\n      x'+H*(d'*R+Q*z) := by\n    by_cases h0 : g=0\n    · subst g\n      rfl\n    · have h1 : g=1 := by omega\n      subst g\n      change x'+H*(d'*scalarRepunit (L+1)+10^(L+1)*y') =\n        x'+H*(d'*R+Q*(10*y'+d'))\n      rw [repunit_succ,Nat.pow_succ]\n      change x'+H*(d'*(R+Q)+(Q*10)*y') =\n        x'+H*(d'*R+Q*(10*y'+d'))\n      simp only [Nat.mul_add]\n      ac_rfl\n  have hrev := scalar_packed_reverse S L x y d hS hx hyl hyu (by omega)\n  rw [Lychrel196.step,hrev] at hstep\n  have hstep' :\n      A+H*(d*R+d*R+Q*(y+rx)) = x'+H*(d'*R+Q*z) := by\n    calc\n      _ = scalarPacked S L x y d+\n          scalarPacked S L ry rx d := by\n        change (x+ry)+H*(d*R+d*R+Q*(y+rx)) =\n          (x+H*(d*R+Q*y))+(ry+H*(d*R+Q*rx))\n        simp only [Nat.mul_add]\n        ac_rfl\n      _ = scalarPacked S (L+g) x' y' d' := hstep\n      _ = _ := htarget\n  have balance :\n      A+(H*Q)*(y+rx+c) = (x'+H*c)+(H*Q)*z := by\n    have hh :\n        (A+(H*Q)*(y+rx+c))+H*(d'*R) =\n        ((x'+H*c)+(H*Q)*z)+H*(d'*R) := by\n      calc\n        _ = A+H*(d'*R+Q*c+Q*(y+rx)) := by\n          simp only [Nat.mul_add]\n          ac_rfl\n        _ = A+H*(d*R+d*R+c+Q*(y+rx)) := by rw [← hc]\n        _ = (A+H*(d*R+d*R+Q*(y+rx)))+H*c := by\n          simp only [Nat.mul_add]\n          ac_rfl\n        _ = (x'+H*(d'*R+Q*z))+H*c := by rw [hstep']\n        _ = _ := by\n          simp only [Nat.mul_add]\n          ac_rfl\n    exact Nat.add_right_cancel hh\n  have hHp : 0 < H := Nat.pow_pos (by decide)\n  have hQp : 0 < Q := Nat.pow_pos (by decide)\n  have hQ2 : 2 ≤ Q := by\n    change 2 ≤ 10^L\n    have hp : 0 < (10:Nat)^(L-1) := Nat.pow_pos (by decide)\n    have hpred : L = (L-1)+1 := by omega\n    rw [hpred,Nat.pow_succ]\n    omega\n  have hry : ry < H := block_reverse_lt S y\n  have hc1 : c ≤ 1 := by\n    dsimp only [c]\n    split <;> omega\n  have hcm : H*c ≤ H := by\n    have hm := Nat.mul_le_mul_left H hc1\n    simpa only [Nat.mul_one] using hm\n  have hMQ : H*2 ≤ H*Q := Nat.mul_le_mul_left H hQ2\n  have hA : A < H*Q := by\n    change x+ry < H*Q\n    change x < H at hx\n    omega\n  have hB : x'+H*c < H*Q := by\n    change x' < H at hx'\n    omega\n  have hlo := congrArg (fun v : Nat => v%(H*Q)) balance\n  simp only [Nat.add_mul_mod_self_left,\n    Nat.mod_eq_of_lt hA,Nat.mod_eq_of_lt hB] at hlo\n  have hmulti : (H*Q)*(y+rx+c)=(H*Q)*z := by\n    have hb := balance\n    rw [hlo] at hb\n    exact Nat.add_left_cancel hb\n  have hhi : y+rx+c=z :=\n    Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hHp hQp) hmulti\n  dsimp only [LegalScalarBoundary]\n  refine ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,?_,?_,?_⟩\n  · change x'+c*H=A\n    simpa only [Nat.mul_comm] using hlo.symm\n  · intro h0\n    simpa only [z,h0,if_true] using hhi\n  · intro h1\n    have h0 : ¬ g=0 := by omega\n    simpa only [z,if_neg h0] using hhi\n\n/-- For a positive middle, exact original arithmetic and the complete\nlegal boundary predicate are equivalent under their displayed bounds. -/\ntheorem scalar_packed_step_iff_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1) :\n    (Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') ↔\n    LegalScalarBoundary S x y d x' y' d' g := by\n  constructor\n  · exact scalar_packed_step_legal S L x y d x' y' d' g\n      hS hL hx hyl hyu hx' hyl' hyu' hd hd' hg\n  · exact scalar_packed_step S L x y d x' y' d' g hS\n\nend P196.OriginalMotifScalarBoundaryForward\n\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n",
+    "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryForward\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\n\nexample :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n      (hstep : Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d'),\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n\nexample :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1),\n      (Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d') ↔\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n"
+  },
+  "complete_declarations": {
+    "git_blob": "46f083313f0d72a9e59f4b009c77e285263fcad0",
+    "bytes": 14213,
+    "sha256": "c7e3e00e4923d946a33de9a17d78239e6a78411aa3a5f1626522c88c2dc33dee"
+  },
+  "own_declarations": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "namespace": "P196.OriginalMotifScalarBoundaryForward",
+      "name": "value_lt_pow",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.value_lt_pow",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "source_start_utf16": 730,
+      "source_end_utf16": 1056,
+      "source_start_byte": 730,
+      "source_end_byte": 1064,
+      "full_header": "private theorem value_lt_pow (e : Nat → Nat) (k : Nat)\n    (hd : ∀ i, i < k → e i ≤ 9) : value e k < 10^k",
+      "full_declaration": "private theorem value_lt_pow (e : Nat → Nat) (k : Nat)\n    (hd : ∀ i, i < k → e i ≤ 9) : value e k < 10^k := by\n  induction k with\n  | zero => simp [value]\n  | succ k ih =>\n    have h := ih (fun i hi => hd i (by omega))\n    have hb := Nat.mul_le_mul_right (10^k) (hd k (by omega))\n    simp only [value, Nat.pow_succ]\n    omega",
+      "header_identity": {
+        "git_blob": "4aaa37cc8528c83e9e5543436d206ae58b45f354",
+        "bytes": 113,
+        "sha256": "21488ca77fef5afdb6dafec1816e6d855680192626ee9bea764663ef6ff6401a"
+      },
+      "declaration_identity": {
+        "git_blob": "213134808e4548517ad68ee2875871834dd9b1cf",
+        "bytes": 334,
+        "sha256": "df535a52bec7fb1dbe89386af77b7ad95d9c4082fadd551ae05f8cde5fd81213"
+      },
+      "index": 0
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "namespace": "P196.OriginalMotifScalarBoundaryForward",
+      "name": "repunit_succ",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.repunit_succ",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "source_start_utf16": 1058,
+      "source_end_utf16": 1195,
+      "source_start_byte": 1066,
+      "source_end_byte": 1203,
+      "full_header": "private theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L",
+      "full_declaration": "private theorem repunit_succ (L : Nat) :\n    scalarRepunit (L+1)=scalarRepunit L+10^L := by\n  simp only [scalarRepunit,value,Nat.one_mul]",
+      "header_identity": {
+        "git_blob": "943474f2002c752788b7aa2b8f6c8dd84c0381b4",
+        "bytes": 85,
+        "sha256": "00a35a65ed253d04eeaa4feea27ab2ddd19bb1a8284a16510869074c4c55d9e9"
+      },
+      "declaration_identity": {
+        "git_blob": "35c2f595a4444dfc72b68df59ded05da3069dcc1",
+        "bytes": 137,
+        "sha256": "87707c18fbe3cbf11181df1b32799550d082a5b0097ed20595935fe10db8e18e"
+      },
+      "index": 1
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "namespace": "P196.OriginalMotifScalarBoundaryForward",
+      "name": "repunit_nine",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.repunit_nine",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "source_start_utf16": 1197,
+      "source_end_utf16": 1377,
+      "source_start_byte": 1205,
+      "source_end_byte": 1385,
+      "full_header": "private theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L",
+      "full_declaration": "private theorem repunit_nine (L : Nat) : 9*scalarRepunit L+1=10^L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    rw [repunit_succ,Nat.pow_succ,Nat.mul_add]\n    omega",
+      "header_identity": {
+        "git_blob": "768c3a6f64c5adeefac8aa9261dff607e62065df",
+        "bytes": 65,
+        "sha256": "45f934b120f64c6787d9592412eeb937d9ceafb38da9914e00e98add5559a745"
+      },
+      "declaration_identity": {
+        "git_blob": "5ff02875c89474fa33dd63c51d44896c27e0866b",
+        "bytes": 180,
+        "sha256": "ed48ee74ce76352a9de7b90eb61279f12338c06c7450e912a20b293e5e7025a9"
+      },
+      "index": 2
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "namespace": "P196.OriginalMotifScalarBoundaryForward",
+      "name": "block_reverse_lt",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.block_reverse_lt",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "source_start_utf16": 1379,
+      "source_end_utf16": 1593,
+      "source_start_byte": 1387,
+      "source_end_byte": 1601,
+      "full_header": "private theorem block_reverse_lt (S n : Nat) :\n    liftBlockReverse S n < 10^S",
+      "full_declaration": "private theorem block_reverse_lt (S n : Nat) :\n    liftBlockReverse S n < 10^S := by\n  unfold liftBlockReverse\n  apply value_lt_pow\n  intro i hi\n  have hm := Nat.mod_lt (n / 10^(S-1-i)) (by decide : 0 < 10)\n  omega",
+      "header_identity": {
+        "git_blob": "2985d700082114975a64c10e9fd86a4794a67e50",
+        "bytes": 78,
+        "sha256": "0a027e4a7cd0bc1aed8af45123d7e2cb63d27b33f21650bed292692f6b8b56a5"
+      },
+      "declaration_identity": {
+        "git_blob": "c15bee65cf17a2596dca6a27dc96c9af3c5b5c5b",
+        "bytes": 214,
+        "sha256": "a2a04494d48f1a27ff34759f4a60da4f4322eb357a44ce86e61fe7b05764fb5b"
+      },
+      "index": 3
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "namespace": "P196.OriginalMotifScalarBoundaryForward",
+      "name": "scalar_packed_step_legal",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "source_start_utf16": 1739,
+      "source_end_utf16": 5512,
+      "source_start_byte": 1747,
+      "source_end_byte": 5554,
+      "full_header": "theorem scalar_packed_step_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n    (hstep : Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') :\n    LegalScalarBoundary S x y d x' y' d' g",
+      "full_declaration": "theorem scalar_packed_step_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n    (hstep : Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') :\n    LegalScalarBoundary S x y d x' y' d' g := by\n  let H : Nat := 10^S\n  let Q : Nat := 10^L\n  let R := scalarRepunit L\n  let c : Nat := if d=6 then 1 else 0\n  let rx := liftBlockReverse S x\n  let ry := liftBlockReverse S y\n  let A := x+ry\n  let z := if g=0 then y' else 10*y'+d'\n  have hc : d*R+d*R+c=d'*R+Q*c := by\n    have hr : 9*R+1=Q := repunit_nine L\n    rcases hd with h3 | h6\n    · have h6' : d'=6 := by omega\n      simp only [c,h3,h6',show (3:Nat)≠6 by decide,if_false,\n        Nat.mul_zero,Nat.add_zero]\n      omega\n    · have h3' : d'=3 := by omega\n      simp only [c,h6,h3',if_true,Nat.mul_one]\n      omega\n  have htarget : scalarPacked S (L+g) x' y' d' =\n      x'+H*(d'*R+Q*z) := by\n    by_cases h0 : g=0\n    · subst g\n      rfl\n    · have h1 : g=1 := by omega\n      subst g\n      change x'+H*(d'*scalarRepunit (L+1)+10^(L+1)*y') =\n        x'+H*(d'*R+Q*(10*y'+d'))\n      rw [repunit_succ,Nat.pow_succ]\n      change x'+H*(d'*(R+Q)+(Q*10)*y') =\n        x'+H*(d'*R+Q*(10*y'+d'))\n      simp only [Nat.mul_add]\n      ac_rfl\n  have hrev := scalar_packed_reverse S L x y d hS hx hyl hyu (by omega)\n  rw [Lychrel196.step,hrev] at hstep\n  have hstep' :\n      A+H*(d*R+d*R+Q*(y+rx)) = x'+H*(d'*R+Q*z) := by\n    calc\n      _ = scalarPacked S L x y d+\n          scalarPacked S L ry rx d := by\n        change (x+ry)+H*(d*R+d*R+Q*(y+rx)) =\n          (x+H*(d*R+Q*y))+(ry+H*(d*R+Q*rx))\n        simp only [Nat.mul_add]\n        ac_rfl\n      _ = scalarPacked S (L+g) x' y' d' := hstep\n      _ = _ := htarget\n  have balance :\n      A+(H*Q)*(y+rx+c) = (x'+H*c)+(H*Q)*z := by\n    have hh :\n        (A+(H*Q)*(y+rx+c))+H*(d'*R) =\n        ((x'+H*c)+(H*Q)*z)+H*(d'*R) := by\n      calc\n        _ = A+H*(d'*R+Q*c+Q*(y+rx)) := by\n          simp only [Nat.mul_add]\n          ac_rfl\n        _ = A+H*(d*R+d*R+c+Q*(y+rx)) := by rw [← hc]\n        _ = (A+H*(d*R+d*R+Q*(y+rx)))+H*c := by\n          simp only [Nat.mul_add]\n          ac_rfl\n        _ = (x'+H*(d'*R+Q*z))+H*c := by rw [hstep']\n        _ = _ := by\n          simp only [Nat.mul_add]\n          ac_rfl\n    exact Nat.add_right_cancel hh\n  have hHp : 0 < H := Nat.pow_pos (by decide)\n  have hQp : 0 < Q := Nat.pow_pos (by decide)\n  have hQ2 : 2 ≤ Q := by\n    change 2 ≤ 10^L\n    have hp : 0 < (10:Nat)^(L-1) := Nat.pow_pos (by decide)\n    have hpred : L = (L-1)+1 := by omega\n    rw [hpred,Nat.pow_succ]\n    omega\n  have hry : ry < H := block_reverse_lt S y\n  have hc1 : c ≤ 1 := by\n    dsimp only [c]\n    split <;> omega\n  have hcm : H*c ≤ H := by\n    have hm := Nat.mul_le_mul_left H hc1\n    simpa only [Nat.mul_one] using hm\n  have hMQ : H*2 ≤ H*Q := Nat.mul_le_mul_left H hQ2\n  have hA : A < H*Q := by\n    change x+ry < H*Q\n    change x < H at hx\n    omega\n  have hB : x'+H*c < H*Q := by\n    change x' < H at hx'\n    omega\n  have hlo := congrArg (fun v : Nat => v%(H*Q)) balance\n  simp only [Nat.add_mul_mod_self_left,\n    Nat.mod_eq_of_lt hA,Nat.mod_eq_of_lt hB] at hlo\n  have hmulti : (H*Q)*(y+rx+c)=(H*Q)*z := by\n    have hb := balance\n    rw [hlo] at hb\n    exact Nat.add_left_cancel hb\n  have hhi : y+rx+c=z :=\n    Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hHp hQp) hmulti\n  dsimp only [LegalScalarBoundary]\n  refine ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,?_,?_,?_⟩\n  · change x'+c*H=A\n    simpa only [Nat.mul_comm] using hlo.symm\n  · intro h0\n    simpa only [z,h0,if_true] using hhi\n  · intro h1\n    have h0 : ¬ g=0 := by omega\n    simpa only [z,if_neg h0] using hhi",
+      "header_identity": {
+        "git_blob": "212c99382617eb01639dc64ac3f0d2ae18fb7b1a",
+        "bytes": 418,
+        "sha256": "850b08fa8a9d7515625eb2133a33edc92cc7cc96d1aeb13872f91a6981a7dbae"
+      },
+      "declaration_identity": {
+        "git_blob": "2f3c3b3f15a633a5a56ae2014222425e2b99196c",
+        "bytes": 3807,
+        "sha256": "520f219e39a4fffdbfcb998cfad2a53240c65ce4d1585723ce1ad7cc2a817ef6"
+      },
+      "index": 4
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryForward",
+      "namespace": "P196.OriginalMotifScalarBoundaryForward",
+      "name": "scalar_packed_step_iff_legal",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "source_start_utf16": 5657,
+      "source_end_utf16": 6241,
+      "source_start_byte": 5699,
+      "source_end_byte": 6295,
+      "full_header": "theorem scalar_packed_step_iff_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1) :\n    (Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') ↔\n    LegalScalarBoundary S x y d x' y' d' g",
+      "full_declaration": "theorem scalar_packed_step_iff_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1) :\n    (Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') ↔\n    LegalScalarBoundary S x y d x' y' d' g := by\n  constructor\n  · exact scalar_packed_step_legal S L x y d x' y' d' g\n      hS hL hx hyl hyu hx' hyl' hyu' hd hd' hg\n  · exact scalar_packed_step S L x y d x' y' d' g hS",
+      "header_identity": {
+        "git_blob": "82d28dadef89e2fcb5dbd888003f58128038ac1e",
+        "bytes": 418,
+        "sha256": "2429efa54924d188d7a109a3716578946ea07b1e458c985561239d13ef8ea3b6"
+      },
+      "declaration_identity": {
+        "git_blob": "679349a866ba36e2914ec865f497d749149e43b9",
+        "bytes": 596,
+        "sha256": "d8d68caa80cf9cebc67ee34a828cddc036fff51fa68b013d38787944f78b003f"
+      },
+      "index": 5
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "scalar_packed_step_legal",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "complete_source_type": "theorem scalar_packed_step_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n    (hstep : Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') :\n    LegalScalarBoundary S x y d x' y' d' g",
+      "complete_imported_type": "∀ (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n    (hstep : Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d'),\n    LegalScalarBoundary S x y d x' y' d' g",
+      "complete_driver_type": "∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n      (hstep : Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d'),\n      LegalScalarBoundary S x y d x' y' d' g",
+      "complete_imported_example": "example :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n      (hstep : Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d'),\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+      "source_start_utf16": 1739,
+      "source_end_utf16": 2149,
+      "source_start_byte": 1747,
+      "source_end_byte": 2165,
+      "driver_start_utf16": 148,
+      "driver_end_utf16": 618,
+      "type_identity": {
+        "git_blob": "c53dfcfaaf35f1683f5b5d42e7e654b243ea2748",
+        "bytes": 384,
+        "sha256": "3f1adc5b6406289f2c6f150b699e81eef61a4340ec7c8e0320373e54dd930e5e"
+      },
+      "example_identity": {
+        "git_blob": "91a9f3c1bd36e9d51529340be6cdcbd917daa6d1",
+        "bytes": 480,
+        "sha256": "432e65bed1223f14349b512fa77759ed7ec4c7685f50aa2ae9365aaf4a9ff953"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+      "driver_presentation": "Existing fully quantified example; source type and driver type match after whitespace normalization only."
+    },
+    {
+      "index": 1,
+      "name": "scalar_packed_step_iff_legal",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal",
+      "source": {
+        "git_blob": "2c0b0a9ffca7151ea1762760186e5f8a1e6227ff",
+        "bytes": 6504,
+        "sha256": "2bb96e71dc67d51edd90ef214b4043ceb0b04e0f6883c5405fc013740d52fab2"
+      },
+      "complete_source_type": "theorem scalar_packed_step_iff_legal\n    (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1) :\n    (Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') ↔\n    LegalScalarBoundary S x y d x' y' d' g",
+      "complete_imported_type": "∀ (S L x y d x' y' d' g : Nat)\n    (hS : 0 < S) (hL : 0 < L)\n    (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n    (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n    (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1),\n    (Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d') ↔\n    LegalScalarBoundary S x y d x' y' d' g",
+      "complete_driver_type": "∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1),\n      (Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d') ↔\n      LegalScalarBoundary S x y d x' y' d' g",
+      "complete_imported_example": "example :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1),\n      (Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d') ↔\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal",
+      "source_start_utf16": 5657,
+      "source_end_utf16": 6065,
+      "source_start_byte": 5699,
+      "source_end_byte": 6117,
+      "driver_start_utf16": 620,
+      "driver_end_utf16": 1088,
+      "type_identity": {
+        "git_blob": "a51549926249123d3d4732c1b83c03a7adfd7705",
+        "bytes": 380,
+        "sha256": "69f61535c6aaa8f3545bb8637ca7852af3904b362d0de56428e13b4bbb8aedf3"
+      },
+      "example_identity": {
+        "git_blob": "f8927b567c085f7599bb6536894622ace0d7f09a",
+        "bytes": 480,
+        "sha256": "8388ded810bf23340fe2dcd6ffbb772114945f48ab25fac092791d63bf5af8a9"
+      },
+      "axiom_audit": "#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal",
+      "driver_presentation": "Existing fully quantified example; source type and driver type match after whitespace normalization only."
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "daaff1f79f15a1cdf3b09c8ced3a72c11ff3881a",
+    "bytes": 8705,
+    "sha256": "2f720ea1b8a001468cce5e9aec301e81c93ef844633feb2a7545e497354c0828"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "a1f4ff7bd7bcaa4ab1ac07b476216e951a34da66",
+      "bytes": 1274,
+      "sha256": "aaf69a2cabe6f1df230d6e22c386532f4878c84a528a08f7b5c20ce667196ec9"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifScalarBoundaryForward\nopen P196.OriginalMotifScalarBoundaryLift\nset_option autoImplicit false\nset_option Elab.async false\n\nexample :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1)\n      (hstep : Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d'),\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n\nexample :\n  ∀ (S L x y d x' y' d' g : Nat)\n      (hS : 0 < S) (hL : 0 < L)\n      (hx : x < 10^S) (hyl : 10^(S-1) ≤ y) (hyu : y < 10^S)\n      (hx' : x' < 10^S) (hyl' : 10^(S-1) ≤ y') (hyu' : y' < 10^S)\n      (hd : d = 3 ∨ d = 6) (hd' : d' = 9-d) (hg : g ≤ 1),\n      (Lychrel196.step (scalarPacked S L x y d) =\n        scalarPacked S (L+g) x' y' d') ↔\n      LegalScalarBoundary S x y d x' y' d' g :=\n  P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal\n#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal\n",
+    "types": 2,
+    "audits": 2
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+    "P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+    "#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal"
+  ],
+  "driver_axiom_commands": [
+    "#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_legal",
+    "#print axioms P196.OriginalMotifScalarBoundaryForward.scalar_packed_step_iff_legal"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "f1c161904c785fa23d24924a5fec103ef7813486",
+      "bytes": 267747,
+      "sha256": "90b98515ab70b55ff61c8ab3cc3eb394a14248222d4cdd5b672e4d22c29f1414"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "liftBlockReverse",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.liftBlockReverse",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "source_start_utf16": 1539,
+      "source_end_utf16": 1623,
+      "source_start_byte": 1549,
+      "source_end_byte": 1633,
+      "full_header": "def liftBlockReverse (S n : Nat) : Nat",
+      "full_declaration": "def liftBlockReverse (S n : Nat) : Nat :=\n  value (fun i => (n / 10^(S-1-i)) % 10) S",
+      "header_identity": {
+        "git_blob": "d4d56d77f5f860cc6af384b6bd7b461b7075a098",
+        "bytes": 38,
+        "sha256": "16bb0a5f9076b378eb55b88fc5eb8b7fa8f3c41c2366403c07f2d6119f5ef638"
+      },
+      "declaration_identity": {
+        "git_blob": "6410b883af3e38c17fb7fddc998a275f278685b9",
+        "bytes": 84,
+        "sha256": "13ec77f11751acf3edd178ea082d28d271a451095b7e4b24b66d7e83a47640be"
+      },
+      "index": 0,
+      "current_qualification": {
+        "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "source": {
+          "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+          "bytes": 15113,
+          "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+        },
+        "API": {
+          "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+          "bytes": 138052,
+          "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+        },
+        "peer": {
+          "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+          "bytes": 5241,
+          "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+        },
+        "closure": {
+          "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+          "bytes": 247821,
+          "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarRepunit",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarRepunit",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "source_start_utf16": 2983,
+      "source_end_utf16": 3040,
+      "source_start_byte": 3001,
+      "source_end_byte": 3058,
+      "full_header": "def scalarRepunit (L : Nat) : Nat",
+      "full_declaration": "def scalarRepunit (L : Nat) : Nat := value (fun _ => 1) L",
+      "header_identity": {
+        "git_blob": "acea52abb39b9b3e263100ccb3de9d0919c80758",
+        "bytes": 33,
+        "sha256": "c1a7023e83c29b40466cb4769cf8d400805cd7b61f27a6c0175491e44f79c830"
+      },
+      "declaration_identity": {
+        "git_blob": "7ecb88ea1c55f3226432f6c1fc71ef817d6011eb",
+        "bytes": 57,
+        "sha256": "9e52cec4f5597ede4a303ca2f4c35049274bdd8845f3bd88525fe437fc12cfd0"
+      },
+      "index": 1,
+      "current_qualification": {
+        "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "source": {
+          "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+          "bytes": 15113,
+          "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+        },
+        "API": {
+          "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+          "bytes": 138052,
+          "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+        },
+        "peer": {
+          "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+          "bytes": 5241,
+          "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+        },
+        "closure": {
+          "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+          "bytes": 247821,
+          "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalarPacked",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalarPacked",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "source_start_utf16": 3594,
+      "source_end_utf16": 3673,
+      "source_start_byte": 3612,
+      "source_end_byte": 3691,
+      "full_header": "def scalarPacked (S L x y d : Nat) : Nat",
+      "full_declaration": "def scalarPacked (S L x y d : Nat) : Nat :=\n  x+10^S*(d*scalarRepunit L+10^L*y)",
+      "header_identity": {
+        "git_blob": "b2fec5d6fd924c16681d2da52f12a427bcc1c120",
+        "bytes": 40,
+        "sha256": "d809ac441401f3bd92e9a5e76e31b47f9427ba168c16a9a275b12ba1e3839e8a"
+      },
+      "declaration_identity": {
+        "git_blob": "205121ab9730d3333cbc550548c0fba1c704d558",
+        "bytes": 79,
+        "sha256": "2de55498a30aeb1cb24b28c316d3baa1cb7f08ccf1ad7e05383709653badfcc3"
+      },
+      "index": 2,
+      "current_qualification": {
+        "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "source": {
+          "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+          "bytes": 15113,
+          "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+        },
+        "API": {
+          "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+          "bytes": 138052,
+          "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+        },
+        "peer": {
+          "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+          "bytes": 5241,
+          "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+        },
+        "closure": {
+          "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+          "bytes": 247821,
+          "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_reverse",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_reverse",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "source_start_utf16": 5519,
+      "source_end_utf16": 6563,
+      "source_start_byte": 5553,
+      "source_end_byte": 6615,
+      "full_header": "theorem scalar_packed_reverse (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Lychrel196.reverse10 (scalarPacked S L x y d) =\n      scalarPacked S L (liftBlockReverse S y) (liftBlockReverse S x) d",
+      "full_declaration": "theorem scalar_packed_reverse (S L x y d : Nat)\n    (hS : 0<S) (hx : x<10^S)\n    (hyl : 10^(S-1)≤y) (hyu : y<10^S) (hd : d≤9) :\n    Lychrel196.reverse10 (scalarPacked S L x y d) =\n      scalarPacked S L (liftBlockReverse S y) (liftBlockReverse S x) d := by\n  let e := glued (bd x) (bd y) S L d\n  have he : value e (S+L+S)=scalarPacked S L x y d := by\n    change value (glued (bd x) (bd y) S L d) (S+L+S)=_\n    rw [glued_value,bd_value x S hx,bd_value y S hyu] <;> rfl\n  have hb : ∀ i, i<S+L+S → e i≤9 := by\n    intro i hi\n    dsimp only [e,glued]\n    split\n    · exact bd_bounded _ _\n    · split\n      · exact hd\n      · exact bd_bounded _ _\n  have hl : 0<e (S+L+S-1) := by\n    have h1 : ¬ S+L+S-1<S := by omega\n    have h2 : ¬ S+L+S-1<S+L := by omega\n    simp only [e,glued,if_neg h1,if_neg h2]\n    rw [show S+L+S-1-(S+L)=S-1 by omega]\n    exact bd_top y S hS hyl hyu\n  rw [← he,reverse10_value e (S+L+S) hb (Or.inr hl)]\n  change value (reflected (glued (bd x) (bd y) S L d) (S+L+S))\n      (S+L+S)=_\n  rw [glued_reflection,glued_value] <;> rfl",
+      "header_identity": {
+        "git_blob": "1472af332aaf7cff573baaaabe268b56389b90dd",
+        "bytes": 254,
+        "sha256": "f92f92aaeed7cb3ae21a21244cec2f1ed401bf2f8e861e91453f111a1fe95196"
+      },
+      "declaration_identity": {
+        "git_blob": "471c241d14bd9025a06d4aa1b5067e19eec74d59",
+        "bytes": 1062,
+        "sha256": "9e4af7548f253853b4352f6f11617bbd7e26ae6b84ffa91331f61bc64b295888"
+      },
+      "index": 3,
+      "current_qualification": {
+        "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "source": {
+          "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+          "bytes": 15113,
+          "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+        },
+        "API": {
+          "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+          "bytes": 138052,
+          "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+        },
+        "peer": {
+          "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+          "bytes": 5241,
+          "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+        },
+        "closure": {
+          "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+          "bytes": 247821,
+          "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "LegalScalarBoundary",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.LegalScalarBoundary",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "source_start_utf16": 6769,
+      "source_end_utf16": 7088,
+      "source_start_byte": 6821,
+      "source_end_byte": 7174,
+      "full_header": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop",
+      "full_declaration": "def LegalScalarBoundary (S x y d x' y' d' g : Nat) : Prop :=\n  let c : Nat := if d=6 then 1 else 0\n  x<10^S ∧ 10^(S-1)≤y ∧ y<10^S ∧\n  x'<10^S ∧ 10^(S-1)≤y' ∧ y'<10^S ∧\n  (d=3 ∨ d=6) ∧ d'=9-d ∧ g≤1 ∧\n  x'+c*10^S=x+liftBlockReverse S y ∧\n  (g=0 → y+liftBlockReverse S x+c=y') ∧\n  (g=1 → y+liftBlockReverse S x+c=10*y'+d')",
+      "header_identity": {
+        "git_blob": "d9fef839a55597e291a29939d0925f2b7359453c",
+        "bytes": 57,
+        "sha256": "6e66d453026e45c0078fcb839ddba272f70a1b37123508891cf39e3b3238730a"
+      },
+      "declaration_identity": {
+        "git_blob": "fa7b7eea96e9a92ab162784a7c89e8445b3bc2c0",
+        "bytes": 353,
+        "sha256": "1968b04ea47d2235bc6f5b435e110a183ec565c65517af056fc0179f11669bf4"
+      },
+      "index": 4,
+      "current_qualification": {
+        "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "source": {
+          "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+          "bytes": 15113,
+          "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+        },
+        "API": {
+          "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+          "bytes": 138052,
+          "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+        },
+        "peer": {
+          "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+          "bytes": 5241,
+          "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+        },
+        "closure": {
+          "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+          "bytes": 247821,
+          "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "namespace": "P196.OriginalMotifScalarBoundaryLift",
+      "name": "scalar_packed_step",
+      "qualified_name": "P196.OriginalMotifScalarBoundaryLift.scalar_packed_step",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "source_start_utf16": 7161,
+      "source_end_utf16": 9133,
+      "source_start_byte": 7247,
+      "source_end_byte": 9233,
+      "full_header": "theorem scalar_packed_step (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (h : LegalScalarBoundary S x y d x' y' d' g) :\n    Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d'",
+      "full_declaration": "theorem scalar_packed_step (S L x y d x' y' d' g : Nat)\n    (hS : 0<S) (h : LegalScalarBoundary S x y d x' y' d' g) :\n    Lychrel196.step (scalarPacked S L x y d) =\n      scalarPacked S (L+g) x' y' d' := by\n  dsimp only [LegalScalarBoundary] at h\n  obtain ⟨hx,hyl,hyu,hx',hyl',hyu',hd,hd',hg,hlo,hflat,hgrow⟩ := h\n  let H := (10:Nat)^S\n  let Q := (10:Nat)^L\n  let R := scalarRepunit L\n  let c : Nat := if d=6 then 1 else 0\n  let rx := liftBlockReverse S x\n  let ry := liftBlockReverse S y\n  have hc : d*R+d*R+c=d'*R+Q*c := by\n    have hr : 9*R+1=Q := repunit_nine L\n    rcases hd with h3|h6\n    · have h6 : d'=6 := by omega\n      simp only [c,h3,h6,show (3:Nat)≠6 by decide,if_false,\n        Nat.mul_zero,Nat.add_zero]\n      omega\n    · have h3 : d'=3 := by omega\n      simp only [c,h6,h3,if_true,Nat.mul_one]\n      omega\n  have hlo' : x+ry=x'+H*c := by\n    change x'+c*H=x+ry at hlo\n    rw [Nat.mul_comm H c]\n    exact hlo.symm\n  have hflat' : g=0 → y+rx+c=y' := hflat\n  have hgrow' : g=1 → y+rx+c=10*y'+d' := hgrow\n  rw [Lychrel196.step,scalar_packed_reverse S L x y d hS hx hyl hyu (by omega)]\n  change (x+H*(d*R+Q*y))+(ry+H*(d*R+Q*rx))=_\n  calc\n    _ = (x+ry)+H*(d*R+d*R+Q*(y+rx)) := by\n      simp only [Nat.mul_add]\n      ac_rfl\n    _ = x'+H*(d*R+d*R+c+Q*(y+rx)) := by\n      rw [hlo']\n      simp only [Nat.mul_add]\n      ac_rfl\n    _ = x'+H*(d'*R+Q*(y+rx+c)) := by\n      have hmid : d*R+d*R+c+Q*(y+rx) =\n          d'*R+Q*(y+rx+c) := by\n        rw [hc]\n        simp only [Nat.mul_add]\n        ac_rfl\n      rw [hmid]\n    _ = scalarPacked S (L+g) x' y' d' := by\n      by_cases hg0 : g=0\n      · rw [hflat' hg0,hg0,Nat.add_zero] <;> rfl\n      · have hg1 : g=1 := by omega\n        rw [hgrow' hg1,hg1]\n        change x'+H*(d'*R+Q*(10*y'+d')) =\n          x'+H*(d'*scalarRepunit (L+1)+10^(L+1)*y')\n        rw [repunit_succ,Nat.pow_succ]\n        change x'+H*(d'*R+Q*(10*y'+d')) =\n          x'+H*(d'*(R+Q)+(Q*10)*y')\n        simp only [Nat.mul_add,Nat.mul_assoc]\n        ac_rfl",
+      "header_identity": {
+        "git_blob": "ec46c1c3e673c18e86af1e0d11f4101cb8b65e87",
+        "bytes": 200,
+        "sha256": "d4d054df0811f2049323619e4f8a4454b92f3d6bf031895dceb9fb4e2bce0893"
+      },
+      "declaration_identity": {
+        "git_blob": "1700aa0149d95c2acdfa402bfca87712e6e93833",
+        "bytes": 1986,
+        "sha256": "83738da070af6dd385806764b84d5469b584ffbba3ce6448b25be2b221309a10"
+      },
+      "index": 5,
+      "current_qualification": {
+        "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+        "module": "P196.OriginalMotifScalarBoundaryLift",
+        "source": {
+          "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+          "bytes": 15113,
+          "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+        },
+        "API": {
+          "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+          "bytes": 138052,
+          "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+        },
+        "peer": {
+          "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+          "bytes": 5241,
+          "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+        },
+        "closure": {
+          "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+          "bytes": 247821,
+          "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+        }
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value",
+      "qualified_name": "DecimalDigits.value",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18506,
+      "source_end_utf16": 18592,
+      "source_start_byte": 18786,
+      "source_end_byte": 18876,
+      "full_header": "def value (d : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L",
+      "header_identity": {
+        "git_blob": "50f44d138e90995e13020651b043bf1bf2a5cb86",
+        "bytes": 41,
+        "sha256": "5b3dcfad5aa752e289fce1d95eac417119370562df5009d05b304ca85425a666"
+      },
+      "declaration_identity": {
+        "git_blob": "fc22783e581a73978457b0d915679a285ad7828f",
+        "bytes": 90,
+        "sha256": "a303ac5a28464a33400136bd37a87d73da5287a4c47751fe13fd165bc4a8e662"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL214",
+        "authority": {
+          "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+          "bytes": 1056947,
+          "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "provider_index": 3,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "index": 6
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "step",
+      "qualified_name": "Lychrel196.step",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5432,
+      "source_end_utf16": 5475,
+      "source_start_byte": 5446,
+      "source_end_byte": 5489,
+      "full_header": "def step (n : Nat) : Nat",
+      "full_declaration": "def step (n : Nat) : Nat := n + reverse10 n",
+      "header_identity": {
+        "git_blob": "c47af33ada47fee16a139af3a7c6d9bd6ab2fce8",
+        "bytes": 24,
+        "sha256": "7aeab00551e685c041fdb15dc493ddbb0c7d95b6ed972b7ea880ffdfceeb0863"
+      },
+      "declaration_identity": {
+        "git_blob": "860f122eb673f865757601a34ce6e6dde36fdff0",
+        "bytes": 43,
+        "sha256": "474b2f98fc0c406e08311ba7da8aafc9b00b6c053bb4e7c2e457a5f43009b2d1"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL214",
+        "authority": {
+          "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+          "bytes": 1056947,
+          "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "provider_index": 3,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "index": 7
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "Lychrel196",
+      "name": "reverse10",
+      "qualified_name": "Lychrel196.reverse10",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 5230,
+      "source_end_utf16": 5280,
+      "source_start_byte": 5244,
+      "source_end_byte": 5294,
+      "full_header": "def reverse10 (n : Nat) : Nat",
+      "full_declaration": "def reverse10 (n : Nat) : Nat := reverseFuel n n 0",
+      "header_identity": {
+        "git_blob": "f4a142fd2d4e263a4690e3c6949faf28552cdc66",
+        "bytes": 29,
+        "sha256": "c695ee26f2227591efa13faa4c370ed33a6285bf0564a39d456e0fa36f64ecbe"
+      },
+      "declaration_identity": {
+        "git_blob": "8d8ec5e88080b590f49eca475461be5bd9b50a8d",
+        "bytes": 50,
+        "sha256": "fb0ad876fba8e44e676d7afdfb039ecb82797189a80348c14ce00543baf1c55e"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ACTUAL214",
+        "authority": {
+          "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+          "bytes": 1056947,
+          "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+        },
+        "path": [
+          "providers",
+          3
+        ],
+        "provider_index": 3,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "source_API": null,
+        "source_peer": null
+      },
+      "index": 8
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "13873ec7e40f95e7a4d46d798a3f5852d1355f36",
+      "bytes": 499488,
+      "sha256": "6ce4e1eb734a9be1ae91477af8c5b88f3b13d61fc6f44db96314ebaf8f89f1c9"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "git_blob": "0d81ceb551a18ad99afb97bb3600e4312968f1d2",
+    "bytes": 257691,
+    "sha256": "138333bcdad95f6a4b2052087cad6bb95343f898a6b4566ad722b9eececcaca6"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+      "bytes": 1056947,
+      "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+    },
+    "current": {
+      "git_blob": "99388247734025c8ff469ccea6333b5c40b81fb4",
+      "bytes": 59573,
+      "sha256": "4cd1a66e4e489d4f0b7ff5c35a5b91d729903fa441c2b1ed184336a976251768"
+    },
+    "adoption": {
+      "git_blob": "06f99307115f6f6e67896cfc9f1b0f10065c856e",
+      "bytes": 207311,
+      "sha256": "2e4edb04d1bb97f47d76c7e2bdbbe4ddd8f35b7cfbd152b4d8029b15d8973c96"
+    },
+    "ratification": {
+      "git_blob": "bfe4d3040d0a0d3058006cb046be0bfc92ee8c78",
+      "bytes": 8269,
+      "sha256": "a6c20a1eee21215c2b872355fc11ed945edecd4f3ff10f2447f7e1b73e3b8235"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "1a886c165dfcfcd4602e3aebb2a5950806026fec",
+    "bytes": 6754,
+    "sha256": "3c6b48ad2a2673241dff6c9eeba1a11a66d8bbd2ca0f81594ee5b8a0cda2c118"
+  },
+  "parents": [
+    {
+      "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "API": {
+        "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+        "bytes": 138052,
+        "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+      },
+      "peer": {
+        "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+        "bytes": 5241,
+        "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+      },
+      "closure": {
+        "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+        "bytes": 247821,
+        "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+      }
+    }
+  ],
+  "direct_parents": [
+    {
+      "status": "SOURCE_TYPE_API_PEER_CLOSED_NATIVE_PENDING",
+      "module": "P196.OriginalMotifScalarBoundaryLift",
+      "source": {
+        "git_blob": "dd9a5e101828909ff95218234558820ae2a14875",
+        "bytes": 15113,
+        "sha256": "49979aa824f627767695cc366b79ee3e53a840e01814abce21a0bcb42bd4d868"
+      },
+      "API": {
+        "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+        "bytes": 138052,
+        "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+      },
+      "peer": {
+        "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+        "bytes": 5241,
+        "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+      },
+      "closure": {
+        "git_blob": "e78ed4e2850a2385cca5643a2a06c39bfff1464f",
+        "bytes": 247821,
+        "sha256": "184e99b187b9efddff025e27b0d78d02bfc690886063b8f86825784c6f108ee2"
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "33a5087dbecaaf1778ac2f2039a82df756165a29",
+    "bytes": 8913,
+    "sha256": "c4cc5c6f17411c685facaa360f04266316320cf217e0f82f19128173cca448ce"
+  },
+  "literal_reuse": {
+    "git_blob": "74fa3f32aad2123596e227e975ec36c5fe2f6be5",
+    "bytes": 11953,
+    "sha256": "dcdca2e661172cf828dda6c90821d443b05a6c71f0c3252e26b293c485f38100"
+  },
+  "source_packet": {
+    "git_blob": "94a46d140790957988346677de630f22eae13ca2",
+    "bytes": 10191,
+    "sha256": "e5f203778f3cc60db9b7716bea57bc7c73729244ef0589d74867139e63018771"
+  },
+  "WORK": {
+    "git_blob": "8de50d8193a05e91d34c137fe10a2ae41af6b150",
+    "bytes": 2143,
+    "sha256": "fa8be6cc2ad96ba1393646e56720ed13dde9d8e1b09b49800f17913cca765f70"
+  },
+  "authorship": {
+    "source": "Root authored exact source2c0b0a9f.",
+    "driver": "Root authored exact complete drivera1f4ff7.",
+    "complete_metadata_and_distinct_review": "frontier_audit"
+  },
+  "mathematical_scope": "For positive middle length, canonical input/output caps, digit3/6 with its stated complement and g≤1, the exact original reverse-and-add step is equivalent to the complete LegalScalarBoundary predicate.",
+  "proof_interfaces": [
+    "Exact public padded reversal uses canonical input high-cap bounds",
+    "Repunit relation identifies the scalar carry c for each permitted digit",
+    "Target middle L+g is rewritten with the actual discarded digit when g=1",
+    "Common middle value cancels in natural arithmetic without subtraction",
+    "Positive middle yields Q≥2 and bounds both low residues strictly below H*Q",
+    "Modulo H*Q determines the exact low carry equation",
+    "Positive high multiplier cancellation supplies both flat and growth high equations",
+    "The reverse implication is the retained public Lift theorem; no actual cycle or numeric next-growth label is inferred"
+  ],
+  "open_obligations": [
+    "The exact Lift and Forward source/imported-type compiler invocations remain pending.",
+    "The middle length is strictly positive; no forward implication at middle length zero is claimed.",
+    "No all-S cap search, legal cycle witness, full returned MotifEdge cycle, or actual196 attachment is supplied.",
+    "The displayed g belongs to the packed numeric step; this module does not identify it with any current MotifEdge field."
+  ],
+  "counts": {
+    "declarations": 6,
+    "private_declarations": 4,
+    "public_declarations": 2,
+    "full_public_types": 2,
+    "axiom_audits": 2,
+    "project_contracts": 9,
+    "whole_project_suppliers": 2,
+    "SDK_contracts": 43,
+    "whole_SDK_sources": 6,
+    "generated_SDK_bindings": 9,
+    "literal_private_donors": 3,
+    "qualified_parents": 1,
+    "pending_parents": 1,
+    "own": 1,
+    "closure_modules": 3,
+    "source_bytes": 6504,
+    "driver_bytes": 1274
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "60619a8741b96b39462080ee049a2842cb88e67d",
+      "bytes": 11754,
+      "sha256": "ef9320ce66bcb4137736a8797ef176f7b40ac243b7540f2205383a7c7d8d012f"
+    },
+    "entry_point": "checkScalarBoundaryForwardPacket(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "input": {
+      "git_blob": "6c2c84defdb75643876999f4609399f2407087a8",
+      "bytes": 3000938,
+      "sha256": "fbef6c4f0967ba4948408d56109f292318582ef645e8d1637e04890fcf45a808"
+    },
+    "input_parts": {
+      "git_blob": "17a3807142236e14a1d6cf4ac2668269eab22e86",
+      "bytes": 1648,
+      "sha256": "782894de7988c3b4b40855cbf506468aed7d7e961e1471d6c149a4866a78d028"
+    },
+    "checks": {
+      "git_blob": "767dc0fed50c6fda44b1efa41cb9e091c869b4ba",
+      "bytes": 48242,
+      "sha256": "1b6041eccee311097f8f472f400e693f9c8133e87499f5896accd3adb0c3f8b5"
+    },
+    "comparisons": 683,
+    "findings": []
+  },
+  "distinct_peer": {
+    "status": "FULL_SOURCE_TYPE_BODY_READ_COMPLETE_API_JOIN_PENDING",
+    "body_review": {
+      "git_blob": "d8817de7ffc1a83e18b3f666244f54442efee879",
+      "bytes": 6164,
+      "sha256": "793bff5784477d5608ec375d158794e714b7db2669723fda7d614083ce799668"
+    }
+  },
+  "history": {
+    "original_Root_packet": {
+      "git_blob": "94a46d140790957988346677de630f22eae13ca2",
+      "bytes": 10191,
+      "sha256": "e5f203778f3cc60db9b7716bea57bc7c73729244ef0589d74867139e63018771"
+    },
+    "source_amendments": 0,
+    "parent_complete_API": {
+      "git_blob": "b1e0f828802211fa87f2d8f986d9f319bf99c28e",
+      "bytes": 138052,
+      "sha256": "0f3810f72f5f72b807dc92d43a65cfa79a159070514db517687467ac3b93da7b"
+    },
+    "parent_complete_peer": {
+      "git_blob": "a9947d9a795970e43378668b86453b409d554d37",
+      "bytes": 5241,
+      "sha256": "066097ab9a9d93e7a81c7f9fbbef4d66b25fd92ca557b39be5e68fbbc2d5b930"
+    }
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": []
+}

@@ -262,7 +262,84 @@ theorem infinite_scalar_bounded_right_full_return
   · intro j hj
     rfl
 
+
+/-- Cofinal visits to a bounded original right-cap region suffice.
+The intermediate phases need not satisfy the bound. Equal selected Frames
+still delimit one contiguous segment of the original complete edge path. -/
+theorem cofinal_bounded_right_path_return
+    (f : Nat → Frame)
+    (e : ∀ j : Nat, MotifEdge (f j) (f (j+1)))
+    (B : Nat)
+    (hVisits : ∀ T : Nat, ∃ j : Nat,
+      T ≤ j ∧ (f j).right.length ≤ B)
+    (T : Nat) :
+    ∃ a p : Nat, T ≤ a ∧ 0 < p ∧ f (a+p) = f a := by
+  classical
+  let visit : Nat → Nat :=
+    Nat.rec (Classical.choose (hVisits T))
+      (fun _ j => Classical.choose (hVisits (j+1)))
+  have hStep (n : Nat) : visit n < visit (n+1) := by
+    have hn : visit n + 1 ≤ visit (n+1) :=
+      (Classical.choose_spec (hVisits (visit n+1))).1
+    omega
+  have hAbove : ∀ n : Nat, T ≤ visit n := by
+    intro n
+    induction n with
+    | zero => exact (Classical.choose_spec (hVisits T)).1
+    | succ n ih =>
+        have hn := hStep n
+        omega
+  have hVisitBound : ∀ n : Nat, (f (visit n)).right.length ≤ B := by
+    intro n
+    cases n with
+    | zero => exact (Classical.choose_spec (hVisits T)).2
+    | succ n => exact (Classical.choose_spec (hVisits (visit n+1))).2
+  have hIncreasing : ∀ m n : Nat, n < m → visit n < visit m := by
+    intro m
+    induction m with
+    | zero =>
+        intro n hn
+        omega
+    | succ m ih =>
+        intro n hn
+        by_cases heq : n = m
+        · subst n
+          exact hStep m
+        · have hnm : n < m := by omega
+          have hi := ih n hnm
+          have hs := hStep m
+          omega
+  have hLeft : ∀ j : Nat, (f j).left.length ≤ (f 0).left.length := by
+    intro j
+    induction j with
+    | zero => exact Nat.le_refl _
+    | succ j ih =>
+        have hb := edge_left_budget (e j)
+        omega
+  have hMotif : ∀ j : Nat, (f j).motif.length = (f 0).motif.length := by
+    intro j
+    induction j with
+    | zero => rfl
+    | succ j ih => exact (edge_motif_length (e j)).trans ih
+  let frames := frameCatalogue (f 0).left.length (f 0).motif.length B
+  have hMem : ∀ n : Nat, f (visit n) ∈ frames := by
+    intro n
+    exact mem_frameCatalogue (f (visit n)) _ _ _
+      (hLeft (visit n)) (Nat.le_of_eq (hMotif (visit n))) (hVisitBound n)
+      (path_input_bound (e (visit n)).prefixPath)
+      (path_input_bound (e (visit n)).loop)
+      (path_input_bound (e (visit n)).suffix)
+      (edge_center_bound (e (visit n)))
+  obtain ⟨u,v,huv,heq⟩ :=
+    finite_sequence_repeat (fun n => f (visit n)) frames hMem
+  have hOrdered := hIncreasing v u huv
+  refine ⟨visit u,visit v-visit u,hAbove u,by omega,?_⟩
+  have hsum : visit u + (visit v-visit u) = visit v := by omega
+  rw [hsum]
+  exact heq.symm
+
 #print axioms bounded_right_path_return
 #print axioms infinite_scalar_bounded_right_full_return
+#print axioms cofinal_bounded_right_path_return
 
 end P196.OriginalMotifBoundedRightRecurrence
