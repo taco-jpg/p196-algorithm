@@ -1,0 +1,52 @@
+function reviewHex(F,H) {
+const checks=[],c=(name,pass)=>checks.push({name,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const J=n=>JSON.parse(F[n]),d=J("CONTROL_DELTA.json"),s=J("SELECTION.json"),r=F["recover_original_artifact.py"],old=F["references/OriginalBase64Reader/recover_original_artifact.py"],w=F["PROPOSED_WORKFLOW.yml.txt"],t=F["test_recovery.py"];
+c("74 complete proposal files",Object.keys(F).length===74);
+c("complete binding triples",J("BINDING.json").files.every(x=>F[x.path]!==undefined&&same(H(F[x.path]),x.pin)));
+c("exact reader identity",H(r).git_blob==="6487cf07573042b5887034c3d721cc2e8d03c25d");
+c("exact tests identity",H(t).git_blob==="f10d69e011c246c7fe8ddfaf81334c65e5cea463");
+c("exact workflow identity",H(w).git_blob==="a1b8a3814b6ed66fbcf01e8f58377e2eb23fe8bf");
+c("previous independently reviewed reader identity",H(old).git_blob==="aee3ea6857a501baf4f0b63f5577700a967d7511");
+for(const [kind,path,frames] of [["program","recover_original_artifact.py",d.program_frames],["tests","test_recovery.py",d.test_frames],["workflow","PROPOSED_WORKFLOW.yml.txt",d.workflow_frames]]){
+let x=F["references/OriginalBase64Reader/"+path],ok=true;
+for(const f of frames){ok=ok&&x.slice(f.offset,f.offset+f.before.length)===f.before;x=x.slice(0,f.offset)+f.after+x.slice(f.offset+f.before.length);}
+c(kind+" complete forward delta",ok&&x===F[path]);
+for(const f of [...frames].reverse()){ok=ok&&x.slice(f.offset,f.offset+f.after.length)===f.after;x=x.slice(0,f.offset)+f.before+x.slice(f.offset+f.after.length);}
+c(kind+" complete inverse delta",ok&&x===F["references/OriginalBase64Reader/"+path]);
+}
+c("only15 reader11 tests6 workflow frames",same([d.program_frames.length,d.test_frames.length,d.workflow_frames.length],[15,11,6]));
+function block(x,n){const start=new RegExp("^(?:def|class) "+n+"[(:]","m").exec(x);if(!start)return null;const tail=x.slice(start.index),end=/\n(?:def|class) [A-Za-z_]/.exec(tail);return end?tail.slice(0,end.index):tail;}
+c("all22 protected executable blocks literal",d.protected_python_blocks.length===22&&d.protected_python_blocks.every(n=>block(r,n)!==null&&block(r,n)===block(old,n)));
+const rx=x=>x.slice(x.indexOf("SECRET_PATTERN ="),x.indexOf("class Rejected"));
+c("credential regex unchanged",rx(r)===rx(old));
+const retained=["MAX_API = 2 * 1024 * 1024","MAX_MEMBER = 16 * 1024 * 1024","MAX_ARCHIVE_RAW = 16 * 1024 * 1024","MAX_PUBLIC_RAW = 24 * 1024 * 1024","MAX_WIRE = 40 * 1024 * 1024","MAX_REQUESTS = 24","WALL_SECONDS = 180","CPU_SECONDS = 60","ADDRESS_BYTES = 512 * 1024 * 1024","FILE_BYTES = 32 * 1024 * 1024"];
+c("all existing reader resource limits literal",retained.every(x=>r.includes(x)&&old.includes(x)));
+const os=J("references/OriginalBase64Reader/SELECTION.json");
+c("original native archive/accounting/limits/policy unchanged",["artifacts","accounting","aggregate","resource_log_policy","original_public_summary","original_summary_authority"].every(k=>same(s[k],os[k])));
+c("complete embedded exact selection",same(JSON.parse(r.match(/^RECOVERY_SELECTION = json.loads\(r'''(.*)'''\)$/m)[1]),s));
+c("one old and one new DATA acquisition",s.data_selection.known_prior_acquisitions_for_this_artifact===1&&s.data_selection.maximum_original_archive_acquisitions===1&&s.data_selection.maximum_cumulative_original_archive_acquisitions_after_success===2);
+c("no retry/reuse/native authority",!s.data_selection.automatic_retry&&!s.data_selection.old_data_claim_reuse&&!s.data_selection.native_retry&&s.native_execution===0&&s.provider_execution===0&&s.source_claim_mutations===0&&s.original_job_log_requests===0);
+const prior=s.prior_data_attempt;
+c("actual first failed DATA attempt retained",prior.data_run===53290732865&&prior.data_job===165034335113&&prior.head==="ff989d0fa033991500f80b43f0b0c0646d27261d"&&prior.failure==="CREDENTIAL_PATTERN_REJECTED"&&prior.previous_claim_consumed===true);
+c("actual156 previous offline tests preserved",same(prior.offline_python,{passed:156,failed:0}));
+c("failure cause remains unlocalized",prior.cause_localized===false&&d.proposed_explanation.startsWith("Unconfirmed"));
+c("all prior record bytes fixed",Object.entries({authority:"AUTHORITY.json",activation:"ACTIVATE.json",claim:"CLAIM.json"}).every(([n,f])=>same(H(F["references/FirstDataAttempt/"+f]),prior.roles[n].pin)));
+c("consumed original activation/claim validated at actual parent",r.includes('revision = role["commit"] if name == "authority" else parent')&&r.includes('"ORIGINAL_DATA_ACTIVATION_PRESERVED"')&&r.includes('"ORIGINAL_DATA_CLAIM_PRESERVED"'));
+c("prior records mandatory before any new archive",r.includes("prior_data = validate_prior_data_attempt(transport, parent)")&&r.indexOf("authority = validate_owner_guard")<r.indexOf("archive = transport.archive()"));
+c("raw and carrier credential checks retained",r.includes("reject_credentials(raw, runtime_token)\n            carrier_path")&&r.includes("reject_credentials(carrier, runtime_token)"));
+c("strict inert hex length alphabet roundtrip",r.includes('carrier = raw.hex().encode("ascii") + b"\\n"')&&r.includes("len(carrier) == 2 * len(raw) + 1")&&r.includes('re.fullmatch(rb"[0-9a-f]*\\n", carrier)')&&r.includes('bytes.fromhex(carrier[:-1].decode("ascii", "strict")) == raw'));
+c("observed original archive Git pin mandatory",s.observed_original_archive_git_blob==="0bcae2a2ed6767e4b07c8091c54cea42dd3b30e8"&&r.includes('"PREVIOUSLY_OBSERVED_ORIGINAL_ARCHIVE_GIT_PIN"'));
+const a=J("RESOURCE_ACCOUNTING.json");
+c("117 original members and3 binary objects",a.observed_original.regular_files===117&&a.observed_original.binary_objects===3&&a.observed_original.raw_bytes===13028291&&a.observed_original.binary_bytes===10207784);
+c("complete hex output fits unchanged bounds",a.calculated_inert_output.original_text_plus_hex_bytes===23236078&&a.calculated_inert_output.remaining_public_metadata_allowance_bytes===1929746&&a.calculated_inert_output.largest_hex_file_bytes===19002609&&a.calculated_inert_output.largest_hex_file_bytes<a.retained.file_bytes);
+c("synthetic full nine-stage fixture and both credential negatives",t.includes('probe_facts["total_original_stage_records"]==9')&&t.includes("original binary credential check retained")&&t.includes("original binary runtime token check retained"));
+c("new Python not represented as executed",J("ACCOUNTING_QUALIFICATION.json").current_data.status==="NOT_RUN");
+c("offline Python before single reader handoff",w.indexOf("runpy.run_path(str(test)")<w.indexOf("os.execv(sys.executable")&&w.includes("need(result.code==0)"));
+c("bounded authenticated2program bootstrap",w.includes("response.read(160001)")&&w.includes("len(body)<=160000")&&w.includes("data=base64.b64decode")&&w.includes("hashlib.sha1"));
+c("owner exact3ADDED fresh claim and expiry guard retained",r.includes('"RECOVERY_EXACT_THREE_ADDITIONS"')&&r.includes('all(f.get("status") == "added"')&&r.includes("need(history == []")&&r.includes("0 < expires - issued <= 3600000"));
+const act=J("templates/ACTIVATE.json"),rv=J("templates/CONTROL_REVIEW.json");
+c("disabled template exact new schemas and selection",act.enabled===false&&act.schema==="p196-original532876-pass-hex-data-activation-v1"&&rv.schema==="p196-original532876-pass-hex-data-control-review-v1"&&rv.result==="PENDING_DISTINCT_REVIEW"&&same(act.selection,s)&&same(rv.selection,s));
+c("all3 original targets and full9stage guards unchanged",block(r,"validate_original_success")===block(old,"validate_original_success")&&JSON.parse(F["EXPECTED_ORIGINAL_TARGETS.json"]).length===3);
+c("native accounting exact without reset/refund",s.accounting.measured_cumulative_charge_ns===407755723237&&s.accounting.sampled_remaining_ns===342244252407&&!s.accounting.refund&&!s.accounting.reset);
+return {schema:"p196-original532876-root-hex-data-control-observation-v1",status:checks.every(x=>x.pass)?"PASS_STATIC_REVIEW":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,python_execution:false,archive_acquisitions:0,native_execution:0,provider_execution:0,source_claim_mutations:0};
+}
