@@ -26,16 +26,16 @@ function realize(q){
  return n;
 }
 function norm(q){
- let c=0,d=[];
- for(const v of q){const w=v+c;d.push(w%10);c=Math.floor(w/10);}
+ let c=0,d=[],cs=[];
+ for(const v of q){const w=v+c;d.push(w%10);c=Math.floor(w/10);cs.push(c);}
  const g=c;if(g)d.push(g);
- return {g,d,q:d.map((v,i)=>v+d[d.length-1-i])};
+ return {g,d,cs,q:d.map((v,i)=>v+d[d.length-1-i])};
 }
 function phase(x){return 2*x-(x>=10?18:0);}
 function lowPot(x){return x===1?4:x===2?3:x<=5?2:x<=10?1:0;}
 function stock(q,a,b,p){ck(a<b&&b<=q.length,"nonempty actual interval");for(let i=a;i<b;i++)ck(q[i]===p((i-a)),"stock "+i);}
 function run(k){
- let q=word(k),n=realize(q),f=0,t=0,x=4,y=null,z=null;
+ let q=word(k),n=realize(q),f=0,t=0,fluxCells=0,x=4,y=null,z=null;
  const A=[7,34+4*k,52+8*k],B=A.map(a=>a+4*k);
  stock(q,A[0],B[0],()=>4);
  stock(q,A[1],B[1],i=>[10,0,10,9][i%4]);
@@ -56,6 +56,13 @@ function run(k){
    else ck(x+y===18&&x%2===0&&x>0&&x<18&&y>0&&y<18,"complement safety");
   }
   const m=n+rev(n),r=norm(q);
+  const gam=i=>i===-1?0:r.cs[i],bet=i=>i===q.length?0:r.cs[q.length-1-i];
+  const J=i=>r.g?q[i]+gam(i)-bet(i):gam(i)-bet(i+1);
+  for(let i=1;i<q.length;i++){
+   const mass=gam(i)+bet(r.g?i-1:i);
+   ck(r.q[i]-2*q[i]+9*mass===J(i-1)-J(i),"actual signed interface flux");
+   fluxCells++;
+  }
   ck(m===val(r.d)&&eq(raw(m),r.q)&&m!==rev(m),"actual safe successor");
   ck(lowPot(r.q[0])+1<=lowPot(q[0])+4*r.g,"physical width potential");
   if(t===0){ck(r.g===1,"first G");x=8;y=1;}
@@ -64,7 +71,7 @@ function run(k){
  }
  const lower=Math.max(2*k,Math.floor((16*k-2)/7))+1;
  ck(t>=lower,"analytic safe horizon");
- return {k,initialWidth:130+24*k,safeSuccessors:t,guaranteed:lower,flats:f,growths:t-f};
+ return {k,initialWidth:130+24*k,safeSuccessors:t,guaranteed:lower,flats:f,growths:t-f,fluxCells};
 }
 const reports=[1,4,64].map(run);
 if(typeof console!=="undefined")console.log(JSON.stringify(reports));
