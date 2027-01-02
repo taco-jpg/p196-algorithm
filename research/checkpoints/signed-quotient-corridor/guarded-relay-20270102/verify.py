@@ -81,7 +81,7 @@ def step(a):
  raw=combine(N,N[::-1],lambda x,y:x+y);nd,nc,nlast=scan(raw)
  if nlast:nd=cat(nd,word('1'))
  assert trim(nd)==N2
- pal=N2==N2[::-1]
+ pal=all(x==0 for x,n in combine(N2,N2[::-1],lambda x,y:int(x!=y)))
  return a2,min(x for x,n in T),charge,size(N),size(N2),pal,N2
 def expand(w,r):
  return ''.join(str(d)*val(n,r) for d,n in w)[::-1]
