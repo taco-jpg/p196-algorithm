@@ -50,6 +50,8 @@ function run(k){
    stock(q,lo[2],hi[2],()=>nz);
    if(z!==null&&z!==9)ck(z===nz,"absorbing neutral");
    z=nz;
+   if(t===2)ck(q[0]===2&&q[1]===2,"head prefix");
+   if(t===3)ck(q[0]===4,"head prefix");
    if(t===1)ck(q[21+4*k]===10&&q[0]===1&&x===8&&y===1,"first F safety");
    else ck(x+y===18&&x%2===0&&x>0&&x<18&&y>0&&y<18,"complement safety");
   }
@@ -60,7 +62,7 @@ function run(k){
   else {if(t===1)ck(r.g===0,"second F");x=phase(x);y=phase(y);}
   f+=1-r.g;t++;n=m;q=r.q;
  }
- const lower=Math.max(2*k,Math.floor((16*k-5)/7))+1;
+ const lower=Math.max(2*k,Math.floor((16*k-2)/7))+1;
  ck(t>=lower,"analytic safe horizon");
  return {k,initialWidth:130+24*k,safeSuccessors:t,guaranteed:lower,flats:f,growths:t-f};
 }
