@@ -23,6 +23,6 @@ W2 reaches the already-held FRONTIER word[10,4,9,8,7,3,8,18,10,9,4,5,1,6]. It ha
 
 ## Verification and recovery
 
-All three Lean sources, exact public/private type inventory, complete inherited audits, original held row evidence and executable static observer are included. The full imported audit is inherited from bbd06073 and still requires its separate transitive/private-binding review; no static check is represented as kernel compilation. The current hosted endpoint is compiling the previously reviewed pure rank16/rank66 packet separately.
+All three Lean sources, exact public/private type inventory, complete inherited audits, original held row evidence and executable static observer are included. The full imported audit is inherited from bbd06073 and still requires its separate transitive/private-binding review; no static check is represented as kernel compilation. The previously reviewed pure rank16/rank66 packet remains a separate native verification target; its matching hosted Python controls have passed.
 
 Do not modify original F/G, DFA, Closed, Safe, seed, inverse checker or theorem meanings. Resume from these exact sources; first fix any concrete audit-scope or Lean error without weakening statements. The two empty rows came from the original single cap1200 exploration and require no new computation.
