@@ -48,3 +48,20 @@ Thus head6→head3 and head3→head3 always end in a state with no further suppo
 The companion Lean source proves the bounded residue-gradient inductions, exact local ordinary carry alternatives and the no-three-links abstract necessary relation. The connection to the actual original numeral, width, and chronology is the mathematical adapter above using the established universal reset theorem, not an imported original-definition Lean theorem. No existence result.
 
 Verification receipt: exact source 187ddd69802f599529ab6f8dd00b7aa1e1224058 passed strict Lean 4.19.0 (warnings as errors) and official lean4checker, both exit0, all eleven printed endpoints using only propext, Classical.choice, Quot.sound as applicable. Original paper adapter scope unchanged.
+
+
+## Consolidated full digitwise-multiple-three support, for the same matched3/6 exterior
+
+By the exact reset inverse grammar, every reflected pair of a digitwise-multiple-three D is in the above S or is (0,0) or (9,9). Allow **both** extra types, still requiring outer matched3 or6. The gradient argument, actual widths and clocks above are unchanged. Instead of two overlapping alphabet variants, the following exact analysis handles the whole enlarged palette.
+
+Head6→head3 still has c_M=0 and the true multiplier symmetry h=c_2=c_(M-1). The added second pair(0,0) is legal with h=0 and raw12, so outputs matched3. The added second pair(9,9) itself is impossible here because its high multiplier digit exceeds9. As before, the old second matched3 yields raw18 and its next reduced pair is matched9 (now allowed), while old (9,0) yields raw12, matched3. Thus the new state is head3 with second matched3 OR matched9.
+
+Both such head3 states are dead in the enlarged support. The matched3 case is already proved. For matched9, actual multiplier sums12 and12+H force C=c_M=1; the true W second raw is 4+H<=5, so the upper flat outgoing e_M=0. Consequently the next reduced outer digit would be 3+2c_M+e_M=5, forbidden. In particular allowing matched9 alone does not make a recurrent head6 branch.
+
+Head3→head3 still forces c_M=e_M=0; the newly allowed second matched9 is impossible, whereas (0,0) gives C=E=0, H=K by equal gradients, W second raw6+H and X second raw12+3H. Thus it outputs matched3 or6. Together with the prior (9,0)→matched3, this is the whole new branch.
+
+Head3→head6 forces c_M=e_M=1. The actual second multiplier digits 3+x-10C and 3+y+H-10 must be literal, and the upper flat digit w+K-10 must also be literal. Among all six pair types these equations require (x,y)=(6,6), C=0,H=1,E=0,K=1, W second raw9 and X second raw9. The next reduced second pair need not be restricted further for this proof.
+
+Define a discrete head/second reserve: head6 has reserve1; head3 with second matched3 or9 has reserve0; head3 with second matched6 has reserve2; other supported head3 states have reserve3. On every genuine supported growth-epoch link this reserve strictly decreases by the three exact branches just proved. Therefore no **four** successive supported growth-epoch links occur, independent of all interior payload and true center. This is now the full digitwise-multiple-three pair palette under the matched3/6 exterior, not an exclusion of other exterior phases or arbitrary numerals.
+
+[GrowthResetTernaryFull.lean](GrowthResetTernaryFull.lean) imports the preceding local core and proves these exact extra branches, reserve decrease and no-four-links theorem. Exact blob 44b9c8b28420e5b02e7b3d8941c13b7e92b6a7a0 passed strict Lean 4.19.0 and official lean4checker, both exit0; all six public printed endpoints use only standard propext, Classical.choice, Quot.sound as applicable. Compile GrowthResetTernarySupport.lean then GrowthResetTernaryFull.lean with LEAN_PATH set to this checkpoint directory. The original numeral interpretation remains a paper adapter, not a fully formalized original-definition proof. No Lychrel existence or general impossibility claim.
