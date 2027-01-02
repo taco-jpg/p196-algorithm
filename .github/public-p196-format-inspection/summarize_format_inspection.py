@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, resource, signal, stat
 from pathlib import Path
 
-CONTRACT = {"bytes":30972,"sha256":"41202712b71aa6e82148c9d450e4c4986de043b1bde4e20a22725635657c18da","git_blob":"816071fa43d306f5b8504234fe3cc1eb5e15a522"}
+CONTRACT = {"bytes":30972,"sha256":"150d6519234090545621e6bb0c84b5bf6de38a68fe8abb1c0b2bb006aec986ff","git_blob":"5d973a29b1ed4a0b3a4e06763d64bb8d17c2e4d0"}
 MAX_FILE = 100663296
 MAX_SUMMARY = 32768
 
