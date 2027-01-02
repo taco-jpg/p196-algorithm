@@ -1,0 +1,47 @@
+function checkCheckpointRecovery(i,H){
+ const out=[];const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const c=(name,ok)=>{if(!ok)throw Error("CHECKPOINT_CHECK_FAILED: "+name);out.push({name,pass:true});};
+ const parse=k=>JSON.parse(i[k].text),t=parse("target"),m=parse("manifest"),a=parse("activation_template"),d=parse("delta"),md=parse("metadata"),om=parse("original_manifest");
+ for(const [k,v]of Object.entries(i))c("complete UTF8 identity "+k,eq(H(v.text),v.identity));
+ c("saved original run/job/head",md.run_id===t.original_run&&md.job_id===t.original_job&&md.run.id===t.original_run&&md.run.head_sha===t.original_head&&md.run.status==="completed");
+ const job=md.jobs.jobs.find(j=>j.id===t.original_job);c("completed exact original job",job&&job.run_id===t.original_run&&job.status==="completed");
+ const artifacts=md.artifacts.artifacts,ar=artifacts.filter(v=>v.id===t.artifact_id);
+ c("one hash-pinned original artifact",ar.length===1&&ar[0].name===t.artifact_name&&ar[0].size_in_bytes===t.outer_archive.bytes&&ar[0].digest==="sha256:"+t.outer_archive.sha256&&ar[0].expired===false&&ar[0].workflow_run.id===t.original_run&&ar[0].workflow_run.head_sha===t.original_head);
+ c("exact terminal/controller/manifest identities",eq(t.terminal_metadata,i.metadata.identity)&&eq(t.original_controller,i.original_controller.identity)&&eq(t.original_manifest,i.original_manifest.identity)&&eq(om.controller_identity,i.original_controller.identity));
+ const oc=i.original_controller.text,cs=i.controller.text;
+ const ps=/^TARGET_SPECS = json.loads\((.+)\)$/m.exec(oc);c("actual anchored target specification exists",!!ps);
+ const originalSpecs=JSON.parse(JSON.parse(ps[1]));
+ c("three exact selected source/module identities",eq(t.selected_targets,originalSpecs.map((s,n)=>({index:n+1,module:s.module,source:s.source}))));
+ for(let n=1;n<=3;n++)for(const label of ["compile","result"])c("saved original artifact target"+n+" "+label,artifacts.filter(v=>v.name.endsWith("-target"+String(n).padStart(3,"0")+"-"+label)).length===1);
+ const body=(s,name)=>{const q=new RegExp("^def "+name+"\\(","m").exec(s);if(!q)throw Error("missing top-level "+name);const r=/^(?:def |class )/gm;r.lastIndex=q.index+1;const next=r.exec(s);return s.slice(q.index,next?next.index:s.length);};
+ const writer=body(oc,"check_target"),fin=body(oc,"final_evidence_artifact");
+ c("actual post-result complete receipt writer",writer.lastIndexOf('write_json(name + ".json", record)')>writer.indexOf('record["final_carrier"] = preserve_final_stage(index, record)'));
+ c("actual evidence root writer",body(oc,"write_json").includes("path = EVIDENCE / name"));
+ c("pre-self-carrier summary provenance",fin.indexOf('write_json("summary.json", current_summary())')<fin.indexOf('carrier = upload_package("cohort-final", paths)')&&fin.indexOf('SUMMARY["final_evidence_carrier"] = carrier')>fin.indexOf('carrier = upload_package("cohort-final", paths)'));
+ c("exact four checkpoint JSON records",eq(t.required_member_names,["summary.json","target001.json","target002.json","target003.json"]));
+ c("unknown inner identity remains honest",t.expected_package_identity===null&&m.expected_package_identity===null&&t.package_member==="cohort-final.tar.gz");
+ const consts={REPO:t.repository,PREFIX:t.prefix,WORKFLOW:t.workflow_path,ORIGINAL_RUN:t.original_run,ORIGINAL_JOB:t.original_job,ORIGINAL_HEAD:t.original_head,ORIGINAL_CONTROLLER:t.original_controller,ORIGINAL_MANIFEST:t.original_manifest,TERMINAL_METADATA:t.terminal_metadata,ARTIFACT_ID:t.artifact_id,ARTIFACT_NAME:t.artifact_name,OUTER:t.outer_archive,PACKAGE_MEMBER:t.package_member,SELECTED_TARGETS:t.selected_targets,REQUIRED_MEMBER_NAMES:t.required_member_names,LIMITS:t.limits};
+ for(const [k,v]of Object.entries(consts)){const matches=[...cs.matchAll(new RegExp("^"+k+" = ([^\\n]+)$","gm"))];c("one exact Python global "+k,matches.length===1&&eq(JSON.parse(matches[0][1]),v));}
+ c("24-field prepared manifest",Object.keys(m).length===24&&m.schema==="P196_ORIGINAL_CHECKPOINT_RECOVERY_MANIFEST_V1"&&m.status==="PREPARED_FOR_ROOT_REVIEW_NO_RECOVERY"&&m.distinct_root_review===null);
+ for(const k of ["repository","prefix","workflow_path","original_run","original_job","original_head","original_controller","original_manifest","terminal_metadata","artifact_id","artifact_name","outer_archive","package_member","selected_targets","required_member_names","limits","original_job_log_endpoint_state"])c("manifest target "+k,eq(m[k],t[k]));
+ c("manifest code identities",eq(m.controller,i.controller.identity)&&eq(m.workflow,i.workflow.identity)&&m.no_proof_execution===true);
+ c("exact inert eight-field activation",Object.keys(a).length===8&&a.schema==="P196_ORIGINAL_CHECKPOINT_RECOVERY_ACTIVATE_V1"&&a.repository===t.repository&&a.branch==="main"&&a.static_parent===null&&a.manifest===null&&a.max_attempts===1&&a.read_original_artifact_once===true&&eq(a.original_artifact,{id:t.artifact_id,outer_archive:t.outer_archive}));
+ c("six exact reversible spans",d.spans.length===6&&eq(d.basis,i.basis.identity)&&eq(d.current,i.controller.identity));
+ let forward=i.basis.text;for(const [n,s]of d.spans.entries()){c("unique forward span "+n,forward.split(s.before).length===2);forward=forward.replace(s.before,s.after);}c("complete forward controller",forward===cs);
+ let inverse=cs;for(const [n,s]of [...d.spans].reverse().entries()){c("unique inverse span "+n,inverse.split(s.after).length===2);inverse=inverse.replace(s.after,s.before);}c("complete inverse controller",inverse===i.basis.text);
+ const names=[...i.basis.text.matchAll(/^def ([A-Za-z_]\w*)\(/gm)].map(x=>x[1]);c("13 functions",names.length===13);
+ for(const name of names)c("function boundary "+name,["verify_activation","recover"].includes(name)?body(i.basis.text,name)!==body(cs,name):body(i.basis.text,name)===body(cs,name));
+ c("explicit two-function delta",eq(d.modified_functions,["verify_activation","recover"])&&d.remaining_functions_literal===11&&d.classes_literal===2);
+ c("complete workflow substitution",d.workflow.before===i.workflow_basis.text&&d.workflow.after===i.workflow.text&&eq(d.workflow.basis,i.workflow_basis.identity)&&eq(d.workflow.current,i.workflow.identity));
+ const w=i.workflow.text;c("one ACTIVATE push path",w.includes("      - "+t.prefix+"/ACTIVATE.json")&&w.includes("run: python3 "+t.prefix+"/transport.py"));
+ c("read-only workflow permissions and finite job",w.includes("  contents: read")&&w.includes("  actions: read")&&w.includes("timeout-minutes: 6")&&w.includes("persist-credentials: false")&&w.includes("cancel-in-progress: false"));
+ c("network resource limits literal",t.limits.http_requests===4&&t.limits.signed_redirects===1&&t.limits.http_seconds===20&&t.limits.wall_seconds===180&&t.limits.cpu_seconds===60&&t.limits.address_space_bytes===536870912&&t.limits.maximum_chunks===64&&t.limits.chunk_bytes===16384);
+ c("bounded evidence-only archive/output caps",t.limits.package_bytes===1048576&&t.limits.tar_bytes===16777216&&t.limits.members===512&&t.limits.total_output_bytes===2097152&&t.limits.maximum_total_chunks===132);
+ c("23 original ZIP chunks",Math.ceil(t.outer_archive.bytes/16384)===23);
+ for(const token of ['request_once(location, "signed_artifact_zip", OUTER["bytes"], False)','decoder.unused_data == b"" and decoder.unconsumed_tail == b""','item.isfile() and not item.issym() and not item.islnk()','record.get("original_entry") == row.get("original_entry")','binding.get("manifest") == ORIGINAL_MANIFEST','data == stage[channel].encode("utf-8")','exact(data, stage[channel + "_identity"]','"original_job_log_endpoint_reads": 0','"native_adoptions": 0','"expected_package_identity": None'])c("concrete runtime predicate "+token,cs.includes(token));
+ c("no old-log route or subprocess",!cs.includes("/jobs/")&&!/\bsubprocess\b|\bPopen\b|os\.system|eval\(/.test(cs));
+ c("decoder exact inherited helpers",i.decoder.text.startsWith(i.decoder_basis.text+"\n"));
+ for(const token of ["function decodeOriginalCheckpoint(log,target,frozen,actual)","r.requests.length===4","x.status===[200,200,302,200][j]","x.authorization_attached===(j!==3)","equal(rec.original_entry,row.original_entry)","whole_ZIP_and_records_hash_verified:true","native_outcome_adoption:false"])c("decoder concrete join "+token,i.decoder.text.includes(token));
+ return{schema:"P196_CHECKPOINT_RECOVERY_STATIC_CHECKS_V1",comparisons:out.length,checks:out,Python_executed:false,archive_acquired:false,original_endpoint_reads:0,native_adoption:false};
+}
