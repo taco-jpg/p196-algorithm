@@ -1,0 +1,66 @@
+{
+  "schema": "P196_COMPLETE_PUBLIC_DEFINING_CONTRACTS_V1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarSpacedThreeCertificate",
+    "source": {
+      "git_blob": "b686214e255951a48b312ede59b50f4de55b9a34",
+      "bytes": 52662,
+      "sha256": "5bb66df7b00acb295561f463a27dcd0298ece4495c797d6b480ed88ecf8896cb"
+    }
+  },
+  "contracts": [
+    {
+      "name": "blockBack",
+      "private": false,
+      "source_start_utf16": 1717,
+      "source_end_utf16": 1825,
+      "full_header": "def blockBack (s z : Nat) : List (Nat × Nat)",
+      "full_declaration": "def blockBack (s z : Nat) : List (Nat × Nat) :=\n  scan (s/10/8) (s/10%8) (s%10) (z%10) 3 2 (z/10) (z%10) 0 0",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarSpacedThreeLanguage",
+      "namespace": "P196.OriginalMotifScalarSpacedThreeLanguage",
+      "qualified_name": "P196.OriginalMotifScalarSpacedThreeLanguage.blockBack",
+      "kind": "def",
+      "visibility": "PUBLIC_IMPORTED_CONTRACT",
+      "source": {
+        "git_blob": "562f867669f4b79ff52651a07a27b16dbf5da053",
+        "bytes": 5669,
+        "sha256": "83ba77941bc184537100c7df2f0efe1a13c8ed9854242b82cc2a84ffe40f10f3"
+      },
+      "source_start_byte": 1744,
+      "source_end_byte": 1853,
+      "header_identity": {
+        "git_blob": "d604da02c347ef104876e09ca2f328961d2e31c5",
+        "bytes": 45,
+        "sha256": "786842a97ffbdc6f3895134f056a35030ce8b8aae420ff214fccc79a96bf9d15"
+      },
+      "declaration_identity": {
+        "git_blob": "f72069439b5627e294e95c59e71a3ec9ed36a6e3",
+        "bytes": 109,
+        "sha256": "7478007327b2d0fe793534cd205556d36a9d6ae06d7bfd7acaa0c06efca46d24"
+      },
+      "owner_source": {
+        "git_blob": "562f867669f4b79ff52651a07a27b16dbf5da053",
+        "bytes": 5669,
+        "sha256": "83ba77941bc184537100c7df2f0efe1a13c8ed9854242b82cc2a84ffe40f10f3"
+      },
+      "lookup": "Exact complete public header and declaration from the whole selected supplier source."
+    }
+  ],
+  "whole_sources": [
+    {
+      "module": "P196.OriginalMotifScalarSpacedThreeLanguage",
+      "source": {
+        "git_blob": "562f867669f4b79ff52651a07a27b16dbf5da053",
+        "bytes": 5669,
+        "sha256": "83ba77941bc184537100c7df2f0efe1a13c8ed9854242b82cc2a84ffe40f10f3"
+      },
+      "full_source_utf8": "import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Exact inverse of one F-F-G block with\nboth actual temporal digit-pair seams and the growth-delayed high digit.\nThis is the three-clock specialization of the existing four-clock\nlocal-cell argument, not a new fixed-period graph search. No invariant\nlanguage, cyclic rank, actual packed-path exclusion, or196 result is\nclaimed by these definitions. -/\nnamespace P196.OriginalMotifScalarSpacedThreeLanguage\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 30000\nset_option maxHeartbeats 8000000\n\nprivate def digits : List Nat := [0,1,2,3,4,5,6,7,8,9]\nprivate def bits : List Nat := [0,1]\nprivate def bit (v t : Nat) : Nat := v/2^t%2\n\ndef seam (a b : Nat) : Nat := 10*a+b\n\ndef mask3 (f : Nat → Nat) : Nat := f 0+2*f 1+4*f 2\n\ndef blockPort (l h : Nat → Nat) (d : Nat) : Nat :=\n  (mask3 l*8+mask3 h)*10+d\n\n/-- Reverse a single three-clock block, retaining its input and output\ntemporal seam. The last edge grows, so the preceding stored digit\nis exactly the outgoing high digit at the block's right temporal seam. -/\nprivate def scan (ll hh d oldDelay : Nat) :\n    Nat → Nat → Nat → Nat → Nat → Nat → List (Nat × Nat)\n  | 0,_,a,b,l,h => [(seam a b,(l*8+h)*10+oldDelay)]\n  | fuel+1,t,ao,bo,l,h =>\n    let raw := if t=2 then d else bo\n    let total := ao+10*bit ll t\n    bits.flatMap fun j =>\n      if j≤total then\n        let q := total-j\n        let high := q+bit hh t\n        if q≤18 ∧ high%10=raw then\n          digits.flatMap fun a =>\n            if a≤q ∧ q-a<10 then\n              scan ll hh d oldDelay fuel (t-1) a (q-a)\n                (l+j*2^t) (h+(high/10)*2^t)\n            else []\n        else []\n      else []\n\ndef blockBack (s z : Nat) : List (Nat × Nat) :=\n  scan (s/10/8) (s/10%8) (s%10) (z%10) 3 2 (z/10) (z%10) 0 0\n\nprivate def reverseMask (f : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | k+1 => reverseMask f k+f (2-k)*2^(2-k)\n\nprivate theorem reverseMask_three (f : Nat → Nat) :\n    reverseMask f 3=mask3 f := by\n  simp [reverseMask,mask3] <;> omega\n\n/-- Every genuine inverse three-clock temporal block is represented,\nincluding arbitrary, distinct digit pairs at its two temporal ends.\nThe caller, not this lemma, must join those ends cyclically. -/\ntheorem blockBack_of_cells\n    (s : Nat) (a b lin hout : Nat → Nat)\n    (ha : ∀ t, t≤3 → a t<10) (hb : ∀ t, t≤3 → b t<10)\n    (hli : ∀ t, t<3 → lin t≤1)\n    (hl : ∀ t, t<3 →\n      (a t+b t+lin t)/10=(s/10/8)/2^t%2)\n    (ha' : ∀ t, t<3 → a (t+1)=(a t+b t+lin t)%10)\n    (hh : ∀ t, t<3 →\n      hout t=(a t+b t+(s/10%8)/2^t%2)/10)\n    (hb' : ∀ t, t<3 →\n      (a t+b t+(s/10%8)/2^t%2)%10=\n        (if t=2 then s%10 else b (t+1))) :\n    (seam (a 0) (b 0),blockPort lin hout (b 3))∈\n      blockBack s (seam (a 3) (b 3)) := by\n  let ll := s/10/8\n  let hh' := s/10%8\n  let d := s%10\n  have go : ∀ fuel, fuel≤3 →\n      (seam (a 0) (b 0),blockPort lin hout (b 3))∈\n        scan ll hh' d (b 3) fuel (fuel-1) (a fuel) (b fuel)\n          (reverseMask lin (3-fuel)) (reverseMask hout (3-fuel)) := by\n    intro fuel\n    induction fuel with\n    | zero =>\n      intro _\n      change _ ∈ [(seam (a 0) (b 0),\n        (reverseMask lin 3*8+reverseMask hout 3)*10+b 3)]\n      rw [reverseMask_three,reverseMask_three]\n      simp [blockPort]\n    | succ t ih =>\n      intro ht\n      have ht4 : t<3 := by omega\n      have hsub : t+1-1=t := by omega\n      have hacc : 3-t=(3-(t+1))+1 := by omega\n      rw [hsub]\n      have hj : lin t∈bits := by simp [bits]; have := hli t ht4; omega\n      have hdigit : a t∈digits := by simp [digits]; have := ha t (by omega); omega\n      have hat := ha t (by omega)\n      have hbt := hb t (by omega)\n      have carryEq : (a t+b t+lin t)/10=bit ll t := hl t ht4\n      have outEq := ha' t ht4\n      have totalEq : a (t+1)+10*bit ll t=a t+b t+lin t := by\n        rw [outEq,←carryEq]\n        omega\n      have jle : lin t≤a (t+1)+10*bit ll t := by omega\n      have qEq : a (t+1)+10*bit ll t-lin t=a t+b t := by omega\n      have qBound : a t+b t≤18 := by omega\n      have rawEq : (a t+b t+bit hh' t)%10=\n          (if t=2 then d else b (t+1)) := hb' t ht4\n      have highEq : hout t=(a t+b t+bit hh' t)/10 := hh t ht4\n      have splitEq : a t+b t-a t=b t := by omega\n      have ale : a t≤a t+b t := by omega\n      have idx : 2-(3-(t+1))=t := by omega\n      have next := ih (by omega)\n      simp only [scan,List.mem_flatMap]\n      refine ⟨lin t,hj,?_⟩\n      rw [if_pos jle,qEq,if_pos (And.intro qBound rawEq)]\n      simp only [List.mem_flatMap]\n      refine ⟨a t,hdigit,?_⟩\n      rw [if_pos (And.intro ale (show a t+b t-a t<10 by omega)),splitEq]\n      rw [hacc] at next\n      simpa only [reverseMask,idx,highEq] using next\n  have hb4 := hb 3 (by decide)\n  have hdiv : seam (a 3) (b 3)/10=a 3 := by unfold seam; omega\n  have hmod : seam (a 3) (b 3)%10=b 3 := by unfold seam; omega\n  unfold blockBack\n  rw [hdiv,hmod]\n  simpa only [ll,hh',d,reverseMask] using go 3 (by decide)\n\n/-- Exact encodings of the two alternating homogeneous middle phases\nand the outer zero-low/one-after-growth boundary. This is arithmetic\nonly; the actual physical realization is a separate obligation. -/\ntheorem uniform_endpoints :\n    blockPort (fun t => t%2) (fun t => t%2) 6 = 186 ∧\n    blockPort (fun t => 1-t%2) (fun t => 1-t%2) 3 = 453 ∧\n    blockPort (fun _ => 0) (fun t => if t=2 then 1 else 0) 1 = 41 := by\n  decide\n\n#print axioms seam\n#print axioms mask3\n#print axioms blockPort\n#print axioms blockBack\n#print axioms blockBack_of_cells\n#print axioms uniform_endpoints\nend P196.OriginalMotifScalarSpacedThreeLanguage\n"
+    }
+  ],
+  "private_imports": [],
+  "counts": {
+    "contracts": 1,
+    "whole_defining_owners": 1
+  }
+}

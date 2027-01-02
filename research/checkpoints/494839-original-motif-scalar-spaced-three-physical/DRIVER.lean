@@ -31,9 +31,9 @@ example (S : Nat) (x y d g : Nat → Nat) (hS : 0<S)
     (physicalSeam e W i T,physicalBlockPort e W i T) ∈
       blockBack (physicalBlockPort e W (i+1) T) (physicalSeam e W i (T+3)) :=
   packed_spaced_three_block S x y d g hS h T i hi hcal
-#print axioms mask3_bound
-#print axioms mask3_decode
-#print axioms blockPort_decode
-#print axioms physicalBlockPort
-#print axioms physicalSeam
-#print axioms packed_spaced_three_block
+#print axioms P196.OriginalMotifScalarSpacedThreePhysical.mask3_bound
+#print axioms P196.OriginalMotifScalarSpacedThreePhysical.mask3_decode
+#print axioms P196.OriginalMotifScalarSpacedThreePhysical.blockPort_decode
+#print axioms P196.OriginalMotifScalarSpacedThreePhysical.physicalBlockPort
+#print axioms P196.OriginalMotifScalarSpacedThreePhysical.physicalSeam
+#print axioms P196.OriginalMotifScalarSpacedThreePhysical.packed_spaced_three_block

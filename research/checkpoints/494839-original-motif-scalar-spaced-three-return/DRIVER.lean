@@ -18,5 +18,5 @@ example (S n : Nat) (hS : 0<S) (hn : 0<n)
     (hx : x (3*n)=x 0) (hy : y (3*n)=y 0)
     (hd : d (3*n)=d 0) : False :=
   spaced_three_finite_return_impossible S n hS hn x y d g h hcal hx hy hd
-#print axioms spaced_three_legal_return_impossible
-#print axioms spaced_three_finite_return_impossible
+#print axioms P196.OriginalMotifScalarSpacedThreeReturn.spaced_three_legal_return_impossible
+#print axioms P196.OriginalMotifScalarSpacedThreeReturn.spaced_three_finite_return_impossible

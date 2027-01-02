@@ -19,6 +19,6 @@ example (S M x y d i : Nat) (hM : 7≤M) (hi : i≤S+1) :
     scalarPackedDigits S M x y d (S+M+S-1-i)=
       (if i<S then y/10^(S-1-i)%10 else d) :=
   packed_outer_pair S M x y d i hM hi
-#print axioms packed_legal_edge_columns
-#print axioms packed_middle_column
-#print axioms packed_outer_pair
+#print axioms P196.OriginalMotifScalarPackedColumns.packed_legal_edge_columns
+#print axioms P196.OriginalMotifScalarPackedColumns.packed_middle_column
+#print axioms P196.OriginalMotifScalarPackedColumns.packed_outer_pair
