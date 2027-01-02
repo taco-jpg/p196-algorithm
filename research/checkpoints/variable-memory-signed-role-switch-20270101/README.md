@@ -237,3 +237,13 @@ Read [run21.md](run21.md). NEW full odd/even high-stock extension of Run20: A in
 - [Executed check](run21_check.js): af6f192355144016d7c984754021991dd1d4e850, exact readback blob 5ed3668f046e0b48ba37601f330e00445816ed0e, 160 local transfer inclusions plus fixed prefix/suffix PASS, two original integer groups (s34,42, both aliases) PASS. No expanded seed grid; no Lean execution. Serotine AGENT_LIMIT; Issue506 root/latest 8308936759 remains open.
 
 Next: stop varying only high/high stock. Change e via low odd defects or lambda with central e jointly, derive local defect transfers to compensate the -3 reflected drift, and enforce physical paired intervals, exact retention and true G center before forward macro closure. No existence proof.
+
+
+## Run 22 continuation (2027-01-02)
+
+Read [run22.md](run22.md). Run21 drift is compensated with a three-pair nonuniform signed defect port pump: high (10,2,10,14,10,14) fixes E9 exactly, reflected low (1,2,1,2,4,2) fixes E0 exactly, and complementary triple (10,3,2) sends E9 to E0. Entry pairs (10,12),(10,14) and reflected exit (1,2,3,2) connect the ports. General recentered charge is t+t'=v+11(b-a); after m pairs with k low defects and fixed center the terminal charge is 6-3m+9k mod11. Exact state pumps (not merely modular charge) permit arbitrary repetition with m=2+3k. Physical paired split capacities and binary retention survive the new nonuniform mask; literal s=38+12k sources, both aliases, width gain, positive retention, strict numerical quotient growth and mod9 difference2 checked at s50,74. However the unchanged reflected cap 0072 is impossible from ANY compatible G state, independently of prior stock or defect count. This excludes genuine growing ancestry for all same-next aliases of this new interface. No flat ancestry exclusion or all-time return.
+
+- [run22.md](run22.md): a2d9fef4caf320814abe5f9398ecaa07112815a0.
+- [run22_check.js](run22_check.js): 0c8a20d6b69d889f2981a3384eb2c7f4265ee1d9, remote readback blob a4ef213f950a4860bffcdbaddeba5c198a4c4b0a; exact source independently reexecuted. Seven local identities/exclusions and two selected original BigInt groups PASS. No expanded finite seed grid or Lean execution. Serotine AGENT_LIMIT; Issue506 open, root evidence explicitly UNRESOLVED.
+
+Next: preserve compensated pump but jointly redesign exterior a8..a11 and signed mask/paired totals so the reflected cap admits an actual G path, while maintaining source digit split and positive retention. Then enforce actual true-center closure, full growing predecessor and eventual forward macro with additional rank, width and quotient growth. Do not increase stock length with unchanged 0072 cap. No existence proof.
