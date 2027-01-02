@@ -1,0 +1,470 @@
+def validate_h10_current14_original_records():
+    """Read the completed original two-result evidence; grants no installed provider."""
+    def need(ok, label):
+        if not ok:
+            raise RuntimeError("H10 current14 original qualification: " + label)
+    need(PART01_COPY_VALIDATED is True, "accepted Part01 qualification first")
+    p, _ = pinned_json(H10_CURRENT14_COPY_POLICY_PIN, "Exact original Part02/03 qualification")
+    need(p == H10_CURRENT14_COPY_POLICY, "literal policy")
+    d = {}
+    for name, pin in p["pins"].items():
+        if name == "original_controller":
+            raw = blob(pin["git_blob"])
+            checked(raw, pin, "Original current14 controller")
+            d[name] = raw.decode("utf-8")
+        else:
+            d[name], _ = pinned_json(pin, "Original current14 " + name)
+    old_m, old_c, old_p = d["original_manifest"], d["original_source_catalog"], d["original_provider_catalog"]
+    a, s, adopted = d["original_actual_authority"], d["terminal_summary"], d["Root_adoption"]
+    run, jobs = a["run"], a["jobs"]["jobs"]
+    need(old_m["status"] == "ROOT_FROZEN_FOR_ONE_EXECUTION"
+         and old_m["repository"] == REPO and old_m["branch"] == BRANCH
+         and old_m["controller_identity"] == p["pins"]["original_controller"]
+         and old_m["source_catalog"] == p["pins"]["original_source_catalog"]
+         and old_m["provider_catalog"] == p["pins"]["original_provider_catalog"]
+         and old_m["owner_anchor"] == p["owner_anchor"] and old_m["claim_marker"] == p["claim_marker"]
+         and old_m["workflow_path"] == p["workflow_path"] and old_m["workflow_job_name"] == p["job_name"]
+         and old_m["runtime"] == PINNED_RUNTIME and old_m["checker"] == PINNED_CHECKER
+         and old_m["limits"] == PINNED_LIMITS and old_m["allowed_axioms"] == M["allowed_axioms"],
+         "original frozen control/runtime")
+    need(old_p["count"] == 14 and len(old_p["accepted_pairs"]) == 10
+         and len(old_p["compiled_proof_providers"]) == 4
+         and old_p["compiled_proof_providers"][-1] == PART01_PROVIDER_SPEC
+         and old_p["native_inline_providers"] == [] and old_p["donors"] == []
+         and len(old_c["sources"]) == 2 and old_c["audit_vector"] == [0, 0]
+         and old_c["imported_full_type_vector"] == [42, 60], "literal original scope and parent")
+    need(type(run["id"]) is int and run["id"] == int(p["run_id"])
+         and run["run_attempt"] == 1 and run["head_sha"] == p["head"]
+         and run["event"] == "push" and run["head_branch"] == BRANCH
+         and run["workflow_id"] == p["workflow_id"] and run["path"] == p["workflow_path"]
+         and a["jobs"]["total_count"] == 1 and len(jobs) == 1
+         and jobs[0]["id"] == p["job_id"] and jobs[0]["run_id"] == run["id"]
+         and jobs[0]["head_sha"] == p["head"] and jobs[0]["name"] == p["job_name"],
+         "actual original run/job")
+    need(a["manifest"] == p["pins"]["original_manifest"]
+         and a["controller"] == p["pins"]["original_controller"], "actual authority identities")
+    ri = a["render_input"]
+    need(ri["manifest"] == old_m and ri["manifest_identity"] == p["pins"]["original_manifest"]
+         and ri["catalog"] == old_c and ri["providers"] == old_p, "full original renderer values")
+    for key, pin in (("manifest_utf8", p["pins"]["original_manifest"]),
+                     ("catalog_utf8", p["pins"]["original_source_catalog"]),
+                     ("provider_catalog_utf8", p["pins"]["original_provider_catalog"])):
+        checked(ri[key].encode("utf-8"), pin, "Original renderer complete text")
+    need(s["run_id"] == p["run_id"] and type(s["run_id"]) is str
+         and s["head"] == p["head"] and s["status"] == "PASS" and len(s["targets"]) == 2
+         and s["usable_provider_count"] == 16 and s["verified_public_theorem_audits"] == 0
+         and s["accepted_provider_compiles"] == 0 and s["accepted_provider_replays"] == 0
+         and s["repository_api_mutations"] == 0, "original final summary")
+    need(adopted["status"] == "TWO_FULL_NATIVE_PASS_STRUCTURAL_PREFIXES"
+         and adopted["repository"] == REPO and adopted["run"] == run["id"]
+         and adopted["job"] == p["job_id"] and adopted["head"] == p["head"]
+         and adopted["frozen_manifest"] == p["pins"]["original_manifest"]
+         and adopted["actual_authority"] == p["pins"]["original_actual_authority"]
+         and adopted["original_summary"] == p["pins"]["terminal_summary"]
+         and adopted["endpoint_collection_count"] == 1 and len(adopted["targets"]) == 2,
+         "complete Root adoption")
+    rendered = a["rendered"]
+    adm = rendered["admission"]
+    need(set(adm) == {"schema", "repository", "run_id", "run_attempt", "head",
+                     "manifest", "zero_entry_adoption", "entries"}
+         and adm["schema"] == p["original_admission_schema"] and adm["repository"] == REPO
+         and adm["run_id"] == p["run_id"] and type(adm["run_id"]) is str
+         and adm["run_attempt"] == 1 and type(adm["run_attempt"]) is int
+         and adm["head"] == p["head"] and adm["manifest"] == p["pins"]["original_manifest"]
+         and adm["zero_entry_adoption"] == ZERO_ENTRY_POLICY["pins"]["adoption"]
+         and len(adm["entries"]) == 2
+         and rendered["repository_mutations_performed"] == 0
+         and rendered["native_processes_performed"] == 0,
+         "complete original eight-field admission")
+    raw_adm = rendered["raw_admission"]
+    need(raw_adm.count(p["original_admission_begin"]) == 1
+         and raw_adm.count(p["original_admission_end"]) == 1
+         and json.loads(raw_adm.split(p["original_admission_begin"])[1].split(
+             p["original_admission_end"])[0]) == adm, "literal admission delimiters and values")
+    need(len(rendered["files"]) == len(a["original_successes"]) == 2
+         and [f["target_index"] for f in rendered["files"]] == [1, 2],
+         "two original supported creates")
+    historical = validate_h10_original_evidence()
+    contract = ZERO_ENTRY_POLICY["source_contracts"][0]
+    for index, spec in enumerate(p["providers"]):
+        label = "Part" + str(index + 2).zfill(2)
+        row, f = old_c["sources"][index], rendered["files"][index]
+        b, identity = f["binding"], f["content_identity"]
+        success, entry = a["original_successes"][index], adm["entries"][index]
+        r = d["part0" + str(index + 2) + "_receipt"]
+        source, obj = spec["source"], spec["object"]
+        need(row["source_identity"] == source and row["module"] == spec["module"]
+             and r["source"] == source and r["source_after"] == source
+             and r["exact_source_utf8"] == row["full_source_utf8"]
+             and r["module"] == spec["module"] and r["object"] == obj
+             and r["imports"] == row["imports"] == spec["imports"]
+             and re.findall(r"^import\s+(\S+)\s*$", r["exact_source_utf8"], re.M) == spec["imports"],
+             label + " complete source/module/imports")
+        checked(r["exact_source_utf8"].encode("utf-8"), source, label + " full source")
+        need(r["status"] == PASS and r["verification_status"] == PASS
+             and r["invocations"] == 1 and type(r["invocations"]) is int
+             and r["accepted_provider_compiles"] == r["accepted_provider_replays"] == 0
+             and r["source_catalog"] == p["pins"]["original_source_catalog"]
+             and r["source_catalog_index"] == index and r["input_manifest"] == p["pins"]["original_manifest"]
+             and r["source_commit"] == p["head"] and r["entry_kind"] == p["original_entry_kinds"][index]
+             and r["provider_source_objects_unchanged"] is True
+             and r["compile_preserved_before_checker"] is True
+             and r["transport_status"] == "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED",
+             label + " actual three-gate original PASS")
+        need(r["expected_public_theorem_audits"] == r["expected_imported_axiom_reports"] == 0
+             and r["inline_axiom_audit"] == {"passed": True, "reports": [], "expected": []}
+             and r["imported_axiom_audit"] == {"passed": True, "reports": [], "expected": []}
+             and r["expected_existing_api_type_checks"] == row["imported_type_check_names"]
+             and len(row["imported_type_check_names"]) == p["imported_full_type_vector"][index]
+             and r["imported_api_type_checks"] == {
+                 "names": spec["imported_full_type_names"],
+                 "command_template": "LITERAL_REVIEWED_FULL_TYPE_EXAMPLES_ZERO_AXIOM_REPORTS",
+                 "passed": True, "source": spec["imported_full_type_driver"]}
+             and spec["imported_full_type_names"] == row["imported_type_check_names"]
+             and spec["imported_full_type_driver"] == row["imported_audit_source_identity"]
+             and r["imported_audit_source_utf8"] == row["imported_audit_source_utf8"],
+             label + " complete full-type driver and zero axiom reports")
+        checked(r["imported_audit_source_utf8"].encode("utf-8"),
+                spec["imported_full_type_driver"], label + " complete imported driver")
+        need([x["qualified_name"] for x in row["imported_type_bindings"]] == spec["imported_full_type_names"]
+             and all(x["command"] in r["imported_audit_source_utf8"] for x in row["imported_type_bindings"]),
+             label + " exact named full type assertions")
+        need(set(r["stages"]) == {"compile", "official_checker", "imported_axiom_audit"},
+             label + " three stages")
+        for stage_name, stage in r["stages"].items():
+            need(stage["process_created"] is True and stage["status"] == "COLLECTED"
+                 and type(stage["pid"]) is int and stage["pid"] > 0
+                 and stage["exit_code"] == 0 and stage["wall_timeout"] is False
+                 and 0 < stage["elapsed_seconds"] <= PINNED_LIMITS["per_process_seconds"]
+                 and not re.search(r"(^|\n).*error:|sorryAx|INTERNAL PANIC", stage["stdout"] + stage["stderr"]),
+                 label + " successful bounded " + stage_name)
+            checked(stage["stdout"].encode("utf-8"), stage["stdout_identity"], label + " stdout " + stage_name)
+            checked(stage["stderr"].encode("utf-8"), stage["stderr_identity"], label + " stderr " + stage_name)
+        native_root = "/home/runner/work/_temp/" + old_m["prefix"].split("/")[-1] + "-" + p["run_id"]
+        module_path_text = spec["module"].replace(".", "/")
+        need(r["stages"]["compile"]["argv"] == [
+                 native_root + "/lean-4.19.0-linux/bin/lean", "-j1", "-o",
+                 native_root + "/context/" + module_path_text + ".olean", module_path_text + ".lean"]
+             and r["stages"]["official_checker"]["argv"] == [
+                 native_root + "/lean4checker/.lake/build/bin/lean4checker", "-v", spec["module"]]
+             and r["stages"]["official_checker"]["stdout"].strip() == "replaying " + spec["module"]
+             and r["stages"]["imported_axiom_audit"]["argv"] == [
+                 native_root + "/lean-4.19.0-linux/bin/lean", "-j1",
+                 native_root + "/Audit" + str(index + 1) + ".lean"]
+             and all(x["cwd"] == native_root + "/context" for x in r["stages"].values()),
+             label + " original process arguments")
+        need(r["runtime_integrity_before"] == r["runtime_integrity_after"] == p["native_runtime"]
+             and p["native_runtime"]["status"] == "EXACT"
+             and p["native_runtime"]["lean_sha256"] == PINNED_RUNTIME["lean_binary_sha256"]
+             and p["native_runtime"]["standard_object_count"] == 1471
+             and p["native_runtime"]["standard_catalog"] == M["standard_object_catalog"]
+             and len(r["object_versions"]) == 1 and r["object_versions"][0]["stage"] == "compile"
+             and r["object_versions"][0]["identity"] == obj, label + " same object and runtime")
+        plan = ([{"kind": "COPIED_EXACT_PROVIDER", "module": PART01_PROVIDER_SPEC["module"],
+                  "source": PART01_PROVIDER_SPEC["source"], "object": PART01_PROVIDER_SPEC["object"]}]
+                if index == 0 else [{
+                    "kind": "PLANNED_EARLIER_FRESH_TARGET", "module": p["providers"][0]["module"],
+                    "source": p["providers"][0]["source"], "target_index": 1, "ordered_audits": [],
+                    "verification_scope": old_c["sources"][0]["verification_scope"],
+                    "required_status": "REQUIRE_FULL_PASS",
+                    "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"}])
+        path = old_m["global_source_entry_prefix"] + "/" + source["git_blob"] + ".json"
+        expected = {
+            "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+            "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+            "repository": REPO, "branch": BRANCH, "run_id": p["run_id"], "run_attempt": 1,
+            "head": p["head"], "workflow_id": p["workflow_id"], "workflow_path": p["workflow_path"],
+            "job_id": p["job_id"], "job_name": p["job_name"], "owner_anchor": old_m["owner_anchor"],
+            "claim_marker": old_m["claim_marker"], "manifest": p["pins"]["original_manifest"],
+            "controller": p["pins"]["original_controller"], "source_catalog": p["pins"]["original_source_catalog"],
+            "provider_catalog": p["pins"]["original_provider_catalog"], "module": spec["module"],
+            "source": source, "ordered_audits": [], "verification_scope": row["verification_scope"],
+            "proof_claim": row["proof_claim"], "max_original_compiler_entries": 1,
+            "probe_artifact": ri["probe"]["id"], "initial_context_artifact": ri["context"]["id"],
+            "direct_project_dependency_plan": plan,
+            "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+            "excluded_prior_sources": old_m["excluded_prior_source_ids"],
+            "prior_http403_not_resolved_or_retried": True, "root_create_only_file_required": True,
+            "global_entry_path": path}
+        if index == 1:
+            path = old_m["global_continuation_entry_prefix"] + "/" + source["git_blob"] + ".json"
+            expected.update({
+                "schema": ZERO_ENTRY_POLICY["current_binding_schema"],
+                "status": "ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT",
+                "global_entry_path": path, "maximum_total_selected_source_native_entries": 1,
+                "original_run_authority": {
+                    "run_id": ZERO_ENTRY_POLICY["original_run_id"], "run_attempt": 1,
+                    "head": ZERO_ENTRY_POLICY["original_head"], "job_id": ZERO_ENTRY_POLICY["original_job_id"],
+                    "binding_path": contract["original_global_path"],
+                    "binding_identity": contract["original_binding_identity"],
+                    "binding_commit": contract["original_binding_commit"],
+                    "binding_schema": ZERO_ENTRY_POLICY["original_binding_schema"],
+                    "summary_record": contract["original_summary_record"], "evidence": ZERO_ENTRY_POLICY["pins"],
+                    "original_native_entries": 0, "status": contract["original_status"]},
+                "recursive_continuation": False, "original_global_entry_path": contract["original_global_path"],
+                "continuation_entry_path": path})
+        need(b == expected and len(b) == p["original_binding_field_counts"][index]
+             and type(b["run_id"]) is str and type(b["run_attempt"]) is int
+             and f["path"] == path and json.loads(f["content_utf8"]) == b
+             and identity == spec["original_binding"], label + " complete historical binding")
+        checked(f["content_utf8"].encode("utf-8"), identity, label + " original binding bytes")
+        args, response, commit = success["arguments"], success["original_response"], success["full_creation_commit"]
+        need(success["tool"] == "mcp__codex_apps__github_create_file"
+             and success["source_git_blob"] == source["git_blob"]
+             and set(args) == {"repository_full_name", "branch", "path", "message", "content"}
+             and args["repository_full_name"] == REPO and args["branch"] == BRANCH
+             and args["path"] == path and args["content"] == f["content_utf8"]
+             and response["isError"] is False
+             and response["structuredContent"] == {"commit_sha": spec["original_binding_commit"]}
+             and commit["sha"] == spec["original_binding_commit"] and len(commit["parents"]) == 1
+             and len(commit["files"]) == 1 and commit["files"][0]["filename"] == path
+             and commit["files"][0]["status"] == "added" and commit["files"][0]["sha"] == identity["git_blob"]
+             and commit["files"][0]["deletions"] == 0, label + " supported original create and sole added commit")
+        need(entry == {"source_git_blob": source["git_blob"], "tool": "mcp__codex_apps__github_create_file",
+                       "request": {"repository_full_name": REPO, "branch": BRANCH, "path": path,
+                                   "content_identity": identity, "sha_argument_supplied": False},
+                       "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+                       "response": {"commit_sha": spec["original_binding_commit"]}},
+             label + " exact admission entry")
+        e = r["original_entry"]
+        need(e["binding"] == b and e["binding_identity"] == identity and e["binding_path"] == path
+             and e["commit"] == spec["original_binding_commit"] and e["created_by_this_controller"] is False
+             and e["readback_complete"] is True and e["source_invocations"] == 0
+             and e["repository_write_by_runner"] is False
+             and e["local_status"] == "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN"
+             and e["once_only_claim_remains_held_on_any_failure"] is True
+             and r["source_entry_claim_created"] is True and r["root_original_binding_exists"] is True
+             and r["source_entry_claim_created_by_runner"] is False
+             and r["root_original_binding_validated"] is True and r["local_exclusive_intent_created"] is True,
+             label + " actual entry custody")
+        need(e["creation_authority"] == {
+                 "original_connector_record": entry, "commit": spec["original_binding_commit"],
+                 "single_added_file_commit_verified": True,
+                 "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+                 "HTTP_status_not_exposed_by_connector": True}, label + " complete creation authority")
+        if index == 0:
+            need(e["resolved_project_providers_before_entry"] == [
+                 dict(plan[0], resolution="EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED")]
+                 and r["source_entry_claim_creation_authority"] ==
+                     "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+                 "Part02 copied Part01 dependency")
+        else:
+            parent = d["part02_receipt"]
+            resolved = e["resolved_project_providers_before_entry"]
+            need(len(resolved) == 1 and resolved[0] == dict(plan[0], object=parent["object"],
+                 resolution="SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+                 original_binding_commit=parent["original_entry"]["commit"],
+                 final_local_receipt=p["pins"]["part02_receipt"],
+                 compile_carrier=parent["compile_carrier"], final_carrier=parent["final_carrier"]),
+                 "Part03 original same-run accepted parent")
+        target_summary, adopted_target = s["targets"][index], adopted["targets"][index]
+        need(target_summary["module"] == spec["module"] and target_summary["source"] == source
+             and target_summary["status"] == target_summary["verification_status"] == PASS
+             and target_summary["invocations"] == 1 and target_summary["original_entry"] == e
+             and target_summary["expected_public_theorem_audits"] == 0
+             and target_summary["expected_imported_axiom_reports"] == 0
+             and target_summary["expected_existing_api_type_checks"] == spec["imported_full_type_names"]
+             and s["root_bindings"][source["git_blob"]] == spec["original_binding_commit"]
+             and adopted_target["source"] == source and adopted_target["object"] == obj
+             and adopted_target["module"] == spec["module"] and adopted_target["receipt"] == spec["qualified_receipt"],
+             label + " independent complete receipt/summary/adoption joins")
+        for key, suffix in (("compile_carrier", "compile"), ("final_carrier", "result")):
+            carrier = r[key]
+            name = old_m["prefix"].split("/")[-1] + "-" + p["run_id"] + "-target" + str(index + 1).zfill(3) + "-" + suffix
+            need(carrier == adopted_target[key] and carrier["artifact_name"] == name
+                 and carrier["run"] == p["run_id"] and carrier["head"] == p["head"]
+                 and carrier["immutable_overwrite"] is False
+                 and carrier["transport"]["artifact_name"] == name
+                 and carrier["transport"]["package"] == carrier["package"]
+                 and carrier["transport"]["exit_code"] == 0 and carrier["transport"]["wall_timeout"] is False,
+                 label + " original immutable " + suffix + " carrier")
+    old_custody = historical["original_creation_custody_3"]
+    old_commit = old_custody["full_creation_commit"]
+    old_binding = historical["original_binding_3"]
+    old_summary = historical["terminal_summary"]
+    preserved = {
+        "schema": "FFBA_PRESERVED_INFRASTRUCTURE_ZERO_ENTRY_AUTHORITY_V1",
+        "source": contract["source"], "module": contract["module"], "ordered_audits": [],
+        "original_run_id": ZERO_ENTRY_POLICY["original_run_id"],
+        "original_job_id": ZERO_ENTRY_POLICY["original_job_id"], "original_head": ZERO_ENTRY_POLICY["original_head"],
+        "original_binding_path": contract["original_global_path"],
+        "original_binding_identity": contract["original_binding_identity"],
+        "original_binding_commit": contract["original_binding_commit"], "original_binding": old_binding,
+        "original_create_file_arguments": old_custody["arguments"],
+        "original_create_file_response": old_custody["original_response"],
+        "original_single_added_file_commit": {
+            "sha": old_commit["sha"], "parents": [x["sha"] for x in old_commit["parents"]],
+            "file": {k: old_commit["files"][0][k] for k in ("filename", "status", "sha")}},
+        "original_commit_verification_provenance": {
+            "kind": "ORIGINAL_COMPLETE_CREATE_FILE_COMMIT_CAPTURE",
+            "container": ZERO_ENTRY_POLICY["pins"]["original_creation_custody_3"],
+            "original_create_file_success_container": ZERO_ENTRY_POLICY["pins"]["original_creation_custody_3"]},
+        "original_owner_admission": {
+            "status": "ACCEPTED_BY_ORIGINAL_RUN",
+            "complete_original_admission": historical["original_admission_parsed"],
+            "original_authority_container": ZERO_ENTRY_POLICY["pins"]["original_actual_authority"],
+            "original_raw_admission": ZERO_ENTRY_POLICY["pins"]["original_raw_admission"],
+            "original_owner_anchor": ZERO_ENTRY_POLICY["original_owner_anchor"],
+            "accepted_root_bindings": old_summary["root_bindings"]},
+        "original_summary_record": contract["original_summary_record"],
+        "original_summary_row": old_summary["targets"][2], "original_native_entries": 0,
+        "zero_entry_evidence": ZERO_ENTRY_POLICY["pins"],
+        "zero_entry_control_flow": "EXACT_ORIGINAL_SEQUENTIAL_RUN_COHORT_BLOCKED_TARGET3_AFTER_TARGET2_REJECTION",
+        "original_binding_run_id_preserved_as_string": True, "original_failure_status_preserved": True,
+        "current_dependency_plan": contract["current_dependency_plan"], "recursive_continuation": False}
+    child = d["part03_receipt"]
+    need(len(preserved) == 25 and child["original_entry"]["original_run_authority"] == preserved
+         and preserved["original_summary_row"]["status"] == "UNENTERED_BLOCKED"
+         and preserved["original_summary_row"]["invocations"] == 0
+         and preserved["original_summary_row"]["original_entry"] is None
+         and child["original_run_source_native_entries"] == 0
+         and child["maximum_total_selected_source_native_entries"] == 1
+         and child["recursive_continuation"] is False
+         and child["original_zero_entry_adoption"] == ZERO_ENTRY_POLICY["pins"]["adoption"]
+         and child["source_entry_claim_creation_authority"] ==
+             "ROOT_CONTINUATION_CREATE_FILE_RESPONSE_PRESERVING_ORIGINAL_ZERO_ENTRY_AUTHORITY",
+         "complete original twenty-five-field zero-to-one authority")
+    guards = child["continuation_authority_revalidations"]
+    need(set(guards) == {"compile", "official_checker", "imported_audit"}, "all three continuation process guards")
+    for stage, suffix in (("compile", "compile"), ("official_checker", "official-checker"),
+                          ("imported_audit", "imported-audit")):
+        need(guards[stage] == {
+            "source": contract["source"], "original_binding": contract["original_binding_identity"],
+            "original_binding_commit": contract["original_binding_commit"],
+            "zero_entry_adoption": ZERO_ENTRY_POLICY["pins"]["adoption"],
+            "continuation_binding": p["providers"][1]["original_binding"],
+            "continuation_commit": p["providers"][1]["original_binding_commit"],
+            "runtime": p["native_runtime"], "providers_unchanged": True,
+            "local_exclusive_intent_unchanged": True, "current_run_id": p["run_id"], "current_head": p["head"],
+            "native_stage_label": "target002-" + suffix, "process_not_created_before_this_guard": True},
+            "complete original continuation guard " + stage)
+    need(adopted["continued_source"] == {
+        "source": contract["source"], "original_run_entries": 0, "current_entries": 1,
+        "preserved_original_binding": contract["original_binding_identity"]["git_blob"],
+        "original_commit": contract["original_binding_commit"],
+        "current_continuation_binding": p["providers"][1]["original_binding"]["git_blob"],
+        "current_commit": p["providers"][1]["original_binding_commit"],
+        "per_native_revalidations": 3, "recursive_continuation": False}, "Root original continuation adoption")
+    need(adopted["verification_counts"] == {
+        "target_count": 2, "source_compiler_entries": 2, "official_checker_entries": 2,
+        "imported_drivers": 2, "full_type_assertions": 102, "selected_public_axiom_reports": 0,
+        "whole_source_kernel_replays": 2, "accepted_provider_compiles": 0, "accepted_provider_replays": 0},
+        "original exact qualification totals")
+    return d
+
+
+def validate_h10_current14_physical_copy(index, records):
+    """Qualify one exact RAW copy; the other recovered object is not required or installed."""
+    def need(ok, label):
+        if not ok:
+            raise RuntimeError("H10 recovered copy: " + label)
+    need(index in (0, 1), "one of the two fixed original objects")
+    p = H10_CURRENT14_COPY_POLICY
+    spec, actual = p["providers"][index], p["transport_runs"][index]
+    need(spec in PROVIDERS["compiled_proof_providers"]
+         and spec["transport"] == {"kind": "RAW_GIT", "payload": spec["object"]}
+         and spec["status"] == "EXACT_ORIGINAL_THREE_GATE_PASS_PHYSICAL_COPY"
+         and spec["physical_copy_available"] is True
+         and spec["compiler_invocations_in_current_context"] == 0
+         and spec["checker_replays_in_current_context"] == 0, "selected literal copied row")
+    physical_inputs = {}
+    for role, key in (("transport", "transport_receipt"), ("reconstruction", "materialization"),
+                      ("physical", "physical_readback"), ("manifest", "original_transport_manifest")):
+        physical_inputs[role], _ = pinned_json(spec[key], "H10 exact " + role)
+    tr, rc, ph, tm = (physical_inputs[k] for k in ("transport", "reconstruction", "physical", "manifest"))
+    source, obj = spec["source"], spec["object"]
+    receipt = records["part0" + str(index + 2) + "_receipt"]
+    carrier = receipt["compile_carrier"]
+    member = "object/" + spec["module"].replace(".", "/") + ".olean"
+    need(tr["schema"] == "P196_EXACT_ORIGINAL_OBJECT_TRANSPORT_RECEIPT_V1"
+         and tr["status"] == "EXACT_ORIGINAL_OBJECT_RECOVERED_NO_PROOF_EXECUTION"
+         and tr["repository"] == REPO and tr["source"] == source and tr["object"] == obj
+         and type(tr["current_run"]) is str and tr["current_run"] == actual["run"]
+         and tr["current_head"] == actual["head"] and tr["current_attempt"] == 1
+         and type(tr["original_run"]) is int and tr["original_run"] == int(p["run_id"])
+         and tr["original_head"] == p["head"]
+         and tr["original_full_PASS_receipt"] == spec["qualified_receipt"]
+         and tr["Root_adoption"] == spec["root_adoption"]
+         and tr["manifest"] == spec["original_transport_manifest"]
+         and tr["artifact_id"] == carrier["artifact_id"] and tr["artifact_name"] == carrier["artifact_name"]
+         and tr["outer_archive"] == carrier["outer_archive"] and tr["package"] == carrier["package"]
+         and tr["package_member"] == carrier["package_member"] and tr["extracted_member"] == member,
+         "actual transport original source/object/carrier joins")
+    need(all(tr[k] == 0 for k in ("archive_extractions_to_filesystem", "checker_invocations",
+         "compiler_invocations", "non_object_tar_file_contents_read", "original_job_log_endpoint_reads",
+         "provider_rebuilds", "repository_mutations", "request_retries", "source_entries"))
+         and tr["signed_redirect_authorization_forwarded"] is False
+         and len(tr["requests"]) == 4 and all(q["method"] == "GET" for q in tr["requests"])
+         and [q["status"] for q in tr["requests"]] == [200, 200, 302, 200]
+         and [q["authorization_attached"] for q in tr["requests"]] == [True, True, True, False]
+         and tr["limits"] == tm["limits"] and tr["elapsed_seconds"] <= tr["limits"]["wall_seconds"],
+         "bounded four-GET transport and zero proof activity")
+    metadata = tr["artifact_metadata"]
+    need(metadata["id"] == carrier["artifact_id"] and metadata["name"] == carrier["artifact_name"]
+         and metadata["expired"] is False and metadata["size_in_bytes"] == carrier["outer_archive"]["bytes"]
+         and metadata["digest"] == "sha256:" + carrier["outer_archive"]["sha256"]
+         and metadata["workflow_run"]["id"] == int(p["run_id"])
+         and metadata["workflow_run"]["head_sha"] == p["head"], "original artifact metadata")
+    need(rc["mode"] == "RAW_GIT" and rc["run"] == int(actual["run"]) and rc["job"] == actual["job"]
+         and rc["head"] == actual["head"] and rc["object"] == obj
+         and rc["receipt"] == spec["transport_receipt"] and rc["manifest"] == spec["original_transport_manifest"]
+         and rc["original_receipt"] == spec["qualified_receipt"] and rc["root_adoption"] == spec["root_adoption"]
+         and rc["frames"] == actual["frame_count"] and len(rc["chunks"]) == actual["chunk_count"]
+         and rc["all_byte_hashes_exact"] is True and rc["physical_readback_pending"] is True
+         and rc["no_new_mathematical_credit"] is True, "exact reconstruction and historical pending readback")
+    need(ph["schema"] == "P196_EXACT_OBJECT_SUPPORTED_PHYSICAL_READBACK_V1"
+         and ph["repository"] == REPO and ph["mode"] == "RAW_GIT"
+         and ph["commit"] == actual["physical_commit"] == spec["physical_commit"]
+         and ph["path"] == actual["physical_path"] == spec["physical_path"]
+         and ph["object"] == obj and ph["physical_payload"] == obj and ph["descriptor"] is None
+         and ph["transport_receipt"] == spec["transport_receipt"] and ph["root_reconstruction"] == spec["materialization"]
+         and ph["original_PASS_receipt"] == spec["qualified_receipt"] and ph["Root_adoption"] == spec["root_adoption"]
+         and ph["all_decoded_bytes_equal"] is True and ph["raw_git_availability_asserted"] is True
+         and ph["proof_credit_added"] is False, "later complete physical custody")
+    wrapper = ph["supported_full_base64_response"]
+    need(wrapper.get("isError") is False, "supported physical readback success")
+    file_record = wrapper["structuredContent"]
+    need(file_record["encoding"] == "base64" and file_record["sha"] == obj["git_blob"]
+         and file_record["display_url"] == "https://github.com/" + REPO + "/blob/" + ph["commit"] + "/" + ph["path"]
+         and len(file_record["content"]) <= 4 * ((obj["bytes"] + 2) // 3) + obj["bytes"] // 16 + 1024,
+         "bounded full physical response")
+    payload = base64.b64decode("".join(file_record["content"].split()), validate=True)
+    checked(payload, obj, "All actual recovered object bytes")
+    offset = 0
+    for n, chunk in enumerate(rc["chunks"], 1):
+        need(chunk["index"] == n and chunk["offset"] == offset
+             and chunk["bytes"] == min(actual["chunk_bytes"], obj["bytes"] - offset)
+             and hashlib.sha256(payload[offset:offset + chunk["bytes"]]).hexdigest() == chunk["sha256"],
+             "complete physical chunk " + str(n))
+        offset += chunk["bytes"]
+    need(offset == obj["bytes"] and tr["chunk_count"] == actual["chunk_count"]
+         and tr["chunk_bytes"] == actual["chunk_bytes"], "exact complete chunk coverage")
+    return {"kind": "EXACT_ORIGINAL_H10_CURRENT14_FULL_PASS_COPY_ONLY",
+            "qualified_receipt": spec["qualified_receipt"], "Root_adoption": spec["root_adoption"],
+            "source": source, "object": obj, "original_run": p["run_id"], "original_compile_entries": 1,
+            "imported_full_type_assertions": p["imported_full_type_vector"][index],
+            "inline_axiom_audits": 0, "imported_axiom_audits": 0,
+            "transport_receipt": spec["transport_receipt"], "physical_readback": spec["physical_readback"],
+            "no_compile": True, "no_replay": True}
+
+
+def validate_part02_original_pass():
+    """Independent Part02 qualification; never requires or installs the Part03 copy."""
+    global PART02_COPY_VALIDATED
+    PART02_COPY_VALIDATED = False
+    records = validate_h10_current14_original_records()
+    origin = validate_h10_current14_physical_copy(0, records)
+    PART02_COPY_VALIDATED = True
+    return origin
+
+
+def validate_part03_original_pass():
+    """Qualify Part03 after its accepted Part02 copied parent."""
+    global PART03_COPY_VALIDATED
+    PART03_COPY_VALIDATED = False
+    if PART02_COPY_VALIDATED is not True:
+        raise RuntimeError("H10 Part03 copy requires qualified Part02")
+    records = validate_h10_current14_original_records()
+    origin = validate_h10_current14_physical_copy(1, records)
+    PART03_COPY_VALIDATED = True
+    return origin
