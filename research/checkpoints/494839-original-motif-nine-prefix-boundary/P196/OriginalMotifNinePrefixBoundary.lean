@@ -3,8 +3,9 @@ import P196.OriginalMotifNineReturnSigns
 /-!
 Exact original prefix boundary for a preserving-nine growth clock.
 The four path/loop adapters are literal qualified NineReturnSigns reuse.
-The acyclicity predicate below is an OPEN research obligation, not a theorem.
-A separate finite JavaScript probe is exploratory and supplies no Lean credit.
+The prior prefix-only acyclicity candidate is refuted by the existing P53 data.
+The final theorem supplies its missing current-PairPath projection; this file
+does not import or replay the old full MultiwallRecharge/Valid theorem suite.
 -/
 namespace P196.OriginalMotifNinePrefixBoundary
 
@@ -23,7 +24,7 @@ def NinePrefixTransition (xs ys : List Nat) : Prop :=
   ∃ h : Nat, h ≤ 1 ∧ ∃ s : State,
     PairPath (initial h) xs ys s ∧ PairPath s [9] [9] s
 
-/-- This is only the formal statement of the open all-size prefix obligation. -/
+/-- The prior prefix-only candidate, refuted below by the existing P53 witness. -/
 def NinePrefixAcyclic : Prop :=
   ∀ (p : Nat) (xs : Nat → List Nat), 0 < p → xs p = xs 0 →
     (∀ j, j < p → NinePrefixTransition (xs j) (xs (j + 1))) → False
@@ -144,5 +145,110 @@ theorem motif_nine_growth_prefix_last {a b : Frame}
 
 #print axioms P196.OriginalMotifNinePrefixBoundary.preserving_nine_growth_prefix_last
 #print axioms P196.OriginalMotifNinePrefixBoundary.motif_nine_growth_prefix_last
+
+/-- Literal cut53 projection of the existing MultiwallRecharge P53 witness. -/
+private def p53Rows : List (List Nat) := [
+[10, 4, 6, 6, 7, 12, 9, 16, 16, 13, 0, 2, 10, 17, 7, 0, 18, 6, 5, 18, 4, 18, 14, 9, 14, 16, 9, 5, 10, 6, 5, 7, 1, 12, 10, 17, 8, 0, 2, 8, 16, 6, 6, 15, 5, 7, 9, 14, 0, 13, 12, 9, 9],
+[1, 5, 10, 12, 13, 10, 3, 7, 14, 11, 4, 2, 3, 9, 15, 7, 9, 15, 11, 14, 13, 13, 14, 5, 5, 12, 6, 15, 6, 7, 11, 12, 8, 4, 4, 9, 16, 8, 2, 10, 15, 13, 12, 12, 11, 12, 17, 4, 5, 4, 7, 2, 9],
+[2, 11, 1, 6, 8, 1, 7, 15, 9, 3, 9, 4, 7, 9, 10, 16, 9, 11, 4, 10, 8, 8, 9, 11, 11, 4, 14, 10, 13, 15, 3, 5, 17, 8, 9, 9, 12, 17, 5, 1, 12, 8, 6, 6, 4, 6, 15, 9, 10, 8, 14, 5, 9],
+[5, 2, 3, 12, 16, 2, 15, 10, 9, 7, 18, 8, 15, 9, 1, 14, 0, 3, 10, 0, 17, 17, 9, 3, 3, 10, 9, 2, 8, 11, 7, 11, 14, 18, 9, 9, 5, 15, 11, 3, 4, 17, 12, 12, 8, 13, 11, 0, 1, 18, 8, 12, 9],
+[10, 4, 7, 5, 13, 6, 11, 1, 9, 16, 16, 18, 10, 9, 4, 8, 1, 7, 0, 2, 15, 15, 9, 7, 7, 0, 9, 5, 17, 2, 16, 3, 10, 17, 9, 9, 12, 11, 3, 7, 9, 15, 6, 5, 18, 7, 3, 1, 3, 16, 18, 4, 9],
+[1, 5, 11, 12, 9, 10, 8, 3, 11, 6, 14, 16, 10, 0, 14, 12, 9, 8, 7, 2, 8, 12, 5, 17, 14, 7, 9, 14, 13, 10, 9, 10, 4, 9, 8, 0, 3, 5, 5, 10, 17, 5, 12, 11, 14, 16, 10, 4, 4, 10, 16, 13, 14],
+[2, 11, 3, 6, 0, 1, 17, 7, 2, 14, 9, 14, 1, 2, 9, 5, 9, 17, 14, 4, 17, 4, 12, 15, 9, 16, 9, 9, 8, 2, 0, 1, 9, 18, 16, 0, 6, 10, 11, 1, 15, 12, 5, 4, 10, 14, 1, 9, 9, 1, 14, 8, 9],
+[5, 2, 7, 12, 0, 3, 14, 15, 5, 9, 0, 9, 3, 4, 18, 11, 9, 15, 9, 10, 14, 10, 5, 12, 0, 13, 9, 9, 17, 4, 0, 3, 9, 17, 13, 1, 13, 1, 3, 4, 11, 5, 11, 9, 1, 9, 3, 18, 18, 3, 8, 18, 9],
+[10, 4, 15, 4, 1, 7, 9, 11, 11, 18, 0, 18, 6, 9, 17, 4, 0, 12, 0, 2, 10, 1, 12, 4, 2, 7, 0, 0, 15, 9, 0, 7, 9, 15, 7, 4, 6, 3, 6, 9, 2, 12, 2, 9, 3, 18, 7, 17, 17, 7, 17, 16, 9],
+[1, 5, 10, 10, 5, 8, 17, 1, 4, 11, 9, 9, 15, 16, 7, 12, 4, 3, 3, 2, 3, 2, 4, 7, 6, 9, 7, 0, 6, 5, 10, 7, 17, 5, 13, 11, 10, 9, 9, 15, 11, 5, 5, 11, 12, 12, 16, 15, 16, 15, 15, 15, 6],
+[2, 11, 1, 1, 11, 17, 14, 3, 9, 3, 0, 0, 12, 13, 16, 4, 9, 6, 6, 4, 6, 4, 8, 14, 12, 18, 14, 0, 12, 11, 0, 16, 14, 12, 7, 4, 2, 0, 0, 12, 3, 11, 11, 3, 6, 6, 14, 12, 14, 12, 12, 11, 14],
+[5, 2, 3, 3, 3, 16, 9, 7, 18, 6, 0, 1, 5, 8, 13, 9, 18, 12, 12, 8, 12, 8, 17, 9, 6, 18, 9, 2, 5, 3, 2, 13, 10, 5, 15, 8, 4, 0, 1, 4, 8, 3, 3, 7, 12, 13, 9, 6, 10, 6, 6, 4, 9],
+[10, 4, 6, 6, 7, 12, 9, 16, 16, 13, 0, 2, 10, 17, 7, 0, 18, 6, 5, 18, 4, 18, 14, 9, 14, 16, 9, 5, 10, 6, 5, 7, 1, 12, 10, 17, 8, 0, 2, 8, 16, 6, 6, 15, 5, 7, 9, 14, 0, 13, 12, 9, 9]
+]
+
+private def p53Traces : List (List State) := [
+[⟨1, 1, 0, 0, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 1, 1, 3, true⟩, ⟨1, 1, 1, 0, true⟩, ⟨1, 1, 1, 7, true⟩, ⟨1, 1, 1, 7, true⟩, ⟨1, 1, 0, 3, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 1, 3, true⟩, ⟨1, 1, 1, 1, true⟩, ⟨1, 1, 0, 7, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 1, 1, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 1, 6, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 1, 5, true⟩, ⟨1, 1, 1, 9, true⟩, ⟨1, 1, 1, 5, true⟩, ⟨1, 1, 1, 0, true⟩, ⟨1, 1, 1, 5, true⟩, ⟨1, 1, 0, 6, true⟩, ⟨1, 1, 0, 9, true⟩, ⟨1, 0, 1, 6, true⟩, ⟨1, 1, 0, 0, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 0, 5, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 1, 2, true⟩, ⟨1, 1, 1, 3, true⟩, ⟨1, 1, 1, 1, true⟩, ⟨1, 1, 0, 7, true⟩, ⟨1, 0, 0, 8, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 0, 2, true⟩, ⟨1, 0, 1, 9, true⟩, ⟨1, 1, 0, 6, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 1, 7, true⟩, ⟨1, 1, 0, 5, true⟩, ⟨1, 0, 0, 5, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨1, 1, 0, 4, true⟩, ⟨1, 0, 1, 1, true⟩, ⟨1, 1, 1, 4, true⟩, ⟨1, 1, 0, 2, true⟩, ⟨1, 1, 0, 9, true⟩, ⟨1, 1, 0, 9, true⟩],
+[⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩],
+[⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩],
+[⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩],
+[⟨1, 1, 0, 0, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 1, 6, true⟩, ⟨1, 1, 0, 3, true⟩, ⟨1, 0, 1, 7, true⟩, ⟨1, 1, 0, 1, true⟩, ⟨1, 0, 1, 2, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨1, 1, 1, 7, true⟩, ⟨1, 1, 1, 7, true⟩, ⟨1, 1, 1, 9, true⟩, ⟨1, 1, 0, 0, true⟩, ⟨1, 1, 0, 9, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 0, 8, true⟩, ⟨1, 0, 0, 1, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 1, 3, true⟩, ⟨1, 1, 1, 6, true⟩, ⟨1, 1, 0, 5, true⟩, ⟨1, 1, 0, 9, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 0, 9, true⟩, ⟨1, 0, 1, 6, true⟩, ⟨1, 1, 0, 7, true⟩, ⟨1, 0, 1, 3, true⟩, ⟨1, 1, 0, 6, true⟩, ⟨1, 0, 1, 4, true⟩, ⟨1, 1, 1, 1, true⟩, ⟨1, 1, 1, 8, true⟩, ⟨1, 1, 1, 0, true⟩, ⟨1, 1, 1, 0, true⟩, ⟨1, 1, 1, 3, true⟩, ⟨1, 1, 0, 1, true⟩, ⟨1, 0, 0, 3, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨1, 1, 0, 5, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 1, 6, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 0, 3, true⟩, ⟨1, 0, 0, 1, true⟩, ⟨1, 0, 1, 4, true⟩, ⟨1, 1, 1, 7, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 1, 5, true⟩, ⟨1, 0, 1, 0, true⟩],
+[⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩],
+[⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩],
+[⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩],
+[⟨1, 1, 0, 0, true⟩, ⟨1, 0, 1, 5, true⟩, ⟨1, 1, 0, 5, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 0, 1, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨1, 1, 1, 2, true⟩, ⟨1, 1, 1, 2, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 1, 1, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 1, 7, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨1, 1, 0, 7, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 1, 1, true⟩, ⟨1, 1, 0, 2, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 1, 3, true⟩, ⟨1, 1, 0, 0, true⟩, ⟨1, 0, 1, 2, true⟩, ⟨1, 1, 0, 2, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 0, 2, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 1, 1, true⟩, ⟨1, 1, 0, 5, true⟩, ⟨1, 1, 0, 9, true⟩, ⟨1, 0, 0, 0, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨1, 1, 0, 5, true⟩, ⟨1, 0, 0, 7, true⟩, ⟨1, 0, 0, 4, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 0, 3, true⟩, ⟨1, 0, 0, 6, true⟩, ⟨1, 0, 0, 9, true⟩, ⟨1, 0, 1, 3, true⟩, ⟨1, 1, 0, 2, true⟩, ⟨1, 0, 0, 2, true⟩, ⟨1, 0, 0, 9, true⟩, ⟨1, 0, 1, 4, true⟩, ⟨1, 1, 0, 8, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 1, 1, 8, true⟩, ⟨1, 1, 0, 7, true⟩, ⟨1, 0, 1, 8, true⟩, ⟨1, 1, 1, 8, true⟩, ⟨1, 1, 0, 6, true⟩, ⟨1, 1, 0, 9, true⟩],
+[⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩],
+[⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩],
+[⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩]
+]
+
+private def p53Cuts : List State := [⟨1, 1, 0, 9, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨1, 0, 1, 0, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨1, 1, 0, 9, true⟩, ⟨0, 0, 1, -1, true⟩, ⟨0, 1, 0, -1, true⟩, ⟨0, 0, 1, -1, true⟩]
+
+private def p53Growth (n : Nat) : Nat := [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0].getD n 0
+private def p53Word (n : Nat) : List Nat := p53Rows.getD n []
+private def p53Cut (n : Nat) : State := p53Cuts.getD n (initial 0)
+private def p53Trace (n : Nat) : List State := p53Traces.getD n []
+
+/-- The old certificate checker, with its soundness transported to current PairPath. -/
+private def p53Check (s t : State) : List Nat → List Nat → List State → Bool
+  | [], [], [] => decide (s = t)
+  | a :: as, b :: bs, p :: ps =>
+      decide (Transition s a p) && decide (emit s a p.high = b) && p53Check p t as bs ps
+  | _, _, _ => false
+
+private theorem p53_check_sound (s t : State) (as bs : List Nat) (ps : List State)
+    (h : p53Check s t as bs ps = true) : PairPath s as bs t := by
+  induction as generalizing s bs ps with
+  | nil =>
+    cases bs <;> cases ps <;> simp [p53Check] at h
+    subst t
+    exact PairPath.nil s
+  | cons a as ih =>
+    cases bs with
+    | nil => simp [p53Check] at h
+    | cons b bs =>
+      cases ps with
+      | nil => simp [p53Check] at h
+      | cons p ps =>
+        simp only [p53Check, Bool.and_eq_true, decide_eq_true_eq] at h
+        rw [← h.1.2]
+        exact PairPath.cons h.1.1 (ih p bs ps h.2)
+
+private theorem p53_checked :
+    ∀ j : Fin 12,
+      p53Growth j.val ≤ 1 ∧
+      p53Check (initial (p53Growth j.val)) (p53Cut j.val)
+        (p53Word j.val) (p53Word (j.val + 1)) (p53Trace j.val) = true ∧
+      Transition (p53Cut j.val) 9 (p53Cut j.val) ∧
+      emit (p53Cut j.val) 9 (p53Cut j.val).high = 9 := by
+  decide
+
+private theorem p53_step (j : Nat) (hj : j < 12) :
+    NinePrefixTransition (p53Word j) (p53Word (j + 1)) := by
+  obtain ⟨hg, hp, hl, he⟩ := p53_checked ⟨j, hj⟩
+  refine ⟨p53Growth j, hg, p53Cut j,
+    p53_check_sound (initial (p53Growth j)) (p53Cut j)
+      (p53Word j) (p53Word (j + 1)) (p53Trace j) hp, ?_⟩
+  have hloop : PairPath (p53Cut j) [9]
+      [emit (p53Cut j) 9 (p53Cut j).high] (p53Cut j) :=
+    PairPath.cons hl (PairPath.nil (p53Cut j))
+  simpa only [he] using hloop
+
+/-- Existing P53 exterior data gives a genuine current-PairPath prefix return.
+No terminal right cap or complete MotifEdge return is asserted. -/
+theorem p53_prefix_cycle :
+    ∃ xs : Nat → List Nat, xs 12 = xs 0 ∧
+      (∀ j, j ≤ 12 → (xs j).length = 53) ∧
+      (∀ j, j < 12 → NinePrefixTransition (xs j) (xs (j + 1))) := by
+  refine ⟨p53Word, ?_, ?_, p53_step⟩
+  · decide
+  · intro j hj
+    have h : ∀ i : Fin 13, (p53Word i.val).length = 53 := by decide
+    exact h ⟨j, by omega⟩
+
+/-- Prefix-only acyclicity fails; complete suffix and terminal data are essential. -/
+theorem not_nine_prefix_acyclic : ¬ NinePrefixAcyclic := by
+  intro h
+  obtain ⟨xs, hclose, _hwidth, hstep⟩ := p53_prefix_cycle
+  exact h 12 xs (by omega) hclose hstep
+
+#print axioms P196.OriginalMotifNinePrefixBoundary.p53_prefix_cycle
+#print axioms P196.OriginalMotifNinePrefixBoundary.not_nine_prefix_acyclic
 
 end P196.OriginalMotifNinePrefixBoundary

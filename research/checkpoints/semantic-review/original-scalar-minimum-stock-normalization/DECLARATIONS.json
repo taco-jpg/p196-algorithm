@@ -1,0 +1,888 @@
+{
+  "schema": "complete-Lean-declaration-extents-v1",
+  "subject": {
+    "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+    "source": {
+      "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+      "bytes": 25667,
+      "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+    }
+  },
+  "full_source_utf8": "import P196.OriginalMotifScalarMinimumStockReset\n\n/-!\nA supplied positive nonzero scalar-six/twelve full Frame return admits\na uniform right-stock normalization with minimum exactly one.\nThe same d cells are removed at every phase, where d is one less than\nan attained positive minimum. A following literal scalar coefficient\nforces the actual cut high carry to reset. Full end-high trace agreement\nthen reconstructs every original edge with the same boundary fields\nand gains. Complete entry words are preserved by exponent shift k+d.\n\nThe minimum-stock parent remains source-only pending its first compiler\nentry. This module uses its public witness directly. Twenty-two private\nadapters are literal copies from that reviewed parent, retaining its\naccepted donor credits, and two word-shift adapters are literal qualified\nRightPadding copies. The reset record construction and strict-cut\nargument are explicit adaptations of the same complete cut proof.\nSOURCE_ONLY_UNCOMPILED. No cycle existence or exclusion is claimed.\n-/\nnamespace P196.OriginalMotifScalarMinimumStockNormalization\n\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifCarryBudget\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifScalarRightBirthSign\nopen P196.OriginalMotifScalarRightStockPositive\nopen P196.OriginalMotifRightPadding\nopen P196.OriginalMotifScalarMinimumStockReset\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\nprivate def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))\n\nprivate theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega\n\nprivate theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h\n\nprivate theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm\n\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\nprivate theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\nprivate theorem pairPath_same_end_high\n    {B X Y : List Nat} {s t u : State}\n    (hp : PairPath s B X t) (hr : PairPath s B Y u)\n    (he : t.high = u.high) :\n    t = u ∧ X = Y := by\n  obtain ⟨p, hp0, hpEnd, hpTrace, hX⟩ := hp.realization\n  obtain ⟨r, hr0, hrEnd, hrTrace, hY⟩ := hr.realization\n  have hend : (p B.length).high = (r B.length).high := by\n    rw [hpEnd, hrEnd]\n    exact he\n  have hagree := trace_agree B p r hpTrace hrTrace\n    (hp0.trans hr0.symm) hend\n  refine ⟨?_, ?_⟩\n  · exact hpEnd.symm.trans\n      ((hagree B.length (Nat.le_refl _)).trans hrEnd)\n  · rw [hX, hY]\n    apply congrArg List.ofFn\n    funext i\n    rw [hagree i.val (Nat.le_of_lt i.isLt),\n      hagree (i.val + 1) (by omega)]\n\nprivate theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n) := by\n  induction m with\n  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ m ih =>\n      rw [motifPower, List.append_assoc, ih]\n      simpa only [Nat.succ_add] using\n        (show B ++ motifPower B (m + n) =\n          motifPower B ((m + n) + 1) from rfl)\n\nprivate theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega\n\nprivate theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]\n\nprivate theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩\n\nprivate theorem front_power (q n : Nat) (xs : List Nat) :\n    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs := by\n  induction n with\n  | zero =>\n    simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ n ih =>\n    rw [motifPower, List.append_assoc]\n    change frontStock q (q :: (motifPower [q] n ++ xs)) =\n      n + 1 + frontStock q xs\n    simp only [frontStock, if_pos rfl, ite_true]\n    rw [ih]\n    omega\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem stock_prefix (q m : Nat) (xs : List Nat)\n    (hm : m ≤ frontStock q xs) :\n    xs = motifPower [q] m ++ xs.drop m := by\n  induction m generalizing xs with\n  | zero => rfl\n  | succ m ih =>\n    cases xs with\n    | nil =>\n      change m+1 ≤ 0 at hm\n      omega\n    | cons r rs =>\n      by_cases hr : r = q\n      · subst r\n        have htail : m ≤ frontStock q rs := by\n          simp only [frontStock, if_pos rfl, ite_true] at hm\n          omega\n        have h := ih rs htail\n        change q :: rs = q :: (motifPower [q] m ++ rs.drop m)\n        exact congrArg (List.cons q) h\n      · have hz : frontStock q (r :: rs) = 0 := by\n          simp only [frontStock, if_neg hr]\n        rw [hz] at hm\n        omega\n\nprivate theorem positive_stock_head (q : Nat) (xs : List Nat)\n    (hpos : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at hpos\n    omega\n  | cons r rs =>\n    by_cases hr : r = q\n    · exact ⟨rs, by rw [hr]⟩\n    · simp only [frontStock, if_neg hr] at hpos\n\nprivate theorem equal_prefixes (A B X Y : List Nat)\n    (he : A ++ B = X ++ Y) (hl : A.length = X.length) :\n    A = X := by\n  induction A generalizing X with\n  | nil =>\n    cases X with\n    | nil => rfl\n    | cons x X =>\n      change 0 = X.length + 1 at hl\n      omega\n  | cons a A ih =>\n    cases X with\n    | nil =>\n      change A.length + 1 = 0 at hl\n      omega\n    | cons x X =>\n      change a :: (A ++ B) = x :: (X ++ Y) at he\n      have hc := List.cons.inj he\n      have hlen : A.length = X.length := by\n        change A.length + 1 = X.length + 1 at hl\n        omega\n      have htail : A = X := ih X hc.2 hlen\n      rw [hc.1, htail]\n\nprivate theorem scalar_stock_cut {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (hma : m ≤ frontStock q a.right)\n    (hmb : m ≤ frontStock (18-q) b.right) :\n    ∃ u : State, ∃ Y : List Nat,\n      a.right = motifPower [q] m ++ a.right.drop m ∧\n      e.outRight = motifPower [18-q] m ++ Y ∧\n      PairPath e.port (motifPower [q] m) (motifPower [18-q] m) u ∧\n      PairPath u (a.right.drop m) Y e.finish ∧\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n  have hA := stock_prefix q m a.right hma\n  have hB := stock_prefix (18-q) m b.right hmb\n  have hpath : PairPath e.port\n      (motifPower [q] m ++ a.right.drop m) e.outRight e.finish := by\n    exact Eq.mp\n      (congrArg (fun R : List Nat => PairPath e.port R e.outRight e.finish) hA)\n      e.suffix\n  obtain ⟨u, X, Y, hXY, hpre, htail⟩ :=\n    P196.OriginalMotifSquare.pairPath_split hpath\n  have hout :\n      e.outRight ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right := by\n    simpa only [hbridge, List.nil_append, hb] using e.right_layout\n  have hcomm :\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n        motifPower [18-q] m ++ motifPower [18-q] e.rightAdded := by\n    calc\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n          motifPower [18-q] (e.rightAdded + m) :=\n        power_append [18-q] e.rightAdded m\n      _ = motifPower [18-q] (m + e.rightAdded) :=\n        congrArg (motifPower [18-q]) (Nat.add_comm e.rightAdded m)\n      _ = motifPower [18-q] m ++ motifPower [18-q] e.rightAdded :=\n        (power_append [18-q] m e.rightAdded).symm\n  have hwhole :\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n        motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) := by\n    calc\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n          (X ++ Y) ++ (terminalExtra e.finish a.center).toList :=\n        (List.append_assoc _ _ _).symm\n      _ = e.outRight ++ (terminalExtra e.finish a.center).toList := by\n        rw [← hXY]\n      _ = motifPower [18-q] e.rightAdded ++ b.right := hout\n      _ = motifPower [18-q] e.rightAdded ++\n          (motifPower [18-q] m ++ b.right.drop m) :=\n        congrArg (fun R : List Nat => motifPower [18-q] e.rightAdded ++ R) hB\n      _ = (motifPower [18-q] e.rightAdded ++\n          motifPower [18-q] m) ++ b.right.drop m :=\n        (List.append_assoc _ _ _).symm\n      _ = (motifPower [18-q] m ++\n          motifPower [18-q] e.rightAdded) ++ b.right.drop m := by rw [hcomm]\n      _ = motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) :=\n        List.append_assoc _ _ _\n  have hlen : X.length = (motifPower [18-q] m).length := by\n    have h := path_length hpre\n    rw [power_length] at h ⊢\n    change X.length = 1*m at h\n    change X.length = 1*m\n    exact h\n  have hX : X = motifPower [18-q] m :=\n    equal_prefixes X (Y ++ (terminalExtra e.finish a.center).toList)\n      (motifPower [18-q] m)\n      (motifPower [18-q] e.rightAdded ++ b.right.drop m) hwhole hlen\n  have hshort :\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n    apply List.append_cancel_left (as := motifPower [18-q] m)\n    simpa only [hX] using hwhole\n  refine ⟨u, Y, hA, ?_, ?_, htail, hshort⟩\n  · simpa only [hX] using hXY\n  · simpa only [hX] using hpre\n\nprivate def rightDrop (a : Frame) (m : Nat) : Frame :=\n  ⟨a.left, a.motif, a.right.drop m, a.center⟩\n\nprivate theorem prepend_zero_defect (a : Frame) (m : Nat)\n    (hz : centralDefect a = 0) :\n    centralDefect\n      (⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩ : Frame) = 0 := by\n  induction m with\n  | zero =>\n    simpa only [motifPower, List.nil_append] using hz\n  | succ m ih =>\n    let b : Frame :=\n      ⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩\n    have hb : centralDefect b = 0 := ih\n    have h := centralDefect_rightPad b\n    rw [hb, Int.mul_zero] at h\n    simpa only [rightPad, b, motifPower, List.append_assoc] using h\n\nprivate theorem motifPower_add (B : List Nat) (m n : Nat) :\n    motifPower B (m + n) = motifPower B m ++ motifPower B n := by\n  induction m with\n  | zero => simp [motifPower]\n  | succ m ih =>\n    simpa only [Nat.succ_add, motifPower, List.append_assoc] using\n      congrArg (fun xs : List Nat => B ++ xs) ih\n\nprivate theorem right_shift_word (f : Frame) (q : Nat) (R0 : List Nat)\n    (hR : f.right = motifPower f.motif q ++ R0) (k : Nat) :\n    f.word k =\n      (⟨f.left, f.motif, R0, f.center⟩ : Frame).word (k + q) := by\n  change (⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right,\n      f.center⟩ : Word) =\n    ⟨(f.left ++ motifPower f.motif ((k + q) + 1)) ++ R0, f.center⟩\n  apply congrArg (fun xs : List Nat => (⟨xs, f.center⟩ : Word))\n  rw [hR]\n  have hn : (k + 1) + q = (k + q) + 1 := by omega\n  calc\n    (f.left ++ motifPower f.motif (k + 1)) ++\n        (motifPower f.motif q ++ R0) =\n      (f.left ++ (motifPower f.motif (k + 1) ++\n        motifPower f.motif q)) ++ R0 := by\n          simp only [List.append_assoc]\n    _ = (f.left ++ motifPower f.motif ((k + 1) + q)) ++ R0 := by\n      rw [← motifPower_add]\n    _ = (f.left ++ motifPower f.motif ((k + q) + 1)) ++ R0 := by\n      rw [hn]\n\nprivate def SameBoundary (d : Nat) {a b A B : Frame}\n    (v : MotifEdge A B) (e : MotifEdge a b) : Prop :=\n  v.overflow = e.overflow ∧ v.port = e.port ∧ v.finish = e.finish ∧\n  v.outLeft = e.outLeft ∧ v.outMotif = e.outMotif ∧\n  v.bridge = e.bridge ∧ v.added = e.added ∧\n  v.leftAdded = e.leftAdded ∧ v.rightAdded = e.rightAdded ∧\n  e.outRight = motifPower b.motif d ++ v.outRight\n\nprivate def resetCutEdge {a b : Frame} (e : MotifEdge a b)\n    (q d : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (u : State) (Y : List Nat)\n    (hpre : PairPath e.port (motifPower [q] d)\n      (motifPower [18-q] d) u)\n    (htail : PairPath u (a.right.drop d) Y e.finish)\n    (hshort : Y ++ (terminalExtra e.finish a.center).toList =\n      motifPower [18-q] e.rightAdded ++ b.right.drop d)\n    (hreset : u.high = e.port.high) :\n    MotifEdge (rightDrop a d) (rightDrop b d) := by\n  have hlo : PairPath e.port (motifPower [q] d)\n      (motifPower e.outMotif d) e.port := by\n    simpa only [ha] using loop_power e.loop d\n  have hstate : u = e.port := (pairPath_same_end_high hpre hlo hreset).1\n  have hsuf : PairPath e.port (a.right.drop d) Y e.finish := by\n    simpa only [hstate] using htail\n  exact {\n    overflow := e.overflow\n    port := e.port\n    finish := e.finish\n    outLeft := e.outLeft\n    outMotif := e.outMotif\n    outRight := Y\n    bridge := e.bridge\n    added := e.added\n    leftAdded := e.leftAdded\n    rightAdded := e.rightAdded\n    added_split := e.added_split\n    start_valid := e.start_valid\n    prefixPath := e.prefixPath\n    loop := e.loop\n    suffix := hsuf\n    terminal := e.terminal\n    left_layout := e.left_layout\n    bridge_layout := e.bridge_layout\n    right_layout := by\n      simpa only [rightDrop, hbridge, List.nil_append, hb] using hshort\n    center_layout := e.center_layout }\n\nprivate theorem strict_stock_cut_reset {a b : Frame} (e : MotifEdge a b)\n    (q d : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hstrict : d < frontStock q a.right)\n    (u : State) (Y : List Nat)\n    (hA : a.right = motifPower [q] d ++ a.right.drop d)\n    (htail : PairPath u (a.right.drop d) Y e.finish) :\n    u.high = e.port.high := by\n  have hstock : frontStock q a.right =\n      d + frontStock q (a.right.drop d) := by\n    calc\n      frontStock q a.right =\n          frontStock q (motifPower [q] d ++ a.right.drop d) :=\n        congrArg (frontStock q) hA\n      _ = d + frontStock q (a.right.drop d) :=\n        front_power q d (a.right.drop d)\n  have htailpos : 0 < frontStock q (a.right.drop d) := by omega\n  obtain ⟨R, hR⟩ := positive_stock_head q (a.right.drop d) htailpos\n  have hpath : PairPath u (q :: R) Y e.finish := by\n    simpa only [hR] using htail\n  obtain ⟨v, he⟩ := head_transition hpath\n  have hhigh := he.2.2.2.1\n  have hv := he.2.2.1\n  have hu : u.high = q / 10 := by\n    rcases hq with h6 | h12\n    · rw [h6] at hhigh ⊢\n      omega\n    · rw [h12] at hhigh ⊢\n      omega\n  have hport := (edge_scalar_carries e q hq hm).2\n  exact hu.trans hport.symm\n\n/-- Uniform removal of one less than the attained positive minimum\nright stock preserves the complete original scalar return and all gains.\nThe normalized path has positive stock everywhere and stock exactly one\nat an actual phase before the returned endpoint. -/\ntheorem returned_scalar_minimum_stock_one\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∃ (d : Nat) (F : Nat → Frame)\n      (E : ∀ j, j < p → MotifEdge (F j) (F (j+1))),\n      F p = F 0 ∧\n      (∀ j, F j =\n        (⟨(f j).left, (f j).motif, (f j).right.drop d, (f j).center⟩ : Frame)) ∧\n      (∀ j (hj : j < p),\n        (E j hj).overflow = (e j hj).overflow ∧\n        (E j hj).port = (e j hj).port ∧\n        (E j hj).finish = (e j hj).finish ∧\n        (E j hj).outLeft = (e j hj).outLeft ∧\n        (E j hj).outMotif = (e j hj).outMotif ∧\n        (E j hj).bridge = (e j hj).bridge ∧\n        (E j hj).added = (e j hj).added ∧\n        (E j hj).leftAdded = (e j hj).leftAdded ∧\n        (E j hj).rightAdded = (e j hj).rightAdded ∧\n        (e j hj).outRight =\n          motifPower (f (j+1)).motif d ++ (E j hj).outRight) ∧\n      centralDefect (F 0) ≠ 0 ∧\n      (∀ j, j ≤ p →\n        frontStock ((f j).motif.getD 0 0) (f j).right =\n          d + frontStock ((F j).motif.getD 0 0) (F j).right ∧\n        1 ≤ frontStock ((F j).motif.getD 0 0) (F j).right ∧\n        (f j).right.length = d + (F j).right.length ∧\n        ∀ k : Nat, (f j).word k = (F j).word (k+d)) ∧\n      ∃ r : Nat, r < p ∧\n        frontStock ((F r).motif.getD 0 0) (F r).right = 1 := by\n  classical\n  let q : Nat → Nat := fun j => (f j).motif.getD 0 0\n  let K : Nat → Nat := fun j => frontStock (q j) (f j).right\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  have hq : ∀ j, j ≤ p → q j = 6 ∨ q j = 12 := by\n    intro j hj\n    change (f j).motif.getD 0 0 = 6 ∨ (f j).motif.getD 0 0 = 12\n    rcases hm j hj with hh | hh\n    · rw [hh]\n      exact Or.inl rfl\n    · rw [hh]\n      exact Or.inr rfl\n  have hmq : ∀ j, j ≤ p → (f j).motif = [q j] := by\n    intro j hj\n    change (f j).motif = [(f j).motif.getD 0 0]\n    rcases hm j hj with hh | hh <;> rw [hh] <;> rfl\n  have hnext : ∀ j, j < p → q (j+1) = 18-q j := by\n    intro j hj\n    have hs := edge_scalar_target (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega))\n    have he := congrArg (fun B : List Nat => B.getD 0 0) hs\n    exact he\n  obtain ⟨m, hmpos, hmin, r, hr, qr, ur, Yr, hqr, hmr, hKr, hrest⟩ :=\n    returned_scalar_minimum_stock_nonreset p hp f e hreturn hinitial hNonzero\n  let d : Nat := m - 1\n  have hmd : m = d + 1 := by dsimp [d]; omega\n  have hstrict : ∀ j, j ≤ p → d < frontStock (q j) (f j).right := by\n    intro j hj\n    have h := hmin j hj\n    change m ≤ frontStock (q j) (f j).right at h\n    omega\n  let F : Nat → Frame := fun j => rightDrop (f j) d\n  have hedges : ∀ j, ∀ hj : j < p,\n      Nonempty {v : MotifEdge (F j) (F (j+1)) // SameBoundary d v (e j hj)} := by\n    intro j hj\n    have hqj := hq j (by omega)\n    have hmotif := hmq j (by omega)\n    have htarget := edge_scalar_target (e j hj) (q j) hqj hmotif\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hma : d ≤ frontStock (q j) (f j).right :=\n      Nat.le_of_lt (hstrict j (by omega))\n    have hmb : d ≤ frontStock (18-q j) (f (j+1)).right := by\n      have h := Nat.le_of_lt (hstrict (j+1) (by omega))\n      simpa only [hnext j hj] using h\n    obtain ⟨u, Y, hA, hOut, hPre, hTail, hShort⟩ :=\n      scalar_stock_cut (e j hj) (q j) d hmotif htarget hrigid.2.1 hma hmb\n    have hreset := strict_stock_cut_reset (e j hj) (q j) d hqj hmotif\n      (hstrict j (by omega)) u Y hA hTail\n    let v := resetCutEdge (e j hj) (q j) d hmotif htarget\n      hrigid.2.1 u Y hPre hTail hShort hreset\n    refine ⟨⟨v, ?_⟩⟩\n    refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩\n    change (e j hj).outRight = motifPower (f (j+1)).motif d ++ Y\n    simpa only [htarget] using hOut\n  let E : ∀ j, j < p → MotifEdge (F j) (F (j+1)) :=\n    fun j hj => (Classical.choice (hedges j hj)).val\n  have hreturnF : F p = F 0 :=\n    congrArg (fun a : Frame => rightDrop a d) hreturn\n  have hnonzeroF : centralDefect (F 0) ≠ 0 := by\n    intro hz\n    have h := prepend_zero_defect (F 0) d hz\n    have hA := stock_prefix (q 0) d (f 0).right\n      (Nat.le_of_lt (hstrict 0 (by omega)))\n    have hprefix :\n        motifPower (f 0).motif d ++ (f 0).right.drop d = (f 0).right := by\n      calc\n        motifPower (f 0).motif d ++ (f 0).right.drop d =\n            motifPower [q 0] d ++ (f 0).right.drop d :=\n          congrArg (fun B : List Nat => motifPower B d ++ (f 0).right.drop d)\n            (hmq 0 (by omega))\n        _ = (f 0).right := hA.symm\n    change centralDefect\n      (⟨(f 0).left, (f 0).motif,\n        motifPower (f 0).motif d ++ (f 0).right.drop d,\n        (f 0).center⟩ : Frame) = 0 at h\n    rw [hprefix] at h\n    exact hNonzero h\n  have hstock : ∀ j, j ≤ p →\n      frontStock (q j) (f j).right =\n        d + frontStock (q j) (F j).right := by\n    intro j hj\n    have hA := stock_prefix (q j) d (f j).right\n      (Nat.le_of_lt (hstrict j hj))\n    have h := front_power (q j) d ((f j).right.drop d)\n    rw [← hA] at h\n    exact h\n  have hpositive : ∀ j, j ≤ p → 1 ≤ frontStock (q j) (F j).right := by\n    intro j hj\n    have hs := hstock j hj\n    have hgt := hstrict j hj\n    omega\n  refine ⟨d, F, E, hreturnF, ?_, ?_, hnonzeroF, ?_, r, hr, ?_⟩\n  · intro j\n    rfl\n  · intro j hj\n    exact (Classical.choice (hedges j hj)).property\n  · intro j hj\n    refine ⟨hstock j hj, hpositive j hj, ?_, ?_⟩\n    · have hA := stock_prefix (q j) d (f j).right\n        (Nat.le_of_lt (hstrict j hj))\n      have hl := congrArg List.length hA\n      simp only [List.length_append, power_length] at hl\n      change (f j).right.length = 1*d + ((f j).right.drop d).length at hl\n      change (f j).right.length = d + ((f j).right.drop d).length\n      omega\n    · intro k\n      have hA := stock_prefix (q j) d (f j).right\n        (Nat.le_of_lt (hstrict j hj))\n      have hR : (f j).right = motifPower (f j).motif d ++ (F j).right := by\n        simpa only [hmq j hj] using hA\n      exact right_shift_word (f j) d (F j).right hR k\n  · have hqr' : q r = qr := by\n      change (f r).motif.getD 0 0 = qr\n      rw [hmr] <;> rfl\n    have hKmin : frontStock (q r) (f r).right = m := by\n      simpa only [hqr'] using hKr\n    have hs := hstock r (by omega)\n    change frontStock (q r) (F r).right = 1\n    omega\n\n#print axioms P196.OriginalMotifScalarMinimumStockNormalization.returned_scalar_minimum_stock_one\n\nend P196.OriginalMotifScalarMinimumStockNormalization\n",
+  "declarations": [
+    {
+      "name": "Trace",
+      "private": true,
+      "source_start_utf16": 1628,
+      "source_end_utf16": 1750,
+      "full_header": "private def Trace (B : List Nat) (p : Nat → State) : Prop",
+      "full_declaration": "private def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))",
+      "index": 0,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.Trace",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 1628,
+      "source_end_byte": 1756,
+      "header_identity": {
+        "git_blob": "58e4181161c2cc58c6cb5353039a11a47daf8810",
+        "bytes": 59,
+        "sha256": "ee82418b6af9efad5fe714f5c2248878362873d4655122f272b5c81ff8f13915"
+      },
+      "declaration_identity": {
+        "git_blob": "2c23806da9990920f3ee88735efee027ada48fad",
+        "bytes": 128,
+        "sha256": "8d9402f77f4311ba05462347d384d41d9340f0e3d38338a4a14173daa9ac2406"
+      }
+    },
+    {
+      "name": "trace_high_mono_back",
+      "private": true,
+      "source_start_utf16": 1752,
+      "source_end_utf16": 2414,
+      "full_header": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high",
+      "full_declaration": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega",
+      "index": 1,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.trace_high_mono_back",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 1758,
+      "source_end_byte": 2436,
+      "header_identity": {
+        "git_blob": "ce9426d954fb4f8979968f4c1417668d05ee18ce",
+        "bytes": 248,
+        "sha256": "ccf7e6b1705034d9b43e53cda7378364f32285b493e3e7a6971c77a296b38cfb"
+      },
+      "declaration_identity": {
+        "git_blob": "5d12b4e7e75290599292a9da8ba9c5bc48ddb3bf",
+        "bytes": 678,
+        "sha256": "052e2928c7200462ac07d54b0bebfeff82a9d4e68a9a901b4909b2cec3363d60"
+      }
+    },
+    {
+      "name": "trace_high_mono",
+      "private": true,
+      "source_start_utf16": 2416,
+      "source_end_utf16": 2764,
+      "full_header": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high",
+      "full_declaration": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h",
+      "index": 2,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.trace_high_mono",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 2438,
+      "source_end_byte": 2794,
+      "header_identity": {
+        "git_blob": "7f0501afddfaaa3c13611c435c9d765fe87f0adf",
+        "bytes": 225,
+        "sha256": "e99586f8812996cf77ac770e07beb84d799e8df5313205ba9f504f1a4ecaff74"
+      },
+      "declaration_identity": {
+        "git_blob": "b57db138c2d271d7ea606b070a0c0ba6032242c8",
+        "bytes": 356,
+        "sha256": "9dc22bbe4d277ae2ae8feefceb23f06030a94f5b150eb8ae911a44dd57b8f8c5"
+      }
+    },
+    {
+      "name": "trace_agree",
+      "private": true,
+      "source_start_utf16": 2766,
+      "source_end_utf16": 3439,
+      "full_header": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i",
+      "full_declaration": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm",
+      "index": 3,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.trace_agree",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 2796,
+      "source_end_byte": 3483,
+      "header_identity": {
+        "git_blob": "f2f109c577fe66262dfc39bc3ef7b69046dd862f",
+        "bytes": 214,
+        "sha256": "a96703c691c88552f01c8cd8d74b6f862214dc5910912cf0762797622feb3aeb"
+      },
+      "declaration_identity": {
+        "git_blob": "fdadf8269b0f15231c0d89b6ec4fd3467ac4975c",
+        "bytes": 687,
+        "sha256": "6369f5b464bd562048a06613fb0eb76ed39854efffde188f5450f17bd9195b00"
+      }
+    },
+    {
+      "name": "path_append",
+      "private": true,
+      "source_start_utf16": 3441,
+      "source_end_utf16": 3791,
+      "full_header": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u",
+      "full_declaration": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)",
+      "index": 4,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.path_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 3485,
+      "source_end_byte": 3839,
+      "header_identity": {
+        "git_blob": "2fba8a507e7228b13a4d0fdcc54f535484cf6862",
+        "bytes": 196,
+        "sha256": "79a48cc7f5f01f8372854f8bfff0c43700c4e36a2f32ef08328dd34e974f737f"
+      },
+      "declaration_identity": {
+        "git_blob": "a263b02c4217b4cccc949031340907322bddd23b",
+        "bytes": 354,
+        "sha256": "04cdd94d984c18572b7d4bf2033e3f956d08ede0739c0da162a4d202d6278a0c"
+      }
+    },
+    {
+      "name": "loop_power",
+      "private": true,
+      "source_start_utf16": 3793,
+      "source_end_utf16": 4036,
+      "full_header": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s",
+      "full_declaration": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih",
+      "index": 5,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.loop_power",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 3841,
+      "source_end_byte": 4084,
+      "header_identity": {
+        "git_blob": "0bcd2d017ec5ba68cc8b3ce7e2e3cc1c06b64b33",
+        "bytes": 145,
+        "sha256": "86564466bfd53bfbb403cbf5ace23cfb1b4d793697dce21412e4704c94c715ac"
+      },
+      "declaration_identity": {
+        "git_blob": "053a20020388dd58ad1df8e013f54d691b6cc79c",
+        "bytes": 243,
+        "sha256": "099dcaa745aaa4fb44e93c9520b1ed570e1b02c3a1f972ed101bd08bfe7bc2b0"
+      }
+    },
+    {
+      "name": "power_length",
+      "private": true,
+      "source_start_utf16": 4038,
+      "source_end_utf16": 4283,
+      "full_header": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n",
+      "full_declaration": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega",
+      "index": 6,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.power_length",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 4086,
+      "source_end_byte": 4331,
+      "header_identity": {
+        "git_blob": "7d23a778fdd753eb28101372d142d87332876e4a",
+        "bytes": 98,
+        "sha256": "ed6fd5277f3e56bda006fbe31781ad2355509a0674b6c762d69f5a74d3184fc3"
+      },
+      "declaration_identity": {
+        "git_blob": "279a200fb362ea3e8b5d8b806592727a8d50ea77",
+        "bytes": 245,
+        "sha256": "9408cf6a2b58abd3e42d4110d2a8ed33abc25409ebbd12da3d73104f0df16ce4"
+      }
+    },
+    {
+      "name": "pairPath_same_end_high",
+      "private": true,
+      "source_start_utf16": 4285,
+      "source_end_utf16": 4991,
+      "full_header": "private theorem pairPath_same_end_high\n    {B X Y : List Nat} {s t u : State}\n    (hp : PairPath s B X t) (hr : PairPath s B Y u)\n    (he : t.high = u.high) :\n    t = u ∧ X = Y",
+      "full_declaration": "private theorem pairPath_same_end_high\n    {B X Y : List Nat} {s t u : State}\n    (hp : PairPath s B X t) (hr : PairPath s B Y u)\n    (he : t.high = u.high) :\n    t = u ∧ X = Y := by\n  obtain ⟨p, hp0, hpEnd, hpTrace, hX⟩ := hp.realization\n  obtain ⟨r, hr0, hrEnd, hrTrace, hY⟩ := hr.realization\n  have hend : (p B.length).high = (r B.length).high := by\n    rw [hpEnd, hrEnd]\n    exact he\n  have hagree := trace_agree B p r hpTrace hrTrace\n    (hp0.trans hr0.symm) hend\n  refine ⟨?_, ?_⟩\n  · exact hpEnd.symm.trans\n      ((hagree B.length (Nat.le_refl _)).trans hrEnd)\n  · rw [hX, hY]\n    apply congrArg List.ofFn\n    funext i\n    rw [hagree i.val (Nat.le_of_lt i.isLt),\n      hagree (i.val + 1) (by omega)]",
+      "index": 7,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.pairPath_same_end_high",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 4333,
+      "source_end_byte": 5055,
+      "header_identity": {
+        "git_blob": "effc7b826826b579e039c5fd18b0b27e010ad3e6",
+        "bytes": 178,
+        "sha256": "c6baf25d14d5402ec4e65f6e19244a962103024064ac5086af629c956fff01d9"
+      },
+      "declaration_identity": {
+        "git_blob": "d1bcc6f3acb73847fe6aebd7c7e0b824a868bf6b",
+        "bytes": 722,
+        "sha256": "760fb73d76a4dace475b77c3ee72295f4e0c2fee737056ddeafc9eeb48cadaae"
+      }
+    },
+    {
+      "name": "power_append",
+      "private": true,
+      "source_start_utf16": 4993,
+      "source_end_utf16": 5390,
+      "full_header": "private theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n)",
+      "full_declaration": "private theorem power_append (B : List Nat) (m n : Nat) :\n    motifPower B m ++ motifPower B n = motifPower B (m + n) := by\n  induction m with\n  | zero => simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ m ih =>\n      rw [motifPower, List.append_assoc, ih]\n      simpa only [Nat.succ_add] using\n        (show B ++ motifPower B (m + n) =\n          motifPower B ((m + n) + 1) from rfl)",
+      "index": 8,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.power_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 5057,
+      "source_end_byte": 5454,
+      "header_identity": {
+        "git_blob": "79998b82795e670d13c6dbe3dccd8982da5a023b",
+        "bytes": 117,
+        "sha256": "e1a79aa8032e13ea5b9ffa549f852d6a98c440f7494dcc45b1ff1243debce46b"
+      },
+      "declaration_identity": {
+        "git_blob": "7c3602e3277f816c109300a10a5a7b556192e90f",
+        "bytes": 397,
+        "sha256": "3f112bc11a4295d16a51ee754e96b9053c9290fdc7e62f0cf7529411d9c5934a"
+      }
+    },
+    {
+      "name": "initial_path_low",
+      "private": true,
+      "source_start_utf16": 5392,
+      "source_end_utf16": 5618,
+      "full_header": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1",
+      "full_declaration": "private theorem initial_path_low {h : Nat} {s : State}\n    {xs ys : List Nat} (hp : PairPath (initial h) xs ys s) :\n    s.low ≤ 1 := by\n  obtain ⟨_, _, _, _, hl⟩ :=\n    path_charge_budget hp (by exact Nat.zero_le 1)\n  exact hl",
+      "index": 9,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.initial_path_low",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 5456,
+      "source_end_byte": 5688,
+      "header_identity": {
+        "git_blob": "fa39cfc57356f4733fa843b487d746bd3f44ce8a",
+        "bytes": 131,
+        "sha256": "bd529610f337d9b58721c6e5d349946900cc8409eedf205fbbb3da63534b798a"
+      },
+      "declaration_identity": {
+        "git_blob": "789f383cb01213d463f9008679614a3f1106c72f",
+        "bytes": 232,
+        "sha256": "5f167a0081cf18cba1f3d97abe63208107eb25fc3e2473e6345f0ef245bd6cfd"
+      }
+    },
+    {
+      "name": "singleton_loop_data",
+      "private": true,
+      "source_start_utf16": 5620,
+      "source_end_utf16": 5853,
+      "full_header": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high]",
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩",
+      "index": 10,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.singleton_loop_data",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 5690,
+      "source_end_byte": 5929,
+      "header_identity": {
+        "git_blob": "bb9cc72544452e3813dc4af531b987c6482a816b",
+        "bytes": 154,
+        "sha256": "4e70686b7070bfd7f340bf6e8a3b7f78fdaa05aa4363073dc47aa8d6b1a86dbe"
+      },
+      "declaration_identity": {
+        "git_blob": "f00d80eb89eec5da2ef0be8947346e191e052d3e",
+        "bytes": 239,
+        "sha256": "32e555e3c98fabc5b2a02a31f3d3a49f98d80d35c7da0150db9e153aa9118c25"
+      }
+    },
+    {
+      "name": "edge_scalar_carries",
+      "private": true,
+      "source_start_utf16": 5855,
+      "source_end_utf16": 6409,
+      "full_header": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10",
+      "full_declaration": "private theorem edge_scalar_carries {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    e.port.low = q / 10 ∧ e.port.high = q / 10 := by\n  have hp : PairPath e.port [q] e.outMotif e.port := by\n    simpa only [hm] using e.loop\n  obtain ⟨he, _⟩ := singleton_loop_data hp\n  have hl := initial_path_low e.prefixPath\n  have hlo := congrArg State.low he.2.2.2.2\n  change e.port.low = (q + e.port.low) / 10 at hlo\n  have hhi := he.2.2.1\n  have hhigh := he.2.2.2.1\n  rcases hq with rfl | rfl <;> constructor <;> omega",
+      "index": 11,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.edge_scalar_carries",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 5931,
+      "source_end_byte": 6493,
+      "header_identity": {
+        "git_blob": "ead85af7f9dd2bd2be2b6a49ec74b32d98fb063b",
+        "bytes": 179,
+        "sha256": "97cbceb07ddc5c166d491c85b8ff93dffc8af1cef4f52999c593e644686f58bb"
+      },
+      "declaration_identity": {
+        "git_blob": "206903af207913d580e78ecf45a7e8d7367d1a4e",
+        "bytes": 562,
+        "sha256": "e27626548344163e9a9ac6f310b2da69d88593a0431dffd535729d1338bb3626"
+      }
+    },
+    {
+      "name": "edge_scalar_target",
+      "private": true,
+      "source_start_utf16": 6411,
+      "source_end_utf16": 7295,
+      "full_header": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q]",
+      "full_declaration": "private theorem edge_scalar_target {a b : Frame} (e : MotifEdge a b)\n    (q : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q]) :\n    b.motif = [18 - q] := by\n  have hl := edge_motif_length e\n  rw [hm] at hl\n  change b.motif.length = 1 at hl\n  have hnot : (9 : Nat) ∉ a.motif := by\n    rw [hm]\n    rcases hq with rfl | rfl <;> simp\n  have hmass := motif_edge_charge_no_nine e hnot\n  cases hb : b.motif with\n  | nil =>\n    simp only [hb, List.length_nil] at hl\n    omega\n  | cons r rs =>\n    have hrs : rs = [] := List.length_eq_zero.mp (by\n      simp only [hb, List.length_cons] at hl\n      omega)\n    rw [hm, hb, hrs] at hmass\n    rcases hq with rfl | rfl\n    · change r + 0 + 9 * 0 = 2 * (6 + 0) at hmass\n      have hr : r = 12 := by omega\n      simp only [hb, hrs, hr]\n    · change r + 0 + 9 * 2 = 2 * (12 + 0) at hmass\n      have hr : r = 6 := by omega\n      simp only [hb, hrs, hr]",
+      "index": 12,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.edge_scalar_target",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 6495,
+      "source_end_byte": 7385,
+      "header_identity": {
+        "git_blob": "9ed0e4f6e137233c404842039095f6efcaef8130",
+        "bytes": 152,
+        "sha256": "75f0e9f4e11266a6b5957a1f09a32027935ba08f9ba5254382ca440d39d770ae"
+      },
+      "declaration_identity": {
+        "git_blob": "f538e387ab9bad7e5f3b1687ae0c0b688fd1928d",
+        "bytes": 890,
+        "sha256": "969656f87f7f591b77cf00d514d65e258fa9cf277d2f5be6ac9ee2b3c67f4a9b"
+      }
+    },
+    {
+      "name": "head_transition",
+      "private": true,
+      "source_start_utf16": 7297,
+      "source_end_utf16": 7502,
+      "full_header": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u",
+      "full_declaration": "private theorem head_transition\n    {s t : State} {r : Nat} {rs ys : List Nat}\n    (hp : PairPath s (r :: rs) ys t) :\n    ∃ u : State, Transition s r u := by\n  cases hp with\n  | cons he ht => exact ⟨_, he⟩",
+      "index": 13,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.head_transition",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 7387,
+      "source_end_byte": 7598,
+      "header_identity": {
+        "git_blob": "5bcc9e4622b95ba5ab44a31acb8f055f703da750",
+        "bytes": 153,
+        "sha256": "5a80540fe3a50262aedf6a017ceb430a0bf146d9f70f986a2017cb5b51f7d6da"
+      },
+      "declaration_identity": {
+        "git_blob": "3d63cfd19a57e036572192b853a1fd64ef87df18",
+        "bytes": 211,
+        "sha256": "63cdd97fd36e728d08a45df730637e7c0a355fe20065b53dd323c6dfbbbf80c1"
+      }
+    },
+    {
+      "name": "front_power",
+      "private": true,
+      "source_start_utf16": 7504,
+      "source_end_utf16": 7935,
+      "full_header": "private theorem front_power (q n : Nat) (xs : List Nat) :\n    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs",
+      "full_declaration": "private theorem front_power (q n : Nat) (xs : List Nat) :\n    frontStock q (motifPower [q] n ++ xs) = n + frontStock q xs := by\n  induction n with\n  | zero =>\n    simp only [motifPower, List.nil_append, Nat.zero_add]\n  | succ n ih =>\n    rw [motifPower, List.append_assoc]\n    change frontStock q (q :: (motifPower [q] n ++ xs)) =\n      n + 1 + frontStock q xs\n    simp only [frontStock, if_pos rfl, ite_true]\n    rw [ih]\n    omega",
+      "index": 14,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.front_power",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 7600,
+      "source_end_byte": 8031,
+      "header_identity": {
+        "git_blob": "2b47e6bc0df0c813a6a8f51d99e49e63c2689ab7",
+        "bytes": 121,
+        "sha256": "53bca47d1533d5c270d80a2bc6165cb40bb97418063c5ccf1d044b650e614ff6"
+      },
+      "declaration_identity": {
+        "git_blob": "b5ad49f507e3912960c5e2cffcc7ca9ad554f03c",
+        "bytes": 431,
+        "sha256": "7e1a68d733263fb99cb6bc2e278bae3388c79a85e6fb54fbac6c6544a80aa884"
+      }
+    },
+    {
+      "name": "path_length",
+      "private": true,
+      "source_start_utf16": 7937,
+      "source_end_utf16": 8174,
+      "full_header": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length",
+      "full_declaration": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih",
+      "index": 15,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.path_length",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 8033,
+      "source_end_byte": 8270,
+      "header_identity": {
+        "git_blob": "654705d1c6919dc95f2c3341ea8d80f6e2a0a973",
+        "bytes": 113,
+        "sha256": "3c6dc2d160140cf86aabfb0251868f9bfa64f34b43bc9a6e45032227214742f2"
+      },
+      "declaration_identity": {
+        "git_blob": "7b6969506aecdffb6f07f59845c865cf8a41cb36",
+        "bytes": 237,
+        "sha256": "f826ea6993c78cecab1dd733e4371b7bf7d5d969c662556e7a8f4aabed28ef5b"
+      }
+    },
+    {
+      "name": "stock_prefix",
+      "private": true,
+      "source_start_utf16": 8176,
+      "source_end_utf16": 8895,
+      "full_header": "private theorem stock_prefix (q m : Nat) (xs : List Nat)\n    (hm : m ≤ frontStock q xs) :\n    xs = motifPower [q] m ++ xs.drop m",
+      "full_declaration": "private theorem stock_prefix (q m : Nat) (xs : List Nat)\n    (hm : m ≤ frontStock q xs) :\n    xs = motifPower [q] m ++ xs.drop m := by\n  induction m generalizing xs with\n  | zero => rfl\n  | succ m ih =>\n    cases xs with\n    | nil =>\n      change m+1 ≤ 0 at hm\n      omega\n    | cons r rs =>\n      by_cases hr : r = q\n      · subst r\n        have htail : m ≤ frontStock q rs := by\n          simp only [frontStock, if_pos rfl, ite_true] at hm\n          omega\n        have h := ih rs htail\n        change q :: rs = q :: (motifPower [q] m ++ rs.drop m)\n        exact congrArg (List.cons q) h\n      · have hz : frontStock q (r :: rs) = 0 := by\n          simp only [frontStock, if_neg hr]\n        rw [hz] at hm\n        omega",
+      "index": 16,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.stock_prefix",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 8272,
+      "source_end_byte": 8999,
+      "header_identity": {
+        "git_blob": "c29ba28685fdbbc8d8a6b2f05c703fb500a4788a",
+        "bytes": 130,
+        "sha256": "44768e066f8aa57c0e9ab57bfa650043281cc4e26ca6d1ff1a440a4a4d2e7d95"
+      },
+      "declaration_identity": {
+        "git_blob": "b3a98a1cfa40a01aea7d0ddbc5532f9dbdcd3cbc",
+        "bytes": 727,
+        "sha256": "2616360a58ad3f08b4925cd1a34f408a1669ab9feb8343c62108116795974b26"
+      }
+    },
+    {
+      "name": "positive_stock_head",
+      "private": true,
+      "source_start_utf16": 8897,
+      "source_end_utf16": 9211,
+      "full_header": "private theorem positive_stock_head (q : Nat) (xs : List Nat)\n    (hpos : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R",
+      "full_declaration": "private theorem positive_stock_head (q : Nat) (xs : List Nat)\n    (hpos : 0 < frontStock q xs) :\n    ∃ R : List Nat, xs = q :: R := by\n  cases xs with\n  | nil =>\n    change 0 < 0 at hpos\n    omega\n  | cons r rs =>\n    by_cases hr : r = q\n    · exact ⟨rs, by rw [hr]⟩\n    · simp only [frontStock, if_neg hr] at hpos",
+      "index": 17,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.positive_stock_head",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 9001,
+      "source_end_byte": 9323,
+      "header_identity": {
+        "git_blob": "45250085d79f0c0d9f9975589bc1c8da799ae798",
+        "bytes": 130,
+        "sha256": "8a3b58f02e4812e50664675f96d534f9efb96b343e98405f1d3ae7e5c61ad126"
+      },
+      "declaration_identity": {
+        "git_blob": "325bf2f9f64c1214d38e88924163920425d07f37",
+        "bytes": 322,
+        "sha256": "703c927edfb17a231114240e752a04e7e71207f1cdb62d2467f75a613a5a926a"
+      }
+    },
+    {
+      "name": "equal_prefixes",
+      "private": true,
+      "source_start_utf16": 9213,
+      "source_end_utf16": 9852,
+      "full_header": "private theorem equal_prefixes (A B X Y : List Nat)\n    (he : A ++ B = X ++ Y) (hl : A.length = X.length) :\n    A = X",
+      "full_declaration": "private theorem equal_prefixes (A B X Y : List Nat)\n    (he : A ++ B = X ++ Y) (hl : A.length = X.length) :\n    A = X := by\n  induction A generalizing X with\n  | nil =>\n    cases X with\n    | nil => rfl\n    | cons x X =>\n      change 0 = X.length + 1 at hl\n      omega\n  | cons a A ih =>\n    cases X with\n    | nil =>\n      change A.length + 1 = 0 at hl\n      omega\n    | cons x X =>\n      change a :: (A ++ B) = x :: (X ++ Y) at he\n      have hc := List.cons.inj he\n      have hlen : A.length = X.length := by\n        change A.length + 1 = X.length + 1 at hl\n        omega\n      have htail : A = X := ih X hc.2 hlen\n      rw [hc.1, htail]",
+      "index": 18,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.equal_prefixes",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 9325,
+      "source_end_byte": 9964,
+      "header_identity": {
+        "git_blob": "3b362290347ae85431c18714c48ecbc745858188",
+        "bytes": 117,
+        "sha256": "800ae963dfa77160d594edff6046351fe7a48fbbe38cd0f782bfe7fc3ea83260"
+      },
+      "declaration_identity": {
+        "git_blob": "7ce94f597a778c65317264ef14f4ce9a8ccf4ce1",
+        "bytes": 639,
+        "sha256": "4202717fa9191ab0d1863093bb97b13cdb41cb954dc0449673d00063c9d4972a"
+      }
+    },
+    {
+      "name": "scalar_stock_cut",
+      "private": true,
+      "source_start_utf16": 9854,
+      "source_end_utf16": 13365,
+      "full_header": "private theorem scalar_stock_cut {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (hma : m ≤ frontStock q a.right)\n    (hmb : m ≤ frontStock (18-q) b.right) :\n    ∃ u : State, ∃ Y : List Nat,\n      a.right = motifPower [q] m ++ a.right.drop m ∧\n      e.outRight = motifPower [18-q] m ++ Y ∧\n      PairPath e.port (motifPower [q] m) (motifPower [18-q] m) u ∧\n      PairPath u (a.right.drop m) Y e.finish ∧\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m",
+      "full_declaration": "private theorem scalar_stock_cut {a b : Frame} (e : MotifEdge a b)\n    (q m : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (hma : m ≤ frontStock q a.right)\n    (hmb : m ≤ frontStock (18-q) b.right) :\n    ∃ u : State, ∃ Y : List Nat,\n      a.right = motifPower [q] m ++ a.right.drop m ∧\n      e.outRight = motifPower [18-q] m ++ Y ∧\n      PairPath e.port (motifPower [q] m) (motifPower [18-q] m) u ∧\n      PairPath u (a.right.drop m) Y e.finish ∧\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n  have hA := stock_prefix q m a.right hma\n  have hB := stock_prefix (18-q) m b.right hmb\n  have hpath : PairPath e.port\n      (motifPower [q] m ++ a.right.drop m) e.outRight e.finish := by\n    exact Eq.mp\n      (congrArg (fun R : List Nat => PairPath e.port R e.outRight e.finish) hA)\n      e.suffix\n  obtain ⟨u, X, Y, hXY, hpre, htail⟩ :=\n    P196.OriginalMotifSquare.pairPath_split hpath\n  have hout :\n      e.outRight ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right := by\n    simpa only [hbridge, List.nil_append, hb] using e.right_layout\n  have hcomm :\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n        motifPower [18-q] m ++ motifPower [18-q] e.rightAdded := by\n    calc\n      motifPower [18-q] e.rightAdded ++ motifPower [18-q] m =\n          motifPower [18-q] (e.rightAdded + m) :=\n        power_append [18-q] e.rightAdded m\n      _ = motifPower [18-q] (m + e.rightAdded) :=\n        congrArg (motifPower [18-q]) (Nat.add_comm e.rightAdded m)\n      _ = motifPower [18-q] m ++ motifPower [18-q] e.rightAdded :=\n        (power_append [18-q] m e.rightAdded).symm\n  have hwhole :\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n        motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) := by\n    calc\n      X ++ (Y ++ (terminalExtra e.finish a.center).toList) =\n          (X ++ Y) ++ (terminalExtra e.finish a.center).toList :=\n        (List.append_assoc _ _ _).symm\n      _ = e.outRight ++ (terminalExtra e.finish a.center).toList := by\n        rw [← hXY]\n      _ = motifPower [18-q] e.rightAdded ++ b.right := hout\n      _ = motifPower [18-q] e.rightAdded ++\n          (motifPower [18-q] m ++ b.right.drop m) :=\n        congrArg (fun R : List Nat => motifPower [18-q] e.rightAdded ++ R) hB\n      _ = (motifPower [18-q] e.rightAdded ++\n          motifPower [18-q] m) ++ b.right.drop m :=\n        (List.append_assoc _ _ _).symm\n      _ = (motifPower [18-q] m ++\n          motifPower [18-q] e.rightAdded) ++ b.right.drop m := by rw [hcomm]\n      _ = motifPower [18-q] m ++\n          (motifPower [18-q] e.rightAdded ++ b.right.drop m) :=\n        List.append_assoc _ _ _\n  have hlen : X.length = (motifPower [18-q] m).length := by\n    have h := path_length hpre\n    rw [power_length] at h ⊢\n    change X.length = 1*m at h\n    change X.length = 1*m\n    exact h\n  have hX : X = motifPower [18-q] m :=\n    equal_prefixes X (Y ++ (terminalExtra e.finish a.center).toList)\n      (motifPower [18-q] m)\n      (motifPower [18-q] e.rightAdded ++ b.right.drop m) hwhole hlen\n  have hshort :\n      Y ++ (terminalExtra e.finish a.center).toList =\n        motifPower [18-q] e.rightAdded ++ b.right.drop m := by\n    apply List.append_cancel_left (as := motifPower [18-q] m)\n    simpa only [hX] using hwhole\n  refine ⟨u, Y, hA, ?_, ?_, htail, hshort⟩\n  · simpa only [hX] using hXY\n  · simpa only [hX] using hpre",
+      "index": 19,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.scalar_stock_cut",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 9966,
+      "source_end_byte": 13507,
+      "header_identity": {
+        "git_blob": "ecbef0ebb242c00b58929a63dfabeb96aa25f7c5",
+        "bytes": 611,
+        "sha256": "a97b45f018614537953959382d147d46d27ea2df037eda3825e0c665ed5dec48"
+      },
+      "declaration_identity": {
+        "git_blob": "e8ed5b71a4f44b69cdd02635fec87455a59f9859",
+        "bytes": 3541,
+        "sha256": "961624fd7dcd60f122e2d3e8c6553fe3946b8fb1c036819141b942f7508bd947"
+      }
+    },
+    {
+      "name": "rightDrop",
+      "private": true,
+      "source_start_utf16": 13367,
+      "source_end_utf16": 13467,
+      "full_header": "private def rightDrop (a : Frame) (m : Nat) : Frame",
+      "full_declaration": "private def rightDrop (a : Frame) (m : Nat) : Frame :=\n  ⟨a.left, a.motif, a.right.drop m, a.center⟩",
+      "index": 20,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.rightDrop",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 13509,
+      "source_end_byte": 13613,
+      "header_identity": {
+        "git_blob": "e036998e7861c195ab9344101b95ead33183c348",
+        "bytes": 51,
+        "sha256": "8f6c8a9947b8abbb9e60f1b7fd19aa8801c3e1472179368c45e5ff5e2fdb1f5a"
+      },
+      "declaration_identity": {
+        "git_blob": "e44bf94d2b9e855ceac026176e88957f3dd48800",
+        "bytes": 104,
+        "sha256": "c06ce93faea868eea7b1163bfa2dd0cbe0b2f41a084a7f8eb76f5070e0855024"
+      }
+    },
+    {
+      "name": "prepend_zero_defect",
+      "private": true,
+      "source_start_utf16": 13469,
+      "source_end_utf16": 14032,
+      "full_header": "private theorem prepend_zero_defect (a : Frame) (m : Nat)\n    (hz : centralDefect a = 0) :\n    centralDefect\n      (⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩ : Frame) = 0",
+      "full_declaration": "private theorem prepend_zero_defect (a : Frame) (m : Nat)\n    (hz : centralDefect a = 0) :\n    centralDefect\n      (⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩ : Frame) = 0 := by\n  induction m with\n  | zero =>\n    simpa only [motifPower, List.nil_append] using hz\n  | succ m ih =>\n    let b : Frame :=\n      ⟨a.left, a.motif, motifPower a.motif m ++ a.right, a.center⟩\n    have hb : centralDefect b = 0 := ih\n    have h := centralDefect_rightPad b\n    rw [hb, Int.mul_zero] at h\n    simpa only [rightPad, b, motifPower, List.append_assoc] using h",
+      "index": 21,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.prepend_zero_defect",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 13615,
+      "source_end_byte": 14186,
+      "header_identity": {
+        "git_blob": "71f713a1dbf90a8f7624834c495c1f74634176a3",
+        "bytes": 193,
+        "sha256": "a02236e7dbd19694e99ad87c47f2f68a38061f3e1237243c7d6b6a0f50446519"
+      },
+      "declaration_identity": {
+        "git_blob": "7e8b57a2f67c84e2f7d71bc505627db5cf373e52",
+        "bytes": 571,
+        "sha256": "f7629baf7c5fc1facf5129833327ce5064f0a3afd81eb45b2c66020c0b2df0c3"
+      }
+    },
+    {
+      "name": "motifPower_add",
+      "private": true,
+      "source_start_utf16": 14034,
+      "source_end_utf16": 14341,
+      "full_header": "private theorem motifPower_add (B : List Nat) (m n : Nat) :\n    motifPower B (m + n) = motifPower B m ++ motifPower B n",
+      "full_declaration": "private theorem motifPower_add (B : List Nat) (m n : Nat) :\n    motifPower B (m + n) = motifPower B m ++ motifPower B n := by\n  induction m with\n  | zero => simp [motifPower]\n  | succ m ih =>\n    simpa only [Nat.succ_add, motifPower, List.append_assoc] using\n      congrArg (fun xs : List Nat => B ++ xs) ih",
+      "index": 22,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.motifPower_add",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 14188,
+      "source_end_byte": 14495,
+      "header_identity": {
+        "git_blob": "d38d42cb2b0ba305571f965de038c6c69a22c9a5",
+        "bytes": 119,
+        "sha256": "dceaf06c67504a9d65812c5ecaf815d4ef0f6aee51730bba7cb0b5e5ec8c5a23"
+      },
+      "declaration_identity": {
+        "git_blob": "78500e38635341773a4b8ebd3faf8b4ff5b4c6f2",
+        "bytes": 307,
+        "sha256": "c1bd14e741c1f0271b68416c3ef4f4ff1639b6c29ec526afbd41bd950f01d9d2"
+      }
+    },
+    {
+      "name": "right_shift_word",
+      "private": true,
+      "source_start_utf16": 14343,
+      "source_end_utf16": 15229,
+      "full_header": "private theorem right_shift_word (f : Frame) (q : Nat) (R0 : List Nat)\n    (hR : f.right = motifPower f.motif q ++ R0) (k : Nat) :\n    f.word k =\n      (⟨f.left, f.motif, R0, f.center⟩ : Frame).word (k + q)",
+      "full_declaration": "private theorem right_shift_word (f : Frame) (q : Nat) (R0 : List Nat)\n    (hR : f.right = motifPower f.motif q ++ R0) (k : Nat) :\n    f.word k =\n      (⟨f.left, f.motif, R0, f.center⟩ : Frame).word (k + q) := by\n  change (⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right,\n      f.center⟩ : Word) =\n    ⟨(f.left ++ motifPower f.motif ((k + q) + 1)) ++ R0, f.center⟩\n  apply congrArg (fun xs : List Nat => (⟨xs, f.center⟩ : Word))\n  rw [hR]\n  have hn : (k + 1) + q = (k + q) + 1 := by omega\n  calc\n    (f.left ++ motifPower f.motif (k + 1)) ++\n        (motifPower f.motif q ++ R0) =\n      (f.left ++ (motifPower f.motif (k + 1) ++\n        motifPower f.motif q)) ++ R0 := by\n          simp only [List.append_assoc]\n    _ = (f.left ++ motifPower f.motif ((k + 1) + q)) ++ R0 := by\n      rw [← motifPower_add]\n    _ = (f.left ++ motifPower f.motif ((k + q) + 1)) ++ R0 := by\n      rw [hn]",
+      "index": 23,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.right_shift_word",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 14497,
+      "source_end_byte": 15401,
+      "header_identity": {
+        "git_blob": "93be2eb6e2e28ffdaa02a9392e4ce1890f7d1891",
+        "bytes": 210,
+        "sha256": "f775d5a1052708b44b84da848a63fa4dcd17f79c5eb2b648c4edfe776c0a9c40"
+      },
+      "declaration_identity": {
+        "git_blob": "a63f695f2112942ab41276fabd524392bd61e4c5",
+        "bytes": 904,
+        "sha256": "2eb393f49c2b73f1c540408acb891a3d6c3ec53eac922dbf09ecd21872a7b99b"
+      }
+    },
+    {
+      "name": "SameBoundary",
+      "private": true,
+      "source_start_utf16": 15231,
+      "source_end_utf16": 15611,
+      "full_header": "private def SameBoundary (d : Nat) {a b A B : Frame}\n    (v : MotifEdge A B) (e : MotifEdge a b) : Prop",
+      "full_declaration": "private def SameBoundary (d : Nat) {a b A B : Frame}\n    (v : MotifEdge A B) (e : MotifEdge a b) : Prop :=\n  v.overflow = e.overflow ∧ v.port = e.port ∧ v.finish = e.finish ∧\n  v.outLeft = e.outLeft ∧ v.outMotif = e.outMotif ∧\n  v.bridge = e.bridge ∧ v.added = e.added ∧\n  v.leftAdded = e.leftAdded ∧ v.rightAdded = e.rightAdded ∧\n  e.outRight = motifPower b.motif d ++ v.outRight",
+      "index": 24,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.SameBoundary",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 15403,
+      "source_end_byte": 15801,
+      "header_identity": {
+        "git_blob": "08deb65d42958edd7680ff3ad29888136148aafa",
+        "bytes": 103,
+        "sha256": "4d224fcddef549441f9432456eda6c6b43eb99a962991262b693d03628526d29"
+      },
+      "declaration_identity": {
+        "git_blob": "040b0ebd9a1ee4b293e0c5a5e238f8e65b8b8669",
+        "bytes": 398,
+        "sha256": "aa3dca277a363d142174da8956ed18c0015fbf035bacbe2c6278c14bcc2222b2"
+      }
+    },
+    {
+      "name": "resetCutEdge",
+      "private": true,
+      "source_start_utf16": 15613,
+      "source_end_utf16": 17063,
+      "full_header": "private def resetCutEdge {a b : Frame} (e : MotifEdge a b)\n    (q d : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (u : State) (Y : List Nat)\n    (hpre : PairPath e.port (motifPower [q] d)\n      (motifPower [18-q] d) u)\n    (htail : PairPath u (a.right.drop d) Y e.finish)\n    (hshort : Y ++ (terminalExtra e.finish a.center).toList =\n      motifPower [18-q] e.rightAdded ++ b.right.drop d)\n    (hreset : u.high = e.port.high) :\n    MotifEdge (rightDrop a d) (rightDrop b d)",
+      "full_declaration": "private def resetCutEdge {a b : Frame} (e : MotifEdge a b)\n    (q d : Nat) (ha : a.motif = [q]) (hb : b.motif = [18-q])\n    (hbridge : e.bridge = [])\n    (u : State) (Y : List Nat)\n    (hpre : PairPath e.port (motifPower [q] d)\n      (motifPower [18-q] d) u)\n    (htail : PairPath u (a.right.drop d) Y e.finish)\n    (hshort : Y ++ (terminalExtra e.finish a.center).toList =\n      motifPower [18-q] e.rightAdded ++ b.right.drop d)\n    (hreset : u.high = e.port.high) :\n    MotifEdge (rightDrop a d) (rightDrop b d) := by\n  have hlo : PairPath e.port (motifPower [q] d)\n      (motifPower e.outMotif d) e.port := by\n    simpa only [ha] using loop_power e.loop d\n  have hstate : u = e.port := (pairPath_same_end_high hpre hlo hreset).1\n  have hsuf : PairPath e.port (a.right.drop d) Y e.finish := by\n    simpa only [hstate] using htail\n  exact {\n    overflow := e.overflow\n    port := e.port\n    finish := e.finish\n    outLeft := e.outLeft\n    outMotif := e.outMotif\n    outRight := Y\n    bridge := e.bridge\n    added := e.added\n    leftAdded := e.leftAdded\n    rightAdded := e.rightAdded\n    added_split := e.added_split\n    start_valid := e.start_valid\n    prefixPath := e.prefixPath\n    loop := e.loop\n    suffix := hsuf\n    terminal := e.terminal\n    left_layout := e.left_layout\n    bridge_layout := e.bridge_layout\n    right_layout := by\n      simpa only [rightDrop, hbridge, List.nil_append, hb] using hshort\n    center_layout := e.center_layout }",
+      "index": 25,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.resetCutEdge",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 15803,
+      "source_end_byte": 17253,
+      "header_identity": {
+        "git_blob": "7d85ef8930cc9e0b76799b10e72e3908d28cd83d",
+        "bytes": 513,
+        "sha256": "d98c25d9ab2a12036c191dee89e40989e60f8d55b10dca8905480cffd0acd95d"
+      },
+      "declaration_identity": {
+        "git_blob": "95a4c0d19c0fc26fc9bb9a1752d6f2c9aeff826a",
+        "bytes": 1450,
+        "sha256": "031330929ef2e3c1caa5911bf6c02166b3ea4daa8c629a4a1345a4458ff3a86c"
+      }
+    },
+    {
+      "name": "strict_stock_cut_reset",
+      "private": true,
+      "source_start_utf16": 17065,
+      "source_end_utf16": 18241,
+      "full_header": "private theorem strict_stock_cut_reset {a b : Frame} (e : MotifEdge a b)\n    (q d : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hstrict : d < frontStock q a.right)\n    (u : State) (Y : List Nat)\n    (hA : a.right = motifPower [q] d ++ a.right.drop d)\n    (htail : PairPath u (a.right.drop d) Y e.finish) :\n    u.high = e.port.high",
+      "full_declaration": "private theorem strict_stock_cut_reset {a b : Frame} (e : MotifEdge a b)\n    (q d : Nat) (hq : q = 6 ∨ q = 12) (hm : a.motif = [q])\n    (hstrict : d < frontStock q a.right)\n    (u : State) (Y : List Nat)\n    (hA : a.right = motifPower [q] d ++ a.right.drop d)\n    (htail : PairPath u (a.right.drop d) Y e.finish) :\n    u.high = e.port.high := by\n  have hstock : frontStock q a.right =\n      d + frontStock q (a.right.drop d) := by\n    calc\n      frontStock q a.right =\n          frontStock q (motifPower [q] d ++ a.right.drop d) :=\n        congrArg (frontStock q) hA\n      _ = d + frontStock q (a.right.drop d) :=\n        front_power q d (a.right.drop d)\n  have htailpos : 0 < frontStock q (a.right.drop d) := by omega\n  obtain ⟨R, hR⟩ := positive_stock_head q (a.right.drop d) htailpos\n  have hpath : PairPath u (q :: R) Y e.finish := by\n    simpa only [hR] using htail\n  obtain ⟨v, he⟩ := head_transition hpath\n  have hhigh := he.2.2.2.1\n  have hv := he.2.2.1\n  have hu : u.high = q / 10 := by\n    rcases hq with h6 | h12\n    · rw [h6] at hhigh ⊢\n      omega\n    · rw [h12] at hhigh ⊢\n      omega\n  have hport := (edge_scalar_carries e q hq hm).2\n  exact hu.trans hport.symm",
+      "index": 26,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.strict_stock_cut_reset",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 17255,
+      "source_end_byte": 18447,
+      "header_identity": {
+        "git_blob": "fc4de51931462b269f7440c46a421087b433ff47",
+        "bytes": 341,
+        "sha256": "783a963d4b32ceb9756f43dde53c0d4ea3595bbcad387aa911242c8c2ad9c5ed"
+      },
+      "declaration_identity": {
+        "git_blob": "3481cf12837e01c52b26d5d0efd88e4aa3c5ddd2",
+        "bytes": 1192,
+        "sha256": "648a40b22d63e0f79852b048473b919d625316b3ee63b0aab633e97031c55743"
+      }
+    },
+    {
+      "name": "returned_scalar_minimum_stock_one",
+      "private": false,
+      "source_start_utf16": 18507,
+      "source_end_utf16": 25116,
+      "full_header": "theorem returned_scalar_minimum_stock_one\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∃ (d : Nat) (F : Nat → Frame)\n      (E : ∀ j, j < p → MotifEdge (F j) (F (j+1))),\n      F p = F 0 ∧\n      (∀ j, F j =\n        (⟨(f j).left, (f j).motif, (f j).right.drop d, (f j).center⟩ : Frame)) ∧\n      (∀ j (hj : j < p),\n        (E j hj).overflow = (e j hj).overflow ∧\n        (E j hj).port = (e j hj).port ∧\n        (E j hj).finish = (e j hj).finish ∧\n        (E j hj).outLeft = (e j hj).outLeft ∧\n        (E j hj).outMotif = (e j hj).outMotif ∧\n        (E j hj).bridge = (e j hj).bridge ∧\n        (E j hj).added = (e j hj).added ∧\n        (E j hj).leftAdded = (e j hj).leftAdded ∧\n        (E j hj).rightAdded = (e j hj).rightAdded ∧\n        (e j hj).outRight =\n          motifPower (f (j+1)).motif d ++ (E j hj).outRight) ∧\n      centralDefect (F 0) ≠ 0 ∧\n      (∀ j, j ≤ p →\n        frontStock ((f j).motif.getD 0 0) (f j).right =\n          d + frontStock ((F j).motif.getD 0 0) (F j).right ∧\n        1 ≤ frontStock ((F j).motif.getD 0 0) (F j).right ∧\n        (f j).right.length = d + (F j).right.length ∧\n        ∀ k : Nat, (f j).word k = (F j).word (k+d)) ∧\n      ∃ r : Nat, r < p ∧\n        frontStock ((F r).motif.getD 0 0) (F r).right = 1",
+      "full_declaration": "theorem returned_scalar_minimum_stock_one\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (hinitial : (f 0).motif = [6] ∨ (f 0).motif = [12])\n    (hNonzero : centralDefect (f 0) ≠ 0) :\n    ∃ (d : Nat) (F : Nat → Frame)\n      (E : ∀ j, j < p → MotifEdge (F j) (F (j+1))),\n      F p = F 0 ∧\n      (∀ j, F j =\n        (⟨(f j).left, (f j).motif, (f j).right.drop d, (f j).center⟩ : Frame)) ∧\n      (∀ j (hj : j < p),\n        (E j hj).overflow = (e j hj).overflow ∧\n        (E j hj).port = (e j hj).port ∧\n        (E j hj).finish = (e j hj).finish ∧\n        (E j hj).outLeft = (e j hj).outLeft ∧\n        (E j hj).outMotif = (e j hj).outMotif ∧\n        (E j hj).bridge = (e j hj).bridge ∧\n        (E j hj).added = (e j hj).added ∧\n        (E j hj).leftAdded = (e j hj).leftAdded ∧\n        (E j hj).rightAdded = (e j hj).rightAdded ∧\n        (e j hj).outRight =\n          motifPower (f (j+1)).motif d ++ (E j hj).outRight) ∧\n      centralDefect (F 0) ≠ 0 ∧\n      (∀ j, j ≤ p →\n        frontStock ((f j).motif.getD 0 0) (f j).right =\n          d + frontStock ((F j).motif.getD 0 0) (F j).right ∧\n        1 ≤ frontStock ((F j).motif.getD 0 0) (F j).right ∧\n        (f j).right.length = d + (F j).right.length ∧\n        ∀ k : Nat, (f j).word k = (F j).word (k+d)) ∧\n      ∃ r : Nat, r < p ∧\n        frontStock ((F r).motif.getD 0 0) (F r).right = 1 := by\n  classical\n  let q : Nat → Nat := fun j => (f j).motif.getD 0 0\n  let K : Nat → Nat := fun j => frontStock (q j) (f j).right\n  have hm : ∀ j, j ≤ p →\n      (f j).motif = [6] ∨ (f j).motif = [12] := by\n    intro j\n    induction j with\n    | zero => exact fun _ => hinitial\n    | succ j ih =>\n      intro hj\n      rcases ih (by omega) with h6 | h12\n      · exact Or.inr (edge_scalar_target (e j (by omega))\n          6 (Or.inl rfl) h6)\n      · exact Or.inl (edge_scalar_target (e j (by omega))\n          12 (Or.inr rfl) h12)\n  have hq : ∀ j, j ≤ p → q j = 6 ∨ q j = 12 := by\n    intro j hj\n    change (f j).motif.getD 0 0 = 6 ∨ (f j).motif.getD 0 0 = 12\n    rcases hm j hj with hh | hh\n    · rw [hh]\n      exact Or.inl rfl\n    · rw [hh]\n      exact Or.inr rfl\n  have hmq : ∀ j, j ≤ p → (f j).motif = [q j] := by\n    intro j hj\n    change (f j).motif = [(f j).motif.getD 0 0]\n    rcases hm j hj with hh | hh <;> rw [hh] <;> rfl\n  have hnext : ∀ j, j < p → q (j+1) = 18-q j := by\n    intro j hj\n    have hs := edge_scalar_target (e j hj) (q j)\n      (hq j (by omega)) (hmq j (by omega))\n    have he := congrArg (fun B : List Nat => B.getD 0 0) hs\n    exact he\n  obtain ⟨m, hmpos, hmin, r, hr, qr, ur, Yr, hqr, hmr, hKr, hrest⟩ :=\n    returned_scalar_minimum_stock_nonreset p hp f e hreturn hinitial hNonzero\n  let d : Nat := m - 1\n  have hmd : m = d + 1 := by dsimp [d]; omega\n  have hstrict : ∀ j, j ≤ p → d < frontStock (q j) (f j).right := by\n    intro j hj\n    have h := hmin j hj\n    change m ≤ frontStock (q j) (f j).right at h\n    omega\n  let F : Nat → Frame := fun j => rightDrop (f j) d\n  have hedges : ∀ j, ∀ hj : j < p,\n      Nonempty {v : MotifEdge (F j) (F (j+1)) // SameBoundary d v (e j hj)} := by\n    intro j hj\n    have hqj := hq j (by omega)\n    have hmotif := hmq j (by omega)\n    have htarget := edge_scalar_target (e j hj) (q j) hqj hmotif\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hma : d ≤ frontStock (q j) (f j).right :=\n      Nat.le_of_lt (hstrict j (by omega))\n    have hmb : d ≤ frontStock (18-q j) (f (j+1)).right := by\n      have h := Nat.le_of_lt (hstrict (j+1) (by omega))\n      simpa only [hnext j hj] using h\n    obtain ⟨u, Y, hA, hOut, hPre, hTail, hShort⟩ :=\n      scalar_stock_cut (e j hj) (q j) d hmotif htarget hrigid.2.1 hma hmb\n    have hreset := strict_stock_cut_reset (e j hj) (q j) d hqj hmotif\n      (hstrict j (by omega)) u Y hA hTail\n    let v := resetCutEdge (e j hj) (q j) d hmotif htarget\n      hrigid.2.1 u Y hPre hTail hShort hreset\n    refine ⟨⟨v, ?_⟩⟩\n    refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩\n    change (e j hj).outRight = motifPower (f (j+1)).motif d ++ Y\n    simpa only [htarget] using hOut\n  let E : ∀ j, j < p → MotifEdge (F j) (F (j+1)) :=\n    fun j hj => (Classical.choice (hedges j hj)).val\n  have hreturnF : F p = F 0 :=\n    congrArg (fun a : Frame => rightDrop a d) hreturn\n  have hnonzeroF : centralDefect (F 0) ≠ 0 := by\n    intro hz\n    have h := prepend_zero_defect (F 0) d hz\n    have hA := stock_prefix (q 0) d (f 0).right\n      (Nat.le_of_lt (hstrict 0 (by omega)))\n    have hprefix :\n        motifPower (f 0).motif d ++ (f 0).right.drop d = (f 0).right := by\n      calc\n        motifPower (f 0).motif d ++ (f 0).right.drop d =\n            motifPower [q 0] d ++ (f 0).right.drop d :=\n          congrArg (fun B : List Nat => motifPower B d ++ (f 0).right.drop d)\n            (hmq 0 (by omega))\n        _ = (f 0).right := hA.symm\n    change centralDefect\n      (⟨(f 0).left, (f 0).motif,\n        motifPower (f 0).motif d ++ (f 0).right.drop d,\n        (f 0).center⟩ : Frame) = 0 at h\n    rw [hprefix] at h\n    exact hNonzero h\n  have hstock : ∀ j, j ≤ p →\n      frontStock (q j) (f j).right =\n        d + frontStock (q j) (F j).right := by\n    intro j hj\n    have hA := stock_prefix (q j) d (f j).right\n      (Nat.le_of_lt (hstrict j hj))\n    have h := front_power (q j) d ((f j).right.drop d)\n    rw [← hA] at h\n    exact h\n  have hpositive : ∀ j, j ≤ p → 1 ≤ frontStock (q j) (F j).right := by\n    intro j hj\n    have hs := hstock j hj\n    have hgt := hstrict j hj\n    omega\n  refine ⟨d, F, E, hreturnF, ?_, ?_, hnonzeroF, ?_, r, hr, ?_⟩\n  · intro j\n    rfl\n  · intro j hj\n    exact (Classical.choice (hedges j hj)).property\n  · intro j hj\n    refine ⟨hstock j hj, hpositive j hj, ?_, ?_⟩\n    · have hA := stock_prefix (q j) d (f j).right\n        (Nat.le_of_lt (hstrict j hj))\n      have hl := congrArg List.length hA\n      simp only [List.length_append, power_length] at hl\n      change (f j).right.length = 1*d + ((f j).right.drop d).length at hl\n      change (f j).right.length = d + ((f j).right.drop d).length\n      omega\n    · intro k\n      have hA := stock_prefix (q j) d (f j).right\n        (Nat.le_of_lt (hstrict j hj))\n      have hR : (f j).right = motifPower (f j).motif d ++ (F j).right := by\n        simpa only [hmq j hj] using hA\n      exact right_shift_word (f j) d (F j).right hR k\n  · have hqr' : q r = qr := by\n      change (f r).motif.getD 0 0 = qr\n      rw [hmr] <;> rfl\n    have hKmin : frontStock (q r) (f r).right = m := by\n      simpa only [hqr'] using hKr\n    have hs := hstock r (by omega)\n    change frontStock (q r) (F r).right = 1\n    omega",
+      "index": 27,
+      "module": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "namespace": "P196.OriginalMotifScalarMinimumStockNormalization",
+      "qualified_name": "P196.OriginalMotifScalarMinimumStockNormalization.returned_scalar_minimum_stock_one",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "09508d9cef59830f9196bf6f8c7c64751864ef4d",
+        "bytes": 25667,
+        "sha256": "4cd4ed0acaf28f58c55e45abe9f893ef43908ee0f72150f990904bdb4c08528d"
+      },
+      "source_start_byte": 18713,
+      "source_end_byte": 25512,
+      "header_identity": {
+        "git_blob": "182aadeca8a08b6bcea746734e89f853674505d2",
+        "bytes": 1490,
+        "sha256": "84bf154f6e4e12bbd6706fe7a099db08ef25ecb786b77311ed6715eed4f4314b"
+      },
+      "declaration_identity": {
+        "git_blob": "9a501fada668f7a0d76a1a91c6adf77c8bfb91f0",
+        "bytes": 6799,
+        "sha256": "6ab41dfd7e0ad493a78e5dfc0db1620685aefdc84705d495537297eae7c3ee16"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 28,
+    "private": 27,
+    "public": 1
+  },
+  "status": "SOURCE_ONLY_UNCOMPILED"
+}
