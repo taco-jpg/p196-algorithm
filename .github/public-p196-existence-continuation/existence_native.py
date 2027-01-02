@@ -74,7 +74,7 @@ def root_authority(value,configuration,configuration_pin,controls_pin):
     for key,want in (("original_LOG_requests_authorized",0),("run8_ZIP_requests_per_artifact_authorized",1),
                      ("validated_prior_compilation_modules",1239),("fresh_suffix_compilations",6287),
                      ("fresh_same_object_replays",7526),("literal_audits",5),
-                     ("expected_run_number",10),("expected_attempt",1)):
+                     ("expected_run_number",11),("expected_attempt",1)):
         C.need(type(value[key]) is int and value[key]==want,"Exact Root integer scope: "+key)
     C.need(value["repository"]==configuration["repository"] and value["branch"]==configuration["branch"]
            and value["expected_workflow"]==WORKFLOW and value["native_acceptance"] is None
