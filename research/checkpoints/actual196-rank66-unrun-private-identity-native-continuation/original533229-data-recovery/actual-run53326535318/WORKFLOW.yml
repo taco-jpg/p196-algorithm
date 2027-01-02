@@ -1,0 +1,106 @@
+name: P196 original rank66 identity control failure exact evidence DATA
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/actual196-rank66-unrun-private-identity-native-continuation/original533229-data-recovery/ACTIVATE.json
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-original-artifact-18475941108-control-failure-v1
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check fixed DATA program and offline tests, then recover the original native artifact
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,runpy,signal,sys,time,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def need(ok):
+              if not ok:
+                  raise RuntimeError("RECOVERY_BOOTSTRAP_REJECTED")
+          phase="CONTEXT"
+          bootstrap_started_ns=time.monotonic_ns()
+          os.environ["P196_DATA_BOOTSTRAP_MONOTONIC_NS"]=str(bootstrap_started_ns)
+          def total_deadline(_signum,_frame):
+              raise RuntimeError("RECOVERY_TOTAL_DATA_WALL")
+          signal.signal(signal.SIGALRM,total_deadline)
+          signal.setitimer(signal.ITIMER_REAL,145)
+          try:
+              need(os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm")
+              need(os.environ["GITHUB_REF_NAME"]=="main" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+              need(os.environ["GITHUB_EVENT_NAME"]=="push")
+              need(re.fullmatch("[0-9a-f]{40}",os.environ["GITHUB_SHA"]) is not None)
+              root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-original533229-control-failure-evidence-recovery-program"
+              root.mkdir(exist_ok=False)
+              specs=[["recover_original_artifact.py",{"bytes":81420,"sha256":"766b89bba0aac61ae6b03d46105ab2af0170d8863c745f877bc6dc2c754d1d1f","git_blob":"0b2cc1bdce9a46a61301800da6239aa83f1dc425"}],["test_recovery.py",{"bytes":30173,"sha256":"a1cbf1f42522174fb024eef6322743e6975379e1c23e652ce693bba6e9bc99d0","git_blob":"ce8db46d45b4b973f41f23021057b96505608137"}]]
+              opener=urllib.request.build_opener(NoRedirect)
+              for name,pin in specs:
+                  phase="FETCH_PROGRAM" if name=="recover_original_artifact.py" else "FETCH_TESTS"
+                  request=urllib.request.Request(
+                      "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],
+                      headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                               "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},
+                      method="GET")
+                  with opener.open(request,timeout=30) as response:
+                      body=response.read(160001)
+                  phase="VALIDATE_PROGRAM" if name=="recover_original_artifact.py" else "VALIDATE_TESTS"
+                  need(len(body)<=160000)
+                  envelope=json.loads(body)
+                  need(envelope["sha"]==pin["git_blob"] and envelope["size"]==pin["bytes"] and
+                       envelope["encoding"]=="base64")
+                  data=base64.b64decode("".join(envelope["content"].split()),validate=True)
+                  need(len(data)==pin["bytes"] and hashlib.sha256(data).hexdigest()==pin["sha256"])
+                  need(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==pin["git_blob"])
+                  phase="WRITE_PROGRAM" if name=="recover_original_artifact.py" else "WRITE_TESTS"
+                  with (root/name).open("xb") as output:
+                      output.write(data)
+              program=root/"recover_original_artifact.py"
+              test=root/"test_recovery.py"
+              sys.argv=[str(test),str(program)]
+              phase="OFFLINE_TESTS"
+              try:
+                  runpy.run_path(str(test),run_name="__main__")
+              except SystemExit as result:
+                  need(result.code==0)
+              phase="READER_EXEC_HANDOFF"
+              need(time.monotonic_ns()-bootstrap_started_ns<145000000000)
+              os.execv(sys.executable,[sys.executable,"-u",str(program)])
+          except BaseException as error:
+              allowed_phases=("CONTEXT","FETCH_PROGRAM","FETCH_TESTS","VALIDATE_PROGRAM","VALIDATE_TESTS",
+                              "WRITE_PROGRAM","WRITE_TESTS","OFFLINE_TESTS","READER_EXEC_HANDOFF")
+              allowed_classes=("AssertionError","SystemExit","HTTPError","URLError","TimeoutError",
+                               "ConnectionError","OSError","FileExistsError","FileNotFoundError",
+                               "PermissionError","ValueError","KeyError","TypeError","SyntaxError",
+                               "ImportError","ModuleNotFoundError","UnicodeDecodeError","JSONDecodeError",
+                               "RuntimeError","Rejected","MemoryError")
+              class_name=type(error).__name__
+              diagnostic={"phase":phase if phase in allowed_phases else "UNKNOWN",
+                          "exception_class":class_name if class_name in allowed_classes else "OtherException",
+                          "native_invocations":0,"reader_exec_succeeded":False}
+              print("P196_ORIGINAL533229_BOOTSTRAP_DIAGNOSTIC "+
+                    json.dumps(diagnostic,separators=(",",":")),flush=True)
+              print("P196_ORIGINAL533229_BOOTSTRAP_FAILED_NO_NATIVE",flush=True)
+              raise SystemExit(1) from None
+          PY
+      - name: Preserve complete original text, inert hex carriers and member inventory
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-original533229-control-failure-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original533229-control-failure-evidence-public
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
