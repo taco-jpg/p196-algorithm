@@ -1,0 +1,27 @@
+# Joint trailing-zero-rank restoration and arbitrary old-factor release in four actual clocks
+
+Finite extension of the rank-release theorem in `long-nine-constructive-residue-selector/rank-release.md` (immutable exact proof 8138f7634d96ea5d6bb075b188356b9ced38ab1f) and the two-clock trailing-zero rank selector. No recursive return is asserted.
+
+Fix any integer restoration rank a>=2, and any nonempty finite collection of old ranks r_i>=4 coprime to33, as in the rank-release theorem. Let t=lcm(r_i). Choose that theorem's j=0,x=8 branch, with a sufficiently long natural rank h=k+3 congruent to1 mod t. Reserve the initial a-2 stock cells as plain q9 (thus the first a raw cells are [10]9^(a-1)); put all reserved and independent GA/GB gadgets after these cells. The ordinary gadget labels are 4,9,14 (as in the cited theorem), and the last cell is8. Reserve a second gadget at distance a multiple of t, and choose all remaining lengths/positions as in the cited coset-selector theorem, shifted beyond the initial padding. Its proof is unchanged under the shift (the generator congruence uses invertible powers of10 and the paired gadget inequality uses only i>=2,j<=h-6). Thus one can still choose the actual folded G source to acquire all old factor conditions while excluding the new rank at the specified penultimate state. All needed h can be obtained by adding plain9 after the gadgets. In particular h>a+1. We now realize **every such folded G source** as the immediate F image of an explicit trailing-zero source.
+
+Write the desired even folded G source as \([10]9^{a-1}t_0\ldots t_{m-1}\), where m=h-a, t_i in {4,9,14,8}, last t=8, and there is at least one9 (inside or after the gadgets). Put p=2m, B=10^p, K=10^a, X=55 K/100 -1. We construct an ordinary p-digit A such that A+rev(A)=B+E, where E is a p-padded decimal word with these folded sums t_i. This is a true G of A, with actual initial carries (l,h)=(0,1) at the exterior of the p columns.
+
+At folded position i let l be the low incoming bit and h the high outgoing bit, and let the next cut be (l',h'). To realize E digits e (low side), d (high side) with a symmetric raw source sum q_i, it suffices to impose
+\[
+e+d=t_i,\quad e-d=10(h-l')+l-h',\quad
+q_i=e+10l'-l=d+10h-h'.
+\]
+Choose the cut relation as follows.
+- At even t_i (4,8,14), swap (l',h')=(h,l), giving e=d=t_i/2.
+- At q9 before the last q9, retain the opposed cut unchanged; then e-d=9(h-l), so the low/high digits are 9/0 or 0/9.
+- At the last q9, take (l',h')=(h,1-l), giving e-d=2l-1, i.e. digits4/5 or5/4.
+
+The exterior starts opposed, swaps and earlier identities preserve opposition, and the final quarter-turn yields a matched pair. All subsequent labels are even; swaps preserve equality to the genuine even terminal. Every emitted e,d is a decimal digit. The source q_i is in 0..18: for even labels t_i/2 is in2..7 and q_i=t_i/2+10h-l; for identity q9, q_i=9; for the quarter-turn it is 4 or5 plus the indicated carry correction, within range. The first source q_i is strictly positive (at first even label the high carry is1, or at first9 the identity/quarter-turn yields a positive sum). Split each q_i into leading-side digit min(9,q_i), remaining trailing-side digit q_i-min(9,q_i); this makes A exactly p digits. The displayed column equations, with outer (0,1) and equal inner carries, prove A+rev(A)=B+E in genuine decimal arithmetic, not just a folded compatibility condition.
+
+Define the finite positive literal integer N0=K(XB+A). Its true width is 2a+p=2h and it ends in at least a zeros. The first F (head raw5) produces exactly S=(X+1)BK+EK+rev_a(X), of the same width. The outer blocks are 55 followed by a-2 zeros, and a-2 nines followed by45, respectively, so S has precisely the prescribed raw folded source, with its actual even terminal. Its next literal G therefore has exactly the same numerical output T as the cited rank-release G source (the full raw polynomial determines the next integer). By the all-width two-clock trailing-zero selector, K divides T, and T has true width2h+1. In particular the initial nonzero trailing-zero rank is restored after F,G. The next two literal F clocks are exactly the cited rank-release steps, producing N and V. The five rows N0,S,T,N,V are safe: N0 and T have leading nonzero and trailing0; S has odd raw q1=9; N and V are the cited nonpalindromic rank-release images. The true calendar is F G F F, widths 2h,2h,2h+1,2h+1,2h+1.
+
+The first F image S is not necessarily the same literal numeral as the cited canonical G source, but its folded sums agree, so T,N,V are literally identical. Consequently every old-factor residue of N, its nondivisibility by the new natural factor 10^h-1, and the exact V=22(10^h-1)(10^(h-1)+4) with release of every old factor, remain as in the original theorem. This works for every finite prescribed compatible collection of old ranks and every restoration rank a>=2.
+
+Selected literal checker 1d3fec89fbb6134e3ea8ba73d6efe9ecb27a423c extends the cited rank20 checker, using old ranks4,5,20, a=2,7, h=20041, L=40083, all five rows safe. The checker independently reconstructs A,E,N0, carries, confirms exact F,G,F,F integer steps, T divisible10^a, all residues, and equality with the selected original gadget continuation. The algebraic proof, not these examples, supplies arbitrary parameters.
+
+The endpoint's head is not that of the trailing-zero selector. No reverse-cover, regenerative rule, or all-time Lychrel existence follows from this finite bridge.
