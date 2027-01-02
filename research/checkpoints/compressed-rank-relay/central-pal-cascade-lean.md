@@ -1,5 +1,7 @@
 # Central-block same-future and palindrome-lag cascade
 
+The two input aliases are from the independently verified [adjacent-block alias packet](../pal-rank-swap-growth/adjacent-block-alias.md) and original `AdjacentBlockAlias.lean`. This module extends that actual common-next identity through the four pal-lag roles.
+
 For every v,m≥6 define
 
     U=10^(2v+m+2), W=10^v(10^m−1),
