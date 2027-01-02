@@ -1,0 +1,66 @@
+return function(H,graphRaw,endpointRaw,inputRaw,repairRaw,stateRawByName){
+ const J=JSON.stringify,checks=[];function need(v,n){checks.push({name:n,pass:!!v});if(!v)throw Error("FIXED273_ASSEMBLY:"+n);}function eq(a,b){return J(a)===J(b);}function pin(raw,p,n){need(eq(H.pin(raw),p),n);}
+ const G=JSON.parse(graphRaw),E=JSON.parse(endpointRaw),I=JSON.parse(inputRaw),R=JSON.parse(repairRaw);
+ need(G.interval.start==="23c01a3b854b2f5e6848c1cd439881b99a288723"&&G.interval.end==="534005cb99baf7d837df84f73d9c6eb4458262dd","frozen-endpoints");
+ pin(graphRaw,I.graph,"input-graph");pin(endpointRaw,I.endpoint,"input-endpoint");pin(repairRaw,I.cache_rebinding,"input-cache-rebinding");
+ need(G.complete===true&&G.providers.length===274&&G.edges.length===273&&G.ordered_commits.length===274,"complete-native-DAG-domain");
+ need(G.counts.new_commits===273&&G.counts.whole_native_commit_providers===274&&G.counts.parent_edges===273&&G.counts.merge_commits===0&&G.counts.side_branches===0,"exact-native-counts");
+ const providers=new Map();for(const original of G.providers){const r={sha:JSON.parse(original.complete_provider_utf8).sha,...original};pin(r.complete_provider_utf8,r.identity,"whole-native-commit:"+r.sha);const p=JSON.parse(r.complete_provider_utf8);need(p.sha===r.sha&&!providers.has(p.sha)&&/^[0-9a-f]{40}$/.test(p.tree.sha)&&Array.isArray(p.parents),"typed-native-commit:"+r.sha);providers.set(p.sha,{row:r,p});}
+ need(G.ordered_commits[0]===G.interval.start&&G.ordered_commits.at(-1)===G.interval.end&&new Set(G.ordered_commits).size===274,"ordered-boundary");
+ const pos=new Map(G.ordered_commits.map((s,i)=>[s,i])),main=new Set();let cursor=G.interval.end;
+ while(cursor!==G.interval.start){need(providers.has(cursor)&&!main.has(cursor),"finite-first-parent:"+cursor);main.add(cursor);const p=providers.get(cursor).p;need(p.parents.length>0,"parent-present:"+cursor);cursor=p.parents[0].sha;}
+ need(main.size===273,"complete-first-parent-domain");
+ const visited=new Set(),pending=[G.interval.end];while(pending.length){const s=pending.pop();if(s===G.interval.start||visited.has(s))continue;need(providers.has(s),"closed-reachable-parent:"+s);visited.add(s);for(const p of providers.get(s).p.parents)pending.push(p.sha);}
+ need(visited.size===273,"all-original-commits-reachable");let k=0;const edges=[];
+ for(const child of G.ordered_commits.slice(1)){const p=providers.get(child).p;need(p.parents.length===1,"exact-original-parent-count:"+child);for(let j=0;j<p.parents.length;j++){const parent=p.parents[j].sha,e=G.edges[k];need(providers.has(parent)&&pos.get(parent)<pos.get(child)&&e.parent===parent&&e.child===child&&e.parent_index===j&&e.kind===(j===0?"first_parent":"additional_parent"),"exact-original-parent-edge:"+(k+1));edges.push({label:String(k+1).padStart(3,"0"),comparison_index:k+1,before:{commit:parent,tree:providers.get(parent).p.tree.sha},after:{commit:child,tree:p.tree.sha},original_parent_index:j,edge_kind:j===0?"first_parent":"additional_parent",child_on_main_first_parent:main.has(child)});k++;}}
+ need(k===273,"all-parent-edges");need(eq(E.before,{commit:G.interval.start,tree:G.interval.start_tree})&&eq(E.after,{commit:G.interval.end,tree:G.interval.end_tree})&&Array.isArray(E.changes),"independent-endpoint-delta");
+ const stages=[],packMap=new Map(),hintMap=new Map(),failureRecords=[],stateSources=[];
+ const knownCache=new Map(R.observations.map(q=>[q.pack.identity.git_blob,q]));need(knownCache.size===65&&R.counts.invalid_hints===224,"exact-preserved-cache-qualification");
+ function addStage(s,ns){const n=Number(s.label);need(Number.isInteger(n)&&s.label===String(n).padStart(3,"0")&&n>=1&&n<=273,"exact-stage-label:"+s.label);const e=edges[n-1];need(eq(s.before,e.before)&&eq(s.after,e.after),"stage-native-endpoints:"+s.label);for(const q of ["delta","result"]){const p=s[q].identity;need(typeof s[q].role==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>0,"stage-whole-identity:"+s.label+":"+q);}
+ stages.push({...s,namespace:ns,delta:{...s.delta,original_role:s.delta.role,role:ns+"/"+s.delta.role},result:{...s.result,original_role:s.result.role,role:ns+"/"+s.result.role}});}
+ function custody(st,ns){
+ need(st.current===null&&st.pending.length===0&&st.pending_bytes===0,"closed-state:"+ns);
+ const byRole=new Map(),occupied=new Set();
+ for(const p of st.provider_packs){
+  need(!byRole.has(p.role)&&Number.isSafeInteger(p.records)&&p.records>0,"unique-provider-pack-role:"+ns+":"+p.role);byRole.set(p.role,p);
+  const key=J(p.identity);let row=packMap.get(key);
+  if(!row){row={identity:p.identity,records:p.records,aliases:[]};packMap.set(key,row);}
+  need(row.records===p.records,"same-pack-record-count");row.aliases.push(ns+"/"+p.role);
+ }
+ for(const[id,h]of Object.entries(st.provider_index)){
+  const p=byRole.get(h.role);need(/^[0-9a-f]{40}$/.test(id)&&!!p&&Number.isSafeInteger(h.entry)&&h.entry>=0,"provider-hint-shape:"+ns+":"+id);
+  const q=knownCache.get(p.identity.git_blob),r=q&&q.records[h.entry],slot=h.role+"#"+h.entry;
+  let verified=null,qualification="Literal inherited locator; exact whole-record check remains required on use.";
+  if(q){
+   need(eq(q.pack.identity,p.identity)&&q.pack.records===p.records,"exact-bounded-pack:"+ns+":"+id);
+   verified=!!r&&r.sha===id&&eq(r.identity,h.identity);
+   if(verified)qualification="Whole pack and native tree verified in the bounded cache review.";
+   else{
+    need(q.hints.some(x=>x.original_hint.sha===id&&eq(x.original_hint.identity,h.identity)&&x.original_hint.entry===h.entry&&!x.original_binding_valid),"exact-preserved-stale-hint:"+ns+":"+id);
+    qualification="Preserved historical invalid hint; excluded from newC cache, no provider authority.";
+   }
+  }
+  if(h.entry>=p.records||occupied.has(slot))need(!!q,"only-explicit-cache-defect:"+ns+":"+id);
+  occupied.add(slot);
+  if(ns==="C1"||ns==="C2")need(verified!==false,"newC-has-no-known-invalid-hint:"+id);
+  const key=J([id,h.identity,p.identity,h.entry]);let row=hintMap.get(key);
+  if(!row){row={native_git_object:id,provider_identity:h.identity,pack_identity:p.identity,entry:h.entry,whole_record_binding:verified,qualification,aliases:[]};hintMap.set(key,row);}
+  row.aliases.push(ns+"/"+h.role);
+ }
+ for(const f of st.failures||[])failureRecords.push({namespace:ns,record:f});
+ }
+ const expectedRanges=[["A",1,137],["B",138,210],["C1",211,242],["C2",243,273]];
+ need(eq(Object.keys(stateRawByName).sort(),["A","B","C1","C2"])&&I.states.length===4,"exact-four-exclusive-states");
+ for(const[ns,first,last]of expectedRanges){
+  const selected=I.states.find(x=>x.name===ns);need(!!selected&&eq(selected.range,[first,last]),"exact-owned-range:"+ns);
+  const raw=stateRawByName[ns];pin(raw,selected.identity,"whole-state:"+ns);const st=JSON.parse(raw);
+  need(st.schema==="p196.fixed-later-main-complete-tree-collection.v1"&&st.stages.length===last-first+1&&st.stages.every((s,i)=>s.label===String(first+i).padStart(3,"0")),"closed-complete-range:"+ns);
+  custody(st,ns);for(const s of st.stages)addStage(s,ns);
+  stateSources.push({namespace:ns,identity:H.pin(raw),range:[first,last],delivery:selected.delivery});
+ }
+ stages.sort((a,b)=>Number(a.label)-Number(b.label));need(stages.length===273&&stages.every((s,i)=>s.label===String(i+1).padStart(3,"0")),"all273-once-in-original-order");
+ const core={schema:"p196.fixed-23c-534.complete-native-DAG.v1",before:{commit:G.interval.start,tree:G.interval.start_tree},after:{commit:G.interval.end,tree:G.interval.end_tree},original_commit_count:273,native_provider_count:274,edge_count:273,first_parent_commit_count:273,side_branch_commit_count:0,ordered_nodes:G.ordered_commits.slice(1),ordered_commit_providers:G.ordered_commits.map(s=>providers.get(s).row),edges,merge_nodes:[],original_graph:H.pin(graphRaw),endpoint_delta:H.pin(endpointRaw),endpoint_Lean_changes:E.changes.filter(c=>c.path==="lean"||c.path.startsWith("lean/")),original_Actions_requests:0,current_native_acceptance:null};
+ const index={schema:"p196.fixed273.complete-parent-edge-index.v1",interval:G.interval,graph:H.pin(graphRaw),INPUT:H.pin(inputRaw),stages,counts:{stages:273,conditions_reused:stages.reduce((n,s)=>n+s.conditions,0),directory_occurrences:stages.reduce((n,s)=>n+s.directories,0)},qualification:"Whole pairwise delta/result proofs are reused at their exact immutable identities. The complete original beforeimage/version join is a separate newly executed proof."};
+ const custodyResult={schema:"p196.fixed273.complete-collection-custody.v1",interval:G.interval,state_sources:stateSources,cache_binding_qualification:H.pin(repairRaw),INPUT:H.pin(inputRaw),provider_packs:[...packMap.values()],provider_hints:[...hintMap.values()],retained_failures:failureRecords,stage_blobs:stages.flatMap(s=>[s.delta,s.result]),original_Actions_requests:0,qualification:"All original namespace aliases, cache hints and failures are preserved. Exactly known stale inherited hints are explicitly labelled and excluded from the newC cache; no provider authority is inferred from them. Whole provider/typed-tree checks and the complete stage/version inverses remain separate from locator metadata. No prior stage is recollected."};
+ return{core:J(core,null,2)+"\n",stage_index:J(index,null,2)+"\n",custody:J(custodyResult,null,2)+"\n",proof:J({schema:"p196.fixed273.collection-assembly-proof.v1",status:"PASS",conditions:checks.length,outputs:{core:H.pin(J(core,null,2)+"\n"),stage_index:H.pin(J(index,null,2)+"\n"),custody:H.pin(J(custodyResult,null,2)+"\n")},counts:{stages:273,provider_packs:packMap.size,provider_hint_locators:hintMap.size,explicit_invalid_hint_locators:[...hintMap.values()].filter(x=>x.whole_record_binding===false).length,retained_failures:failureRecords.length},checks},null,2)+"\n"};
+};

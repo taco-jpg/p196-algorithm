@@ -1,0 +1,15 @@
+return function(H,base,store,load){
+"use strict";
+const same=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+return {...base,publish:async function(role,raw){
+ const pin=H.pin(raw),blocked=load("ULI:Ad249:blocked-output-publication");
+ if(blocked)throw Error("READ_ONLY_OUTPUT_PUBLICATION_RESOLUTION_REQUIRED");
+ const prior=(load("ULI:A946:roles")||{})[role];
+ if(prior){if(!same(prior,pin))throw Error("EXACT_OUTPUT_ROLE");const back=await base.blob(pin);if(back!==raw)throw Error("EXACT_OUTPUT_REUSE");return pin;}
+ const intent={role,expected:pin};store("ULI:Ad249:active-output-publication",intent);
+ try{
+  const p=await base.publish(role,raw);store("ULI:Ad249:active-output-publication",null);
+  const journal=load("ULI:Ad249:output-publications")||[];journal.push({role,identity:p,status:"WHOLE_CREATE_AND_READBACK_CLOSED"});store("ULI:Ad249:output-publications",journal);return p;
+ }catch(error){store("ULI:Ad249:blocked-output-publication",{...intent,error:String(error)});throw error;}
+}};
+};

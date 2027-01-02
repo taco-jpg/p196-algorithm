@@ -1,0 +1,120 @@
+"use strict";
+const INPUT_PIN={"bytes":7367,"sha256":"fd414961a3c677e20c0b16abfc1d75d86224104f234fdc476d0ed1b2220fe2c9","git_blob":"1469dfb206e2246c0839e3e56988736e6f9327c3"};
+return function verifyFresh17(H,T,INPUTraw,r){
+"use strict";
+const checks=[],models=[],need=(x,s)=>{if(!x)throw Error(s);checks.push(s);},J=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));if(typeof a!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));}
+need(same(H.pin(INPUTraw),INPUT_PIN),"Exact complete review INPUT");
+const I=JSON.parse(INPUTraw);need(same(Object.keys(r),Object.keys(I.roles)),"Exact complete review roles/order");
+for(const[name,p]of Object.entries(I.roles))need(typeof r[name]==="string"&&same(H.pin(r[name]),p),"Whole source-review role "+name);
+const staticRaw=Object.fromEntries(I.static_roles.map(n=>[n,r[n]])),callerRaw=Object.fromEntries(I.caller_roles.map(n=>[n,r[n]]));
+const st=new Function(r.static_builder)()(H,T,r.static_INPUT,staticRaw);
+need(J(st)===r.static_result,"Whole static source/native inverse reproduction");
+const caller=new Function(r.caller_builder)()(H,T,r.caller_INPUT,callerRaw);
+need(J(caller)===r.caller_result,"Whole current caller/provider reproduction");
+const s=st.selection,files=st.files,inf=JSON.parse(caller.interface),render=new Function(caller.renderer)();
+need(s.counts.old_modules===7761&&s.counts.new_modules===5&&s.counts.dependency_modules===12
+ &&s.counts.closure_modules===17&&s.counts.public_declarations===29
+ &&s.counts.new_registry_projects===2&&s.counts.new_native_inputs===8474,"Exact7761+5,12 suppliers,17 objects,29 endpoints");
+const byModule=Object.fromEntries([...s.new_sources,...s.current_dependencies].map(x=>[x.module,x]));
+need(new Set(s.new_sources.map(x=>x.module)).size===5&&s.current_dependencies.every(x=>!s.new_sources.some(n=>n.module===x.module))
+ &&Object.keys(byModule).length===17,"No duplicate or promoted old supplier");
+const allNames=s.new_sources.flatMap(x=>x.public_declarations);
+need(allNames.length===29&&new Set(allNames).size===29,"All explicit public endpoints unique");
+let queries=0;
+for(const row of s.new_sources){
+ const text="import "+row.module+"\nset_option pp.all true\nset_option pp.universes true\nset_option format.width 1000000\n"+row.public_declarations.map(n=>"#check @"+n+"\n#print axioms "+n+"\n").join("");
+ queries+=(text.match(/^#check @/gm)||[]).length;
+ need((text.match(/^#print axioms /gm)||[]).length===row.public_declarations.length&&text.startsWith("import "+row.module+"\n"),"Current complete query/axiom module "+row.module);
+}
+need(queries===29,"All29 public type and axiom queries required");
+for(const row of s.registry){
+ need(row.contract.modules.length>0&&row.contract.endpoints.length>0,"Nonempty exact subject contract "+row.project);
+ for(const[name,module]of Object.entries(row.contract.endpoint_modules))
+  need(row.contract.endpoints.includes(name)&&row.contract.modules.includes(module)&&byModule[module].public_declarations.includes(name),"Source-specific registry endpoint "+name);
+}
+need(s.registry.reduce((n,x)=>n+x.contract.endpoints.length,0)===29&&s.registry.length===2,"Both full current registry audits required");
+for(const pair of st.pairs){
+ need(same(H.pin(pair.before_utf8),pair.before)&&same(H.pin(pair.after_utf8),pair.after),"Whole current control pair "+pair.path);
+ let forward="",at=0;
+ for(const x of pair.spans){need(x.utf16_offset>=at&&pair.before_utf8.slice(x.utf16_offset,x.utf16_offset+x.before.length)===x.before,"Exact finite before span "+pair.path);forward+=pair.before_utf8.slice(at,x.utf16_offset)+x.after;at=x.utf16_offset+x.before.length;}
+ forward+=pair.before_utf8.slice(at);need(forward===pair.after_utf8,"Complete control forward "+pair.path);
+ let inverse=pair.after_utf8;
+ for(const x of pair.spans.slice().reverse()){need(inverse.slice(x.after_offset,x.after_offset+x.after.length)===x.after,"Exact finite after span "+pair.path);inverse=inverse.slice(0,x.after_offset)+x.before+inverse.slice(x.after_offset+x.after.length);}
+ need(inverse===pair.before_utf8,"Complete exact predecessor inverse "+pair.path);
+}
+function methods(raw,indent){
+ const re=new RegExp("^"+indent+"def ([A-Za-z0-9_]+)\\(","gm"),found=[...raw.matchAll(re)],out={};
+ for(let i=0;i<found.length;i++)out[found[i][1]]=raw.slice(found[i].index,i+1<found.length?found[i+1].index:raw.length);
+ return out;
+}
+const oldDriver=r.antecedent_driver,newDriver=files["canonical_delta_verify.py"];
+const runtime=raw=>raw.slice(raw.indexOf("class Runtime:"),raw.indexOf("\ndef main():"));
+const oldMethods=methods(runtime(oldDriver),"    "),newMethods=methods(runtime(newDriver),"    ");
+need(same(Object.keys(oldMethods),Object.keys(newMethods))&&Object.keys(newMethods).length===23,"Same23 Runtime methods");
+const changed=["__init__","fixtures","preflight","preserve_objects","verify","finish"];
+for(const[name,raw]of Object.entries(oldMethods))if(!changed.includes(name))need(newMethods[name]===raw,"Whole unchanged Runtime method "+name);
+need(newDriver.slice(newDriver.indexOf("\ndef main():"))===oldDriver.slice(oldDriver.indexOf("\ndef main():")),"Complete literal runtime main/deadline block");
+for(const n of ["public_common.py","public_products.py","public_native_call.py"])need(files[n]===r[{ "public_common.py":"public_common","public_products.py":"public_products","public_native_call.py":"public_native_call"}[n]],"Unchanged whole strict utility "+n);
+const contract=files["canonical_delta_contract.py"],tests=files["test_canonical_delta.py"],workflow=files["workflow-template.yml"];
+const oldContract=r.antecedent_contract,oldDefs=methods(oldContract,""),newDefs=methods(contract,"");
+for(const n of ["pin","leaf","path","sources","new_modules","dependency_modules","tree_rows","type_audit"])need(oldDefs[n]===newDefs[n],"Literal low-level contract predicate "+n);
+const policy=JSON.parse(/^RESOURCE_POLICY=(.*)$/m.exec(contract)[1]),bounds=JSON.parse(/^OBJECT_BOUNDS=(.*)$/m.exec(contract)[1]);
+need(same(policy,s.resource_policy)&&same(bounds,s.object_bounds)&&same(policy,inf.runtime_policy)&&same(bounds,inf.object_bounds),"All strict native/object resource literals unchanged");
+const driverPins=JSON.parse(/^PINS=(.*)$/m.exec(newDriver)[1]);
+for(const[n,p]of Object.entries(driverPins))need(same(p,H.pin(files[n])),"Exact dependent whole driver pin "+n);
+need(same(JSON.parse(/^CONTRACT_PIN=(.*)$/m.exec(tests)[1]),H.pin(contract))
+ &&same(JSON.parse(/^SELECTION_PIN=(.*)$/m.exec(tests)[1]),H.pin(files["selection.json"])),"Exact current test import/selection pins");
+need(workflow.includes("'"+H.pin(newDriver).sha256+"' \"$driver\" | sha256sum --check --strict")
+ &&workflow.split(H.pin(newDriver).sha256).length===2,"Actual driver checksum is exact and unique");
+need(workflow.split(st.target.commit).length===3&&workflow.includes("fetch-depth: 2")&&workflow.includes("cancel-in-progress: false"),"Exact additive source and noncancelling current workflow");
+need(workflow.includes('"schema":"p196.public-moving-cuts-periodic-forcing17.complete-selected-diagnostics.v1"'),"Truthful fresh17 diagnostic schema");
+need(workflow.includes('"selection":"execution, exact36 cases,')&&workflow.includes('"exact36_method_domain":case_domain')&&!workflow.includes("exact56")&&!workflow.includes("periodic-forcing14"),"Truthful exact36 diagnostic labels");
+need(workflow.includes('cases["expected"]==36')&&workflow.includes('case_domain is not True:sys.exit(1)'),"Unchanged strict36 predicate and mandatory exporter exit");
+for(const n of [".github/public-p196-moving-cuts-periodic-forcing/","verify-public-p196-moving-cuts-periodic-forcing.yml"])need(workflow.includes(n),"Independent new path-scoped workflow "+n);
+need(!workflow.includes(".github/public-p196-repunit-whole-returns/")&&!workflow.includes("verify-public-p196-continued.yml")
+ &&!workflow.includes("verify-public-p196-uniform-cap-delta.yml"),"Existing active workflow paths unchanged and not selected by new trigger");
+need(workflow.split("__MOVING_PERIODIC_MANIFEST_SHA256__").length===2&&workflow.split("__MOVING_PERIODIC_ROOT_SHA256__").length===2,"Only two externally Root-bound placeholders");
+const names=[...tests.matchAll(/^    def (test[0-9]+_[A-Za-z0-9_]+)\(/gm)].map(x=>x[1]);
+need(same(names,st.required_cases)&&same(names,inf.required_cases.methods)&&names.length===36,"Exact new36 case names in tests/static/interface");
+need(names[20]==="test21_changed_verifier_requires_fresh_all5"&&tests.includes('value["registry"].pop()')
+ &&tests.includes('value["endpoint_audits"][SELECTION["registry"][1]["project"]]'),"Truthful five-module case plus both-registry omission refusals");
+for(const n of names)need(workflow.includes('"'+n+'"'),"Diagnostic caller binds current case "+n);
+for(const literal of ['len(compilation)==17','"fresh_compiled":17','"fresh_official_replays":17','replay["module_count"]==replay["requested_replay_count"]==5','phases["axioms"]["endpoint_entries_checked"]==29','len(selection["registry"])==2'])
+ need(contract.includes(literal),"Exact finite native completion predicate "+literal);
+for(const literal of ['expected_modules=7766','expected_registry_fragments=693','expected_input_files=8474','old7761_evidence_join=None','retained17_object_manifest','PASSED_NEW_CANONICAL_5_AND_DEPENDENCY_12_ONLY','len(type_records)==5','and sum(len(row["public_names"]) for row in type_records)==29'])
+ need(newDriver.includes(literal),"Current complete source/runtime completion "+literal);
+need(newDriver.includes('C.need(final_objects==objects and C.strict(ledger.read_bytes())==accepted')
+ &&newDriver.includes('for index,module in enumerate(D.dependency_modules(self.selection)):')
+ &&newDriver.includes('self.command(["lake","env",str(checker),module]'),"Every supplier replay and same final object/trace enforced");
+need(newDriver.includes('"No imported P196 object cache"')&&newDriver.includes('"No selected module compiled or accepted before the fresh verifier"')
+ &&contract.includes('binding["whole_repository_native_acceptance"] is None'),"No old objects/keys or whole-native authority inferred");
+const model=(name,fn,expected)=>{let value=false,error=null;try{value=fn();}catch(e){error=String(e.message);}need(expected==="REFUSE"?error!==null:value===true,"Qualified JS model "+name);models.push({name,expected,observed:error===null?"PASS_DATA_ONLY":"REFUSED",error,Python:false,Root_grant:false});};
+const fixture={...clone(inf.Root_input),source_review:H.pin("SYNTHETIC_DATA_ONLY_NOT_A_ROOT_GRANT"),expected_ci_parents:[inf.CI_before.commit]};
+model("complete exact data shape only",()=>{render.validate(fixture);return true;},"PASS");
+for(const [name,change]of [
+ ["missing physical receipt",x=>{x.physical_actual=null;}],["wrong source commit",x=>{x.target.commit="a".repeat(40);}],
+ ["boolean file count",x=>{x.target.files=true;}],["extra authority field",x=>{x.accepted=true;}],
+ ["wrong new workflow",x=>{x.workflow_name="Fresh repunit whole-return additions";}],["zero run number",x=>{x.expected_run_number=0;}],
+ ["boolean run number",x=>{x.expected_run_number=true;}],["attempt two",x=>{x.expected_attempt=2;}],
+ ["source parent omitted",x=>{x.expected_source_parents=[];}],["other CI first parent",x=>{x.expected_ci_parents=["b".repeat(40)];}],
+ ["array-coerced CI parent",x=>{x.expected_ci_parents=[[inf.CI_before.commit]];}],["duplicate CI parent",x=>{x.expected_ci_parents=[inf.CI_before.commit,inf.CI_before.commit];}],
+ ["wrong optional source parent",x=>{x.expected_ci_parents=[inf.CI_before.commit,"b".repeat(40)];}],
+ ["private object restoration",x=>{x.private_restore=true;}],["ref mutation",x=>{x.remote_ref_writes=true;}],
+ ["original endpoint request",x=>{x.original_Actions_endpoint_requests=1;}],["whole current acceptance",x=>{x.whole_repository_native_acceptance=true;}],
+ ["missing Root source review",x=>{delete x.source_review;}],["wrong selected exact profile",x=>{x.selection=H.pin("other");}]
+])model(name,()=>{const x=clone(fixture);change(x);render.validate(x);return true;},"REFUSE");
+for(const[name,raw]of [["duplicate JSON key",'{"a":1,"a":2}'],["nonfinite JSON",'{"a":NaN}'],["fractional number",'{"a":1.1}'],["exponent number",'{"a":1e1}'],["negative zero",'{"a":-0}'],["trailing JSON",'{}x']])
+ model(name,()=>{render.strict(raw);return true;},"REFUSE");
+model("no genuine Root INPUT supplied",()=>{render(H,T,null,null,st.files,{root:r.provider_root,github:r.provider_github,workflows:r.provider_workflows});return true;},"REFUSE");
+model("complete whole actual CI provider data only",()=>{const p=render.inspectProviders(H,T,{root:r.provider_root,github:r.provider_github,workflows:r.provider_workflows});return p.root.sha===inf.CI_before.tree;},"PASS");
+model("provider ordinary-byte tamper",()=>{render.inspectProviders(H,T,{root:r.provider_root+" ",github:r.provider_github,workflows:r.provider_workflows});return true;},"REFUSE");
+need(caller.Root_input===null&&caller.positive_render===null&&caller.Python===null&&caller.native_acceptance===null,"No authority/runtime supplied by source checker");
+return J({schema:"p196.moving-cuts-periodic-forcing.verification-result.v1",status:"PASS_SOURCE_ONLY_QUALIFIED_JS_MODELS",
+ INPUT:H.pin(INPUTraw),source_checks:checks.length,static_conditions:st.checks,caller_conditions:caller.checks,qualified_JS_models:models.length,models,
+ full_control_pairs:st.pairs.length,full_control_spans:st.pairs.reduce((n,x)=>n+x.spans.length,0),
+ current_case_methods:names,old_utility_bodies_literal:3,runtime_methods:23,unchanged_runtime_methods:17,
+ scope:{current_modules:7766,current_fragments:693,current_inputs:8474,new_modules:5,current_suppliers:12,fresh_compile:17,fresh_official_replay:17,public_queries:29},
+ actual_target:st.target,actual_CI_before:inf.CI_before,original_Actions_requests:0,ref_writes:0,
+ Python:null,positive_Root_render:null,native_acceptance:null});
+};

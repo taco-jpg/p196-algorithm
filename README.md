@@ -1,13 +1,15 @@
-# P196 physical repository reorganization — recovery checkpoint
+# P196 repository reorganization — recovery checkpoint 71
 
-**The original decimal196 conjecture remains unresolved. The complete repository reorganization has not yet been published to main.**
+This branch is a recoverable work checkpoint. The completed reorganization has not yet been published to `main`.
 
-Use [recovery70](recovery-70/README.md), its [exact state](recovery-70/STATE.json), and its [evidence index](recovery-70/INDEX.json) to resume the current task. Earlier checkpoints and their evidence remain preserved.
+Read [STATE.json](recovery-71/STATE.json) for exact completion, verification, unresolved gates and ownership. [INDEX.json](recovery-71/INDEX.json) resolves 11,692 immutable evidence records while retaining all earlier mappings. [Checkpoint notes](recovery-71/README.md) describe the scope and limits.
 
-The physically reorganized candidate is [`ca3959d449be6fa581c074cb6267f1a049fbe67f`](https://github.com/taco-jpg/p196-algorithm/tree/ca3959d449be6fa581c074cb6267f1a049fbe67f): 139,020 tracked files, with mathematical subject hierarchies across Lean, registry, research, reports, computations and documentation. The current CI control tree is [`f16e0edfb0ffa508f8c137ea07453af08a400443`](https://github.com/taco-jpg/p196-algorithm/tree/f16e0edfb0ffa508f8c137ea07453af08a400443), independently reviewed for its exact scope.
+## Actual physical candidate
 
-Current verification runs are [full native continuation53211896484](https://github.com/taco-jpg/p196-algorithm/actions/runs/53211896484) and [uniform-cap additions53214062784](https://github.com/taco-jpg/p196-algorithm/actions/runs/53214062784). Their final compilation, same-object official kernel replay and axiom evidence remain required. The exact state separately records maintenance, registry, reference, reproduction, preservation and final independent-review obligations.
+Commit `593b2cf38177d71d8726b4269a5dd8c6d59cf561` has 142484 files and 7768 active Lean modules. The canonical tree uses mathematical subject packages. Nine completed batches added 3,454 preserved concurrent research artifacts under descriptive subject and purpose paths. Every batch has complete native directory readback and an inverse transition. The existing Lean import and registry migrations are preserved.
 
-The newer research is being integrated without restarting completed migrations. Endpoint closure for350 newer commits is complete; intermediate versions and mathematical placements remain owned tasks. The additional103 commits through d044830bb7f2f13ccb4d6e7464d893defe43b9ec are explicitly preserved as a pending interval. Five new Lean modules have a separate17-module validation scope and complete29-declaration registry requirement.
+## Verification boundary
 
-Follow the [existing coordination thread](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8245650627). This branch is a recoverable checkpoint, not the final research-repository publication.
+The selected five-module addition and twelve dependencies passed fresh compilation and official kernel replay. The corrected 356-module source is running in CI at `84c2ab772a42e3471ae9c764c528ac55a6846c68`. The broader native continuation, exact current-source union, full history/reference/reproduction checks, independent final repository review and normal `main` publication remain required.
+
+The parents retain the prior recovery checkpoint, actual physical candidate, current CI controls and repaired isolated old7526 source. No force update or main publication occurs in this checkpoint. P196 remains unresolved.

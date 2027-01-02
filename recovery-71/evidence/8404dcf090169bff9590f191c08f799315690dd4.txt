@@ -1,0 +1,9 @@
+return function(H,IO,stageIndexRaw,notify){
+ const stages=JSON.parse(stageIndexRaw).stages;if(stages.length!==273)throw Error("EXACT273_GETTER");
+ const waiting=new Map();let launched=0,consumed=0;
+ function fill(){while(waiting.size<4&&launched<stages.length){const index=launched++,s=stages[index];waiting.set(index,IO.blob(s.delta.identity).then(raw=>({ok:true,raw}),error=>({ok:false,error:String(error.stack||error)})));}}
+ fill();
+ async function get(role,pin){const index=consumed,s=stages[index];if(!s||role!==s.delta.role||JSON.stringify(pin)!==JSON.stringify(s.delta.identity))throw Error("EXACT_ORDERED_STAGE_REQUEST");const r=await waiting.get(index);if(!r.ok)throw Error("IMMUTABLE_STAGE_READ:"+s.label+":"+r.error);waiting.delete(index);consumed++;fill();if(consumed%24===0||consumed===273)notify({complete_stage_bodies:consumed,total:273});return r.raw;}
+ async function close(){const out=await Promise.all([...waiting.values()]);return{launched,consumed,pending_reads:out.length,pending_read_failures:out.filter(x=>!x.ok).map(x=>x.error)};}
+ return{get,close};
+};

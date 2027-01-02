@@ -1,0 +1,618 @@
+{
+  "schema": "p196.newer-five.complete-source-pairs.v1",
+  "pairs": [
+    {
+      "original_path": "lean/P196/RepunitQuotients/MovingCutComplement.lean",
+      "canonical_path": "lean/P196/Dynamics/RepunitQuotients/MovingCuts/Complement.lean",
+      "before": {
+        "bytes": 4720,
+        "sha256": "643d185939e8ca6455b5429eb7a8b18c313d5dab55febcc8f89b64f2b65e12b1",
+        "git_blob": "316a333553fe22c16603e77e6c5f9b9ad85628ef"
+      },
+      "after": {
+        "bytes": 4714,
+        "sha256": "c6864b36715c1149bd216c4203bc093adb30144fdf720c88183fd1ee4e9caf62",
+        "git_blob": "7ad9a8db213259d8552c0840266adea889ff0798"
+      },
+      "before_utf8": "import P196.RenewalSourceObstructions.SourceRigidity.Padded\n\nnamespace Fusion196.MovingCutComplement\nopen Lychrel196 X07GuardBridge PaperX07Rigidity\nset_option autoImplicit false\nset_option warningAsError true\nlocal notation \"R\" => paddedReverse\n\ndef num (k m a w z : Nat) : Nat := z + 10^k * (w + 10^m*a)\n\ntheorem step_blocks (k m a w z : Nat) (hk : 0<k)\n    (ha : a<10^k) (hal : 10^(k-1)≤a)\n    (hw : w<10^m) (hz : z<10^k) :\n    step (num k m a w z) =\n      (z+R k a)+10^k*(w+R m w+10^m*(a+R k z)) := by\n  unfold num step\n  rw [ordinary_reverse_three_blocks k m k z w a hz hw ha hk hal]\n  simp only [Nat.mul_add, Nat.add_assoc, Nat.mul_assoc]\n  ac_rfl\n\ntheorem step_carries (k m a w z a' u z' l h g d : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hw:w<10^m) (hz:z<10^k)\n    (hl:z+R k a=z'+10^k*l)\n    (hm:w+R m w+l=u+10^m*h)\n    (hh:a+R k z+h=10^g*a'+d) :\n    step (num k m a w z)=num k (m+g) a' (u+10^m*d) z' := by\n  rw [step_blocks k m a w z hk ha hal hw hz,hl]\n  calc\n    z' + 10^k*l + 10^k*(w+R m w+10^m*(a+R k z))\n        = z'+10^k*((w+R m w+l)+10^m*(a+R k z)) := by\n          simp only [Nat.mul_add]; ac_rfl\n    _ = z'+10^k*(u+10^m*(a+R k z+h)) := by\n          rw [hm]; simp only [Nat.mul_add]; ac_rfl\n    _ = num k (m+g) a' (u+10^m*d) z' := by\n          rw [hh]; unfold num; rw [Nat.pow_add]\n          simp only [Nat.mul_add,Nat.mul_assoc]; ac_rfl\n\ndef actualInner (m l k : Nat) : Nat :=\n  if l=0 then 10^m-1-k else k\n\ndef nextK (m k : Nat) : Nat := 10^m-2-k-R m k\n\ndef innerResidue (m l k : Nat) : Nat :=\n  if l=0 then nextK m k else k+R m k+1\n\ntheorem inner_carry (m l k : Nat) (hl:l≤1)\n    (hk:k<10^m) (hg:k+R m k+1<10^m) :\n    actualInner m l k+R m (actualInner m l k)+l =\n      innerResidue m l k+10^m*(1-l) := by\n  have hr:=reverse_complement m k hk\n  have hp:0<10^m:=Nat.pow_pos (by decide)\n  have hh:l=0∨l=1:=by omega\n  rcases hh with rfl|rfl\n  · simp only [actualInner,innerResidue,nextK,if_true,Nat.add_zero,Nat.sub_zero,Nat.one_mul,Nat.mul_one]\n    omega\n  · simp [actualInner,innerResidue]\n\ntheorem inner_next (m l k g : Nat) (hl:l≤1) (hg:g≤1)\n    (_hk:k<10^m) (hs:k+R m k+1<10^m) :\n    innerResidue m l k+10^m*(9*l*g) =\n      actualInner (m+g) (1-l) (nextK m k) := by\n  have hp:0<10^m:=Nat.pow_pos (by decide)\n  have hh:l=0∨l=1:=by omega\n  have gg:g=0∨g=1:=by omega\n  rcases hh with rfl|rfl <;> rcases gg with rfl|rfl <;>\n    simp only [innerResidue,actualInner,nextK,Nat.pow_succ,Nat.add_zero,Nat.sub_zero,\n      Nat.zero_mul,Nat.mul_zero,Nat.one_mul,Nat.mul_one,Nat.sub_self,\n      if_true,if_false,show ¬(1:Nat)=0 by decide] <;> omega\n\ntheorem normalized_step (k m a z K a' z' l g : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hz:z<10^k) (hK:K<10^m) (hguard:K+R m K+1<10^m)\n    (hl:l≤1) (hg:g≤1)\n    (hlo:z+R k a=z'+10^k*l)\n    (hhi:a+R k z+(1-l)=10^g*a'+9*l*g) :\n    step (num k m a (actualInner m l K) z) =\n      num k (m+g) a' (actualInner (m+g) (1-l) (nextK m K)) z' := by\n  have hp:0<10^m:=Nat.pow_pos (by decide)\n  have hw:actualInner m l K<10^m:=by unfold actualInner; split <;> omega\n  have h:=step_carries k m a (actualInner m l K) z a'\n    (innerResidue m l K) z' l (1-l) g (9*l*g)\n    hk ha hal hw hz (by simpa using hlo) (inner_carry m l K hl hK hguard) hhi\n  simpa only [inner_next m l K g hl hg hK hguard] using h\n\ntheorem peel_num (k m a j z u v : Nat) :\n    num k (m+2) a (v+10*(j+10^m*u)) z =\n      num (k+1) m (10*a+u) j (10^k*v+z) := by\n  unfold num\n  simp only [Nat.pow_add,show (10:Nat)^2=100 by decide,Nat.pow_succ,\n    Nat.mul_add,Nat.add_mul,Nat.mul_assoc]\n  ac_rfl\n\ntheorem peel_rev (k a V u : Nat) (ha:a<10^k) (hv:V<10^k) (hu:u<10) :\n    R (k+1) (V+10^k*u)=u+10*R k V ∧\n    R (k+1) (10*a+u)=R k a+10^k*u := by\n  constructor\n  · rw [reverse_blocks k 1 V u hv (by simpa using hu),reverse_one,Nat.mod_eq_of_lt hu]\n  · have q:=reverse_blocks 1 k u a (by simpa using hu) ha\n    rw [reverse_one,Nat.mod_eq_of_lt hu] at q\n    simpa [Nat.add_comm,Nat.pow_one] using q\n\ntheorem peel_charges (k a V u : Nat) (ha:a<10^k) (hv:V<10^k) (hu:u<10) :\n    ((R (k+1) (V+10^k*u):Nat):Int) - ((10*a+u:Nat):Int)\n      = 10*((R k V:Nat):Int) - 10*(a:Int) ∧\n    ((V+10^k*u:Nat):Int) - ((R (k+1) (10*a+u):Nat):Int)\n      = (V:Int)-(R k a:Int) := by\n  obtain ⟨h1,h2⟩:=peel_rev k a V u ha hv hu\n  rw [h1,h2]\n  omega\n\n#print axioms Fusion196.MovingCutComplement.step_blocks\n#print axioms Fusion196.MovingCutComplement.step_carries\n#print axioms Fusion196.MovingCutComplement.inner_carry\n#print axioms Fusion196.MovingCutComplement.inner_next\n#print axioms Fusion196.MovingCutComplement.normalized_step\n#print axioms Fusion196.MovingCutComplement.peel_num\n#print axioms Fusion196.MovingCutComplement.peel_charges\nend Fusion196.MovingCutComplement\n",
+      "after_utf8": "import P196.Dynamics.RepunitQuotients.Rigidity.Padded\n\nnamespace Fusion196.MovingCutComplement\nopen Lychrel196 X07GuardBridge PaperX07Rigidity\nset_option autoImplicit false\nset_option warningAsError true\nlocal notation \"R\" => paddedReverse\n\ndef num (k m a w z : Nat) : Nat := z + 10^k * (w + 10^m*a)\n\ntheorem step_blocks (k m a w z : Nat) (hk : 0<k)\n    (ha : a<10^k) (hal : 10^(k-1)≤a)\n    (hw : w<10^m) (hz : z<10^k) :\n    step (num k m a w z) =\n      (z+R k a)+10^k*(w+R m w+10^m*(a+R k z)) := by\n  unfold num step\n  rw [ordinary_reverse_three_blocks k m k z w a hz hw ha hk hal]\n  simp only [Nat.mul_add, Nat.add_assoc, Nat.mul_assoc]\n  ac_rfl\n\ntheorem step_carries (k m a w z a' u z' l h g d : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hw:w<10^m) (hz:z<10^k)\n    (hl:z+R k a=z'+10^k*l)\n    (hm:w+R m w+l=u+10^m*h)\n    (hh:a+R k z+h=10^g*a'+d) :\n    step (num k m a w z)=num k (m+g) a' (u+10^m*d) z' := by\n  rw [step_blocks k m a w z hk ha hal hw hz,hl]\n  calc\n    z' + 10^k*l + 10^k*(w+R m w+10^m*(a+R k z))\n        = z'+10^k*((w+R m w+l)+10^m*(a+R k z)) := by\n          simp only [Nat.mul_add]; ac_rfl\n    _ = z'+10^k*(u+10^m*(a+R k z+h)) := by\n          rw [hm]; simp only [Nat.mul_add]; ac_rfl\n    _ = num k (m+g) a' (u+10^m*d) z' := by\n          rw [hh]; unfold num; rw [Nat.pow_add]\n          simp only [Nat.mul_add,Nat.mul_assoc]; ac_rfl\n\ndef actualInner (m l k : Nat) : Nat :=\n  if l=0 then 10^m-1-k else k\n\ndef nextK (m k : Nat) : Nat := 10^m-2-k-R m k\n\ndef innerResidue (m l k : Nat) : Nat :=\n  if l=0 then nextK m k else k+R m k+1\n\ntheorem inner_carry (m l k : Nat) (hl:l≤1)\n    (hk:k<10^m) (hg:k+R m k+1<10^m) :\n    actualInner m l k+R m (actualInner m l k)+l =\n      innerResidue m l k+10^m*(1-l) := by\n  have hr:=reverse_complement m k hk\n  have hp:0<10^m:=Nat.pow_pos (by decide)\n  have hh:l=0∨l=1:=by omega\n  rcases hh with rfl|rfl\n  · simp only [actualInner,innerResidue,nextK,if_true,Nat.add_zero,Nat.sub_zero,Nat.one_mul,Nat.mul_one]\n    omega\n  · simp [actualInner,innerResidue]\n\ntheorem inner_next (m l k g : Nat) (hl:l≤1) (hg:g≤1)\n    (_hk:k<10^m) (hs:k+R m k+1<10^m) :\n    innerResidue m l k+10^m*(9*l*g) =\n      actualInner (m+g) (1-l) (nextK m k) := by\n  have hp:0<10^m:=Nat.pow_pos (by decide)\n  have hh:l=0∨l=1:=by omega\n  have gg:g=0∨g=1:=by omega\n  rcases hh with rfl|rfl <;> rcases gg with rfl|rfl <;>\n    simp only [innerResidue,actualInner,nextK,Nat.pow_succ,Nat.add_zero,Nat.sub_zero,\n      Nat.zero_mul,Nat.mul_zero,Nat.one_mul,Nat.mul_one,Nat.sub_self,\n      if_true,if_false,show ¬(1:Nat)=0 by decide] <;> omega\n\ntheorem normalized_step (k m a z K a' z' l g : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hz:z<10^k) (hK:K<10^m) (hguard:K+R m K+1<10^m)\n    (hl:l≤1) (hg:g≤1)\n    (hlo:z+R k a=z'+10^k*l)\n    (hhi:a+R k z+(1-l)=10^g*a'+9*l*g) :\n    step (num k m a (actualInner m l K) z) =\n      num k (m+g) a' (actualInner (m+g) (1-l) (nextK m K)) z' := by\n  have hp:0<10^m:=Nat.pow_pos (by decide)\n  have hw:actualInner m l K<10^m:=by unfold actualInner; split <;> omega\n  have h:=step_carries k m a (actualInner m l K) z a'\n    (innerResidue m l K) z' l (1-l) g (9*l*g)\n    hk ha hal hw hz (by simpa using hlo) (inner_carry m l K hl hK hguard) hhi\n  simpa only [inner_next m l K g hl hg hK hguard] using h\n\ntheorem peel_num (k m a j z u v : Nat) :\n    num k (m+2) a (v+10*(j+10^m*u)) z =\n      num (k+1) m (10*a+u) j (10^k*v+z) := by\n  unfold num\n  simp only [Nat.pow_add,show (10:Nat)^2=100 by decide,Nat.pow_succ,\n    Nat.mul_add,Nat.add_mul,Nat.mul_assoc]\n  ac_rfl\n\ntheorem peel_rev (k a V u : Nat) (ha:a<10^k) (hv:V<10^k) (hu:u<10) :\n    R (k+1) (V+10^k*u)=u+10*R k V ∧\n    R (k+1) (10*a+u)=R k a+10^k*u := by\n  constructor\n  · rw [reverse_blocks k 1 V u hv (by simpa using hu),reverse_one,Nat.mod_eq_of_lt hu]\n  · have q:=reverse_blocks 1 k u a (by simpa using hu) ha\n    rw [reverse_one,Nat.mod_eq_of_lt hu] at q\n    simpa [Nat.add_comm,Nat.pow_one] using q\n\ntheorem peel_charges (k a V u : Nat) (ha:a<10^k) (hv:V<10^k) (hu:u<10) :\n    ((R (k+1) (V+10^k*u):Nat):Int) - ((10*a+u:Nat):Int)\n      = 10*((R k V:Nat):Int) - 10*(a:Int) ∧\n    ((V+10^k*u:Nat):Int) - ((R (k+1) (10*a+u):Nat):Int)\n      = (V:Int)-(R k a:Int) := by\n  obtain ⟨h1,h2⟩:=peel_rev k a V u ha hv hu\n  rw [h1,h2]\n  omega\n\n#print axioms Fusion196.MovingCutComplement.step_blocks\n#print axioms Fusion196.MovingCutComplement.step_carries\n#print axioms Fusion196.MovingCutComplement.inner_carry\n#print axioms Fusion196.MovingCutComplement.inner_next\n#print axioms Fusion196.MovingCutComplement.normalized_step\n#print axioms Fusion196.MovingCutComplement.peel_num\n#print axioms Fusion196.MovingCutComplement.peel_charges\nend Fusion196.MovingCutComplement\n",
+      "spans": [
+        {
+          "offset": 0,
+          "byte_offset": 0,
+          "before": "import P196.RenewalSourceObstructions.SourceRigidity.Padded\n",
+          "after": "import P196.Dynamics.RepunitQuotients.Rigidity.Padded\n"
+        }
+      ],
+      "inverse_spans": [
+        {
+          "offset": 0,
+          "before": "import P196.Dynamics.RepunitQuotients.Rigidity.Padded\n",
+          "after": "import P196.RenewalSourceObstructions.SourceRigidity.Padded\n"
+        }
+      ],
+      "complete_declaration_headers": [
+        {
+          "name": "Fusion196.MovingCutComplement.num",
+          "kind": "def",
+          "private": false,
+          "prefix": "def num (k m a w z : Nat) : Nat :=",
+          "identity": {
+            "bytes": 34,
+            "sha256": "dc4a5717490ce2ac9115b9d29b7694415634f9f29be22c49e08be58782ecb0e7",
+            "git_blob": "9f23116adf24308d28ed4e4b336ce40e12c7d94a"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.step_blocks",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem step_blocks (k m a w z : Nat) (hk : 0<k)\n    (ha : a<10^k) (hal : 10^(k-1)≤a)\n    (hw : w<10^m) (hz : z<10^k) :\n    step (num k m a w z) =\n      (z+R k a)+10^k*(w+R m w+10^m*(a+R k z)) :=",
+          "identity": {
+            "bytes": 197,
+            "sha256": "03fbcc5e0cb46566e5d7c6f0cbdaf124c20c2eaf4a9e81eee03e0059199e99c3",
+            "git_blob": "132968722de6888354c6b6674ec7199286553855"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.step_carries",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem step_carries (k m a w z a' u z' l h g d : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hw:w<10^m) (hz:z<10^k)\n    (hl:z+R k a=z'+10^k*l)\n    (hm:w+R m w+l=u+10^m*h)\n    (hh:a+R k z+h=10^g*a'+d) :\n    step (num k m a w z)=num k (m+g) a' (u+10^m*d) z' :=",
+          "identity": {
+            "bytes": 269,
+            "sha256": "0c3d74fb25ab7eb195945bd1f3d57e761a1d9202a093731c9a9b4073f1412676",
+            "git_blob": "8fe7e2d0ea1308bf33c9194589fac5d22e768915"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.actualInner",
+          "kind": "def",
+          "private": false,
+          "prefix": "def actualInner (m l k : Nat) : Nat :=",
+          "identity": {
+            "bytes": 38,
+            "sha256": "87df22131fee92e728fb14245ded7d462c81411ddd5f29db9c6ae64fdebee7df",
+            "git_blob": "72baf352ddf24371820b376ddde96926525cecae"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.nextK",
+          "kind": "def",
+          "private": false,
+          "prefix": "def nextK (m k : Nat) : Nat :=",
+          "identity": {
+            "bytes": 30,
+            "sha256": "f3801b78e70fa968027a4fe5544c5497918f096c7c2ad332a167bd82643d59f4",
+            "git_blob": "a3cc3544d01b4638ce92e27bd9516c8ccc4d24c8"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.innerResidue",
+          "kind": "def",
+          "private": false,
+          "prefix": "def innerResidue (m l k : Nat) : Nat :=",
+          "identity": {
+            "bytes": 39,
+            "sha256": "3a5e4255e863b35ece86812cb81019f62c565b34562782085540552b7fe736b0",
+            "git_blob": "805da9a2f99f35959ce40ab518b815957d619b54"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.inner_carry",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem inner_carry (m l k : Nat) (hl:l≤1)\n    (hk:k<10^m) (hg:k+R m k+1<10^m) :\n    actualInner m l k+R m (actualInner m l k)+l =\n      innerResidue m l k+10^m*(1-l) :=",
+          "identity": {
+            "bytes": 171,
+            "sha256": "de600ac6222327cc988e5e4d6384d881a94aa62c03818d21824b554e191562ee",
+            "git_blob": "d829b7dce69423326a3f70bec84ede367dc8c645"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.inner_next",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem inner_next (m l k g : Nat) (hl:l≤1) (hg:g≤1)\n    (_hk:k<10^m) (hs:k+R m k+1<10^m) :\n    innerResidue m l k+10^m*(9*l*g) =\n      actualInner (m+g) (1-l) (nextK m k) :=",
+          "identity": {
+            "bytes": 178,
+            "sha256": "51837090d504584b8540a1531f305d63e962592a13ee031fabaf33e17883094c",
+            "git_blob": "42f501a56b950c1a1c3b6a9b32f15c6552963f65"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.normalized_step",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem normalized_step (k m a z K a' z' l g : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hz:z<10^k) (hK:K<10^m) (hguard:K+R m K+1<10^m)\n    (hl:l≤1) (hg:g≤1)\n    (hlo:z+R k a=z'+10^k*l)\n    (hhi:a+R k z+(1-l)=10^g*a'+9*l*g) :\n    step (num k m a (actualInner m l K) z) =\n      num k (m+g) a' (actualInner (m+g) (1-l) (nextK m K)) z' :=",
+          "identity": {
+            "bytes": 351,
+            "sha256": "d6d6d96bc75902351fcf5501bcbe9b1145c24733674da762f17c02a325c07a3a",
+            "git_blob": "480410217689646f2b06447b5457b68eaf5db3ba"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.peel_num",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem peel_num (k m a j z u v : Nat) :\n    num k (m+2) a (v+10*(j+10^m*u)) z =\n      num (k+1) m (10*a+u) j (10^k*v+z) :=",
+          "identity": {
+            "bytes": 123,
+            "sha256": "8cdc83b7c165c2effe2af3fc827574c90bb15b0fb2c1dd0ea0c68f85a0cd2aef",
+            "git_blob": "2cbf4c4cb3768fbb0ee6d379ac3ea6948128704c"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.peel_rev",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem peel_rev (k a V u : Nat) (ha:a<10^k) (hv:V<10^k) (hu:u<10) :\n    R (k+1) (V+10^k*u)=u+10*R k V ∧\n    R (k+1) (10*a+u)=R k a+10^k*u :=",
+          "identity": {
+            "bytes": 143,
+            "sha256": "e2f22d81da9b5ad18a159d9853a1a1444e2668a7794c5bc47798ad601018f010",
+            "git_blob": "45f7d3ece70a3b927b975f81a2655a2b642597ae"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutComplement.peel_charges",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem peel_charges (k a V u : Nat) (ha:a<10^k) (hv:V<10^k) (hu:u<10) :\n    ((R (k+1) (V+10^k*u):Nat):Int) - ((10*a+u:Nat):Int)\n      = 10*((R k V:Nat):Int) - 10*(a:Int) ∧\n    ((V+10^k*u:Nat):Int) - ((R (k+1) (10*a+u):Nat):Int)\n      = (V:Int)-(R k a:Int) :=",
+          "identity": {
+            "bytes": 261,
+            "sha256": "e73e4ff35efaf3e513dc40674b2eef238964e1bfc4dac92fd9672bb6cfcd2684",
+            "git_blob": "4446633c11dfe9b90e28bbe2d8e2b8a1713b934c"
+          }
+        }
+      ],
+      "original_axiom_queries": [
+        "Fusion196.MovingCutComplement.step_blocks",
+        "Fusion196.MovingCutComplement.step_carries",
+        "Fusion196.MovingCutComplement.inner_carry",
+        "Fusion196.MovingCutComplement.inner_next",
+        "Fusion196.MovingCutComplement.normalized_step",
+        "Fusion196.MovingCutComplement.peel_num",
+        "Fusion196.MovingCutComplement.peel_charges"
+      ],
+      "all_non_import_bytes_literal": true
+    },
+    {
+      "original_path": "lean/P196/RepunitQuotients/MovingCutSafety.lean",
+      "canonical_path": "lean/P196/Dynamics/RepunitQuotients/MovingCuts/Safety.lean",
+      "before": {
+        "bytes": 5567,
+        "sha256": "fce66dbf128a4c7c30d88351aa9aa4e9cfe8744e987e3c84f0414dc9aab5fa86",
+        "git_blob": "37ee7afeae899be3dbdc53fcaaa7eda4541f99bf"
+      },
+      "after": {
+        "bytes": 5561,
+        "sha256": "20eb04151d8346b89fa244d934fcbcdc2c469e7aadffdfb1f7da8826b2e003b1",
+        "git_blob": "f63969401139fe1294935b04def30888d8be1d0f"
+      },
+      "before_utf8": "import P196.RenewalSourceObstructions.SourceRigidity.Padded\n\nnamespace Fusion196.MovingCutSafety\nopen DecimalDigits ExactLengthResidues Lychrel196 X07GuardBridge PaperX07Rigidity\nset_option autoImplicit false\nset_option warningAsError true\nlocal notation \"R\" => paddedReverse\n\ndef num (k m a w z : Nat) : Nat := z + 10^k*(w+10^m*a)\n\ntheorem reverse_unit (k z : Nat) (hk:0<k) :\n    R k z % 10 = paddedDigits z (k-1) := by\n  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)\n  unfold paddedReverse\n  rw [value_shift]\n  have hb:paddedDigits z j < 10:=by have h:=paddedDigits_bound z j;omega\n  simp only [reflected,show j+1-1=j by omega,Nat.sub_zero]\n  omega\n\ntheorem sum_low (n a b : Nat) (ha:a<10^n)\n    (h:∀i,i<n → paddedDigits a i+reflected (paddedDigits b) n i≤9) :\n    a+R n b<10^n := by\n  have hv:=value_lt_ten_pow\n    (fun i=>paddedDigits a i+reflected (paddedDigits b) n i) n h\n  rw [value_add,paddedDigits_value a n ha] at hv\n  exact hv\n\ntheorem top_value_lower (n a : Nat) (hn:0<n) (ha:a<10^n) :\n    paddedDigits a (n-1)*10^(n-1)≤a := by\n  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)\n  have h:=paddedDigits_value a (j+1) ha\n  simp only [value] at h\n  simp only [Nat.succ_sub_one]\n  omega\n\ntheorem reverse_top_lower (n a : Nat) (hn:0<n) :\n    paddedDigits a 0*10^(n-1)≤R n a := by\n  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)\n  unfold paddedReverse\n  simp only [value,reflected,Nat.succ_sub_one,Nat.sub_self,show j+1-1-j=0 by omega,show j+1-1=j by omega]\n  omega\n\ntheorem next_nonpal (k m a w z a' z' u l g : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hw:w<10^m) (hz:z<10^k) (ha':a'<10^k)\n    (_hz':z'<10^k) (_hu:u<10^m)\n    (hl:l≤1) (hg:g≤1)\n    (hlo:z+R k a=z'+10^k*l)\n    (hin:w+R m w+l=u+10^m*(1-l))\n    (hhi:a+R k z+(1-l)=10^g*a'+9*l*g) :\n    ¬Palindrome (step (num k m a w z)) := by\n  let d:=joinDigits (paddedDigits z) k (joinDigits (paddedDigits w) m (paddedDigits a))\n  let L:=k+(m+k)\n  have hd:∀i,i<L→d i≤9:=join_bounded _ _ _ _\n    (fun i _=>paddedDigits_bound z i)\n    (join_bounded _ _ _ _ (fun i _=>paddedDigits_bound w i) (fun i _=>paddedDigits_bound a i))\n  have hv:value d L=num k m a w z:=by\n    unfold d L num\n    rw [value_joinDigits,value_joinDigits,paddedDigits_value z k hz,\n      paddedDigits_value w m hw,paddedDigits_value a k ha]\n  have hlead:0<d (L-1):=by\n    have hp:=padded_leading_positive k a hk hal ha\n    simpa only [d,L,joinDigits,show ¬k+(m+k)-1<k by omega,if_false,\n      show k+(m+k)-1-k=m+k-1 by omega,show ¬m+k-1<m by omega,\n      show m+k-1-m=k-1 by omega] using hp\n  have hqk:∀i,i<k→columnSum d L i =\n      paddedDigits z i + reflected (paddedDigits a) k i := by\n    intro i hi\n    simp only [columnSum,reflected,d,L,joinDigits,if_pos hi,\n      show ¬k+(m+k)-1-i<k by omega,if_false,\n      show k+(m+k)-1-i-k=m+k-1-i by omega,\n      show ¬m+k-1-i<m by omega,\n      show m+k-1-i-m=k-1-i by omega]\n  have hqm:∀i,i<m→columnSum d L (k+i) =\n      paddedDigits w i+reflected (paddedDigits w) m i := by\n    intro i hi\n    simp only [columnSum,reflected,d,L,joinDigits,\n      show ¬k+i<k by omega,if_false,show k+i-k=i by omega,if_pos hi,\n      show ¬k+(m+k)-1-(k+i)<k by omega,\n      show k+(m+k)-1-(k+i)-k=m-1-i by omega,\n      show m-1-i<m by omega]\n    simp\n  intro hp\n  rw [←hv] at hp\n  rcases (step_palindrome_iff d L (by unfold L;omega) hd hlead).mp hp with hlow|hexc\n  · have h1:z+R k a<10^k:=sum_low k z a hz (fun i hi=>by\n      rw [←hqk i hi];exact hlow i (by unfold L;omega))\n    have h2:w+R m w<10^m:=sum_low m w w hw (fun i hi=>by\n      rw [←hqm i hi];exact hlow (k+i) (by unfold L;omega))\n    have hzero:l=0:=by\n      have hh:l=0∨l=1:=by omega\n      rcases hh with h0|h1'\n      · exact h0\n      · rw [h1',Nat.mul_one] at hlo;omega\n    rw [hzero] at hin\n    simp only [Nat.sub_zero,Nat.mul_one,Nat.add_zero] at hin\n    omega\n  · have hfirst:paddedDigits z 0+paddedDigits a (k-1)=11:=by\n      have q:=hqk 0 hk\n      rw [hexc.1] at q\n      simpa [reflected] using q.symm\n    have htopa:=top_value_lower k a hk ha\n    have htopz:=reverse_top_lower k z hk\n    have hh:=congrArg (fun n=>n*10^(k-1)) hfirst\n    simp only [Nat.add_mul] at hh\n    have hP:10^k=10*10^(k-1):=by\n      obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega:k≠0)\n      simp [Nat.pow_succ,Nat.mul_comm]\n    have hg1:g=1:=by\n      have hhg:g=0∨g=1:=by omega\n      rcases hhg with h0|h1\n      · rw [h0] at hhi\n        simp only [Nat.pow_zero,Nat.one_mul,Nat.mul_zero,Nat.add_zero] at hhi\n        rw [hP] at ha'\n        omega\n      · exact h1\n    rw [hg1] at hhi\n    simp only [Nat.pow_one,Nat.mul_one] at hhi\n    have hmod:(a+R k z+(1-l))%10=9*l:=by\n      rw [hhi]\n      have hb:9*l<10:=by\n        have h:l=0∨l=1:=by omega\n        rcases h with rfl|rfl <;> decide\n      omega\n    have hlast:=hqk (k-1) (by omega)\n    simp only [reflected,show k-1-(k-1)=0 by omega] at hlast\n    have hr:=reverse_unit k z hk\n    have hunit:paddedDigits a 0=a%10:=by simp [paddedDigits]\n    rw [hunit,←hr,Nat.add_comm ((R k z)%10) (a%10)] at hlast\n    have hq:columnSum d L (k-1)=9:=by\n      have hhq:=columnSum_bounded d L hd (k-1) (by unfold L;omega)\n      have hsplit:(a+R k z+(1-l))%10 =\n          (a%10+(R k z)%10+(1-l))%10:=by\n        simp only [Nat.add_mod,Nat.mod_mod]\n      rw [hsplit,←hlast] at hmod\n      have hh:l=0∨l=1:=by omega\n      rcases hh with h0|h1 <;> omega\n    have he:=hexc.2 (k-1) (by unfold L;omega)\n    omega\n\n#print axioms Fusion196.MovingCutSafety.next_nonpal\nend Fusion196.MovingCutSafety\n",
+      "after_utf8": "import P196.Dynamics.RepunitQuotients.Rigidity.Padded\n\nnamespace Fusion196.MovingCutSafety\nopen DecimalDigits ExactLengthResidues Lychrel196 X07GuardBridge PaperX07Rigidity\nset_option autoImplicit false\nset_option warningAsError true\nlocal notation \"R\" => paddedReverse\n\ndef num (k m a w z : Nat) : Nat := z + 10^k*(w+10^m*a)\n\ntheorem reverse_unit (k z : Nat) (hk:0<k) :\n    R k z % 10 = paddedDigits z (k-1) := by\n  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)\n  unfold paddedReverse\n  rw [value_shift]\n  have hb:paddedDigits z j < 10:=by have h:=paddedDigits_bound z j;omega\n  simp only [reflected,show j+1-1=j by omega,Nat.sub_zero]\n  omega\n\ntheorem sum_low (n a b : Nat) (ha:a<10^n)\n    (h:∀i,i<n → paddedDigits a i+reflected (paddedDigits b) n i≤9) :\n    a+R n b<10^n := by\n  have hv:=value_lt_ten_pow\n    (fun i=>paddedDigits a i+reflected (paddedDigits b) n i) n h\n  rw [value_add,paddedDigits_value a n ha] at hv\n  exact hv\n\ntheorem top_value_lower (n a : Nat) (hn:0<n) (ha:a<10^n) :\n    paddedDigits a (n-1)*10^(n-1)≤a := by\n  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)\n  have h:=paddedDigits_value a (j+1) ha\n  simp only [value] at h\n  simp only [Nat.succ_sub_one]\n  omega\n\ntheorem reverse_top_lower (n a : Nat) (hn:0<n) :\n    paddedDigits a 0*10^(n-1)≤R n a := by\n  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)\n  unfold paddedReverse\n  simp only [value,reflected,Nat.succ_sub_one,Nat.sub_self,show j+1-1-j=0 by omega,show j+1-1=j by omega]\n  omega\n\ntheorem next_nonpal (k m a w z a' z' u l g : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hw:w<10^m) (hz:z<10^k) (ha':a'<10^k)\n    (_hz':z'<10^k) (_hu:u<10^m)\n    (hl:l≤1) (hg:g≤1)\n    (hlo:z+R k a=z'+10^k*l)\n    (hin:w+R m w+l=u+10^m*(1-l))\n    (hhi:a+R k z+(1-l)=10^g*a'+9*l*g) :\n    ¬Palindrome (step (num k m a w z)) := by\n  let d:=joinDigits (paddedDigits z) k (joinDigits (paddedDigits w) m (paddedDigits a))\n  let L:=k+(m+k)\n  have hd:∀i,i<L→d i≤9:=join_bounded _ _ _ _\n    (fun i _=>paddedDigits_bound z i)\n    (join_bounded _ _ _ _ (fun i _=>paddedDigits_bound w i) (fun i _=>paddedDigits_bound a i))\n  have hv:value d L=num k m a w z:=by\n    unfold d L num\n    rw [value_joinDigits,value_joinDigits,paddedDigits_value z k hz,\n      paddedDigits_value w m hw,paddedDigits_value a k ha]\n  have hlead:0<d (L-1):=by\n    have hp:=padded_leading_positive k a hk hal ha\n    simpa only [d,L,joinDigits,show ¬k+(m+k)-1<k by omega,if_false,\n      show k+(m+k)-1-k=m+k-1 by omega,show ¬m+k-1<m by omega,\n      show m+k-1-m=k-1 by omega] using hp\n  have hqk:∀i,i<k→columnSum d L i =\n      paddedDigits z i + reflected (paddedDigits a) k i := by\n    intro i hi\n    simp only [columnSum,reflected,d,L,joinDigits,if_pos hi,\n      show ¬k+(m+k)-1-i<k by omega,if_false,\n      show k+(m+k)-1-i-k=m+k-1-i by omega,\n      show ¬m+k-1-i<m by omega,\n      show m+k-1-i-m=k-1-i by omega]\n  have hqm:∀i,i<m→columnSum d L (k+i) =\n      paddedDigits w i+reflected (paddedDigits w) m i := by\n    intro i hi\n    simp only [columnSum,reflected,d,L,joinDigits,\n      show ¬k+i<k by omega,if_false,show k+i-k=i by omega,if_pos hi,\n      show ¬k+(m+k)-1-(k+i)<k by omega,\n      show k+(m+k)-1-(k+i)-k=m-1-i by omega,\n      show m-1-i<m by omega]\n    simp\n  intro hp\n  rw [←hv] at hp\n  rcases (step_palindrome_iff d L (by unfold L;omega) hd hlead).mp hp with hlow|hexc\n  · have h1:z+R k a<10^k:=sum_low k z a hz (fun i hi=>by\n      rw [←hqk i hi];exact hlow i (by unfold L;omega))\n    have h2:w+R m w<10^m:=sum_low m w w hw (fun i hi=>by\n      rw [←hqm i hi];exact hlow (k+i) (by unfold L;omega))\n    have hzero:l=0:=by\n      have hh:l=0∨l=1:=by omega\n      rcases hh with h0|h1'\n      · exact h0\n      · rw [h1',Nat.mul_one] at hlo;omega\n    rw [hzero] at hin\n    simp only [Nat.sub_zero,Nat.mul_one,Nat.add_zero] at hin\n    omega\n  · have hfirst:paddedDigits z 0+paddedDigits a (k-1)=11:=by\n      have q:=hqk 0 hk\n      rw [hexc.1] at q\n      simpa [reflected] using q.symm\n    have htopa:=top_value_lower k a hk ha\n    have htopz:=reverse_top_lower k z hk\n    have hh:=congrArg (fun n=>n*10^(k-1)) hfirst\n    simp only [Nat.add_mul] at hh\n    have hP:10^k=10*10^(k-1):=by\n      obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega:k≠0)\n      simp [Nat.pow_succ,Nat.mul_comm]\n    have hg1:g=1:=by\n      have hhg:g=0∨g=1:=by omega\n      rcases hhg with h0|h1\n      · rw [h0] at hhi\n        simp only [Nat.pow_zero,Nat.one_mul,Nat.mul_zero,Nat.add_zero] at hhi\n        rw [hP] at ha'\n        omega\n      · exact h1\n    rw [hg1] at hhi\n    simp only [Nat.pow_one,Nat.mul_one] at hhi\n    have hmod:(a+R k z+(1-l))%10=9*l:=by\n      rw [hhi]\n      have hb:9*l<10:=by\n        have h:l=0∨l=1:=by omega\n        rcases h with rfl|rfl <;> decide\n      omega\n    have hlast:=hqk (k-1) (by omega)\n    simp only [reflected,show k-1-(k-1)=0 by omega] at hlast\n    have hr:=reverse_unit k z hk\n    have hunit:paddedDigits a 0=a%10:=by simp [paddedDigits]\n    rw [hunit,←hr,Nat.add_comm ((R k z)%10) (a%10)] at hlast\n    have hq:columnSum d L (k-1)=9:=by\n      have hhq:=columnSum_bounded d L hd (k-1) (by unfold L;omega)\n      have hsplit:(a+R k z+(1-l))%10 =\n          (a%10+(R k z)%10+(1-l))%10:=by\n        simp only [Nat.add_mod,Nat.mod_mod]\n      rw [hsplit,←hlast] at hmod\n      have hh:l=0∨l=1:=by omega\n      rcases hh with h0|h1 <;> omega\n    have he:=hexc.2 (k-1) (by unfold L;omega)\n    omega\n\n#print axioms Fusion196.MovingCutSafety.next_nonpal\nend Fusion196.MovingCutSafety\n",
+      "spans": [
+        {
+          "offset": 0,
+          "byte_offset": 0,
+          "before": "import P196.RenewalSourceObstructions.SourceRigidity.Padded\n",
+          "after": "import P196.Dynamics.RepunitQuotients.Rigidity.Padded\n"
+        }
+      ],
+      "inverse_spans": [
+        {
+          "offset": 0,
+          "before": "import P196.Dynamics.RepunitQuotients.Rigidity.Padded\n",
+          "after": "import P196.RenewalSourceObstructions.SourceRigidity.Padded\n"
+        }
+      ],
+      "complete_declaration_headers": [
+        {
+          "name": "Fusion196.MovingCutSafety.num",
+          "kind": "def",
+          "private": false,
+          "prefix": "def num (k m a w z : Nat) : Nat :=",
+          "identity": {
+            "bytes": 34,
+            "sha256": "dc4a5717490ce2ac9115b9d29b7694415634f9f29be22c49e08be58782ecb0e7",
+            "git_blob": "9f23116adf24308d28ed4e4b336ce40e12c7d94a"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutSafety.reverse_unit",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem reverse_unit (k z : Nat) (hk:0<k) :\n    R k z % 10 = paddedDigits z (k-1) :=",
+          "identity": {
+            "bytes": 84,
+            "sha256": "23b13df35787d8bd99a713ea3730b80777ddd0f658e4546b59ce29127e5f083a",
+            "git_blob": "9fa995d8a027ce9b9a3ae5abd7184fcf2afd312d"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutSafety.sum_low",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem sum_low (n a b : Nat) (ha:a<10^n)\n    (h:∀i,i<n → paddedDigits a i+reflected (paddedDigits b) n i≤9) :\n    a+R n b<10^n :=",
+          "identity": {
+            "bytes": 136,
+            "sha256": "319f597ca564bbb8b5900491c39a1a5f4630625e615263baa33fd9379ec2647e",
+            "git_blob": "814e5761dd2138391aca0d28e874ef4d252e3e7c"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutSafety.top_value_lower",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem top_value_lower (n a : Nat) (hn:0<n) (ha:a<10^n) :\n    paddedDigits a (n-1)*10^(n-1)≤a :=",
+          "identity": {
+            "bytes": 99,
+            "sha256": "13ac1786a69d988a0fd9fbe9a1f837d4fbe17800571d357b6d0d9ef8615cedbf",
+            "git_blob": "d87f5967168de8405f1ead712ed3e3f1b6078145"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutSafety.reverse_top_lower",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem reverse_top_lower (n a : Nat) (hn:0<n) :\n    paddedDigits a 0*10^(n-1)≤R n a :=",
+          "identity": {
+            "bytes": 89,
+            "sha256": "09d6b67622c44f207f4627e0c23cb6795b1fa1041695a437c8b56905fedcac34",
+            "git_blob": "839eeaf54703dff5a8e4a3c71913130c45d15d8d"
+          }
+        },
+        {
+          "name": "Fusion196.MovingCutSafety.next_nonpal",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem next_nonpal (k m a w z a' z' u l g : Nat)\n    (hk:0<k) (ha:a<10^k) (hal:10^(k-1)≤a)\n    (hw:w<10^m) (hz:z<10^k) (ha':a'<10^k)\n    (_hz':z'<10^k) (_hu:u<10^m)\n    (hl:l≤1) (hg:g≤1)\n    (hlo:z+R k a=z'+10^k*l)\n    (hin:w+R m w+l=u+10^m*(1-l))\n    (hhi:a+R k z+(1-l)=10^g*a'+9*l*g) :\n    ¬Palindrome (step (num k m a w z)) :=",
+          "identity": {
+            "bytes": 337,
+            "sha256": "3eef38941080183da07bc44dc65d6f60e2bfa8633ec6d03ad8e11c48e53fafab",
+            "git_blob": "0529224444e38b30981d5a683f1d3a0f5eb4fd57"
+          }
+        }
+      ],
+      "original_axiom_queries": [
+        "Fusion196.MovingCutSafety.next_nonpal"
+      ],
+      "all_non_import_bytes_literal": true
+    },
+    {
+      "original_path": "lean/P196/RepunitQuotients/PeriodicCarryForcing.lean",
+      "canonical_path": "lean/P196/DigitCarry/PeriodicForcing/Arithmetic.lean",
+      "before": {
+        "bytes": 5224,
+        "sha256": "b17b4b4e255d8fe2a547c1d7fda1c29a6ec96665b34b4446135407dafc530e48",
+        "git_blob": "753f69a05a71fa03d5cdc989ce1bd74f246f9100"
+      },
+      "after": {
+        "bytes": 5224,
+        "sha256": "b17b4b4e255d8fe2a547c1d7fda1c29a6ec96665b34b4446135407dafc530e48",
+        "git_blob": "753f69a05a71fa03d5cdc989ce1bd74f246f9100"
+      },
+      "before_utf8": "import P196.Foundations.LychrelDigitSums\n\n/-! A periodic full physical carry forcing cannot acquire a larger\n    raw-coefficient temporal period by repeating the same forcing.\n    This abstract theorem is independent of radix and of the true\n    center; its hypotheses are the ordinary-column difference laws. -/\nnamespace Fusion196.PeriodicCarryForcing\nset_option autoImplicit false\nset_option warningAsError true\n\nprivate theorem posMono (D : Nat → Int)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (t : Nat) (hp : 0 < D t) :\n    ∀ n : Nat, D t ≤ D (t+n) := by\n  intro n\n  induction n with\n  | zero => simp\n  | succ n ih =>\n    have hd := hs (t+n)\n    rw [Nat.add_succ]\n    simp only [Nat.succ_eq_add_one]\n    rcases hd with hd | hd <;> omega\n\nprivate theorem notPositive (D : Nat → Int) (B : Nat)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ D (u+1) = 2 * D u)\n    (hb : ∀ t, D t ≤ (B : Int))\n    (t : Nat) : ¬ 0 < D t := by\n  intro hp\n  have hg : ∀ n : Nat, ∃ s : Nat, t ≤ s ∧ D t + (n : Int) ≤ D s := by\n    intro n\n    induction n with\n    | zero => exact ⟨t, by omega, by omega⟩\n    | succ n ih =>\n      obtain ⟨s, hts, hds⟩ := ih\n      obtain ⟨u, hsu, hdu⟩ := hf s\n      have hp' : 0 < D s := by omega\n      have hm := posMono D hs s hp' (u-s)\n      have hu : s + (u-s) = u := by omega\n      rw [hu] at hm\n      exact ⟨u+1, by omega, by omega⟩\n  obtain ⟨s, _, hds⟩ := hg (B+1)\n  have hbs := hb s\n  omega\n\ntheorem bounded_doubling_zero (D : Nat → Int) (B : Nat)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ D (u+1) = 2 * D u)\n    (hb : ∀ t, -(B : Int) ≤ D t ∧ D t ≤ (B : Int)) :\n    ∀ t, D t = 0 := by\n  intro t\n  have hp := notPositive D B hs hf (fun u => (hb u).2) t\n  have hs' : ∀ u, (-D (u+1)) = -D u ∨ (-D (u+1)) = 2 * (-D u) := by\n    intro u\n    rcases hs u with h | h\n    · left; omega\n    · right; omega\n  have hf' : ∀ u, ∃ v : Nat, u ≤ v ∧ (-D (v+1)) = 2 * (-D v) := by\n    intro u\n    obtain ⟨v, huv, hv⟩ := hf u\n    exact ⟨v, huv, by omega⟩\n  have hn := notPositive (fun u => -D u) B hs' hf'\n    (fun u => by\n      change -D u ≤ (B : Int)\n      have h := (hb u).1\n      omega) t\n  omega\n\n/-- Bounded difference stream with zero forcing: infinitely many\n    flats double the difference at each fixed ordinary column, after\n    the preceding column has been shown equal. -/\ntheorem triangular_difference_zero\n    (D : Nat → Nat → Int) (g : Nat → Bool) (B : Nat)\n    (hb : ∀ t i, -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int))\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, D (t+1) i =\n      if g t then D t i + (if i = 0 then 0 else D t (i-1))\n      else 2 * D t i) :\n    ∀ i t, D t i = 0 := by\n  intro i\n  induction i with\n  | zero =>\n    apply bounded_doubling_zero (fun t => D t 0) B\n    · intro t\n      have h := hs t 0\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg] using h\n    · intro t\n      obtain ⟨u, htu, hgu⟩ := hf t\n      exact ⟨u, htu, by simpa [hgu] using hs u 0⟩\n    · exact fun t => hb t 0\n  | succ i ih =>\n    apply bounded_doubling_zero (fun t => D t (i+1)) B\n    · intro t\n      have h := hs t (i+1)\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg, ih t] using h\n    · intro t\n      obtain ⟨u, htu, hgu⟩ := hf t\n      exact ⟨u, htu, by simpa [hgu] using hs u (i+1)⟩\n    · exact fun t => hb t (i+1)\n\n/-- If the full ordinary-column forcing and growth bits are periodic,\n    the bounded raw coefficients have the same period (not a\n    subharmonic multiple). This uses only infinitely many flats. -/\ntheorem periodic_coefficients_of_forcing\n    (q b : Nat → Nat → Int) (g : Nat → Bool) (P B : Nat)\n    (hq : ∀ t i, 0 ≤ q t i ∧ q t i ≤ (B : Int))\n    (hg : ∀ t, g (t+P) = g t)\n    (hc : ∀ t i, b (t+P) i = b t i)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, q (t+1) i =\n      (if g t then q t i + (if i = 0 then 0 else q t (i-1))\n        else 2 * q t i) + b t i) :\n    ∀ t i, q (t+P) i = q t i := by\n  let D := fun t i => q (t+P) i - q t i\n  have hb : ∀ t i, -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int) := by\n    intro t i\n    have h1 := hq (t+P) i\n    have h0 := hq t i\n    dsimp [D]\n    omega\n  have hd : ∀ t i, D (t+1) i =\n      if g t then D t i + (if i=0 then 0 else D t (i-1))\n      else 2 * D t i := by\n    intro t i\n    have h1 := hs (t+P) i\n    have h0 := hs t i\n    rw [hg t, hc t i] at h1\n    have ht : t+1+P = t+P+1 := by omega\n    dsimp [D]\n    rw [ht]\n    cases hgt : g t\n    · simp [hgt] at h1 h0 ⊢\n      omega\n    · by_cases hi : i=0\n      · subst i\n        simp [hgt] at h1 h0 ⊢\n        omega\n      · simp [hgt,hi] at h1 h0 ⊢\n        omega\n  intro t i\n  have hz := triangular_difference_zero D g B hb hf hd i t\n  dsimp [D] at hz\n  omega\n\n#print axioms Fusion196.PeriodicCarryForcing.bounded_doubling_zero\n#print axioms Fusion196.PeriodicCarryForcing.triangular_difference_zero\n#print axioms Fusion196.PeriodicCarryForcing.periodic_coefficients_of_forcing\nend Fusion196.PeriodicCarryForcing\n",
+      "after_utf8": "import P196.Foundations.LychrelDigitSums\n\n/-! A periodic full physical carry forcing cannot acquire a larger\n    raw-coefficient temporal period by repeating the same forcing.\n    This abstract theorem is independent of radix and of the true\n    center; its hypotheses are the ordinary-column difference laws. -/\nnamespace Fusion196.PeriodicCarryForcing\nset_option autoImplicit false\nset_option warningAsError true\n\nprivate theorem posMono (D : Nat → Int)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (t : Nat) (hp : 0 < D t) :\n    ∀ n : Nat, D t ≤ D (t+n) := by\n  intro n\n  induction n with\n  | zero => simp\n  | succ n ih =>\n    have hd := hs (t+n)\n    rw [Nat.add_succ]\n    simp only [Nat.succ_eq_add_one]\n    rcases hd with hd | hd <;> omega\n\nprivate theorem notPositive (D : Nat → Int) (B : Nat)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ D (u+1) = 2 * D u)\n    (hb : ∀ t, D t ≤ (B : Int))\n    (t : Nat) : ¬ 0 < D t := by\n  intro hp\n  have hg : ∀ n : Nat, ∃ s : Nat, t ≤ s ∧ D t + (n : Int) ≤ D s := by\n    intro n\n    induction n with\n    | zero => exact ⟨t, by omega, by omega⟩\n    | succ n ih =>\n      obtain ⟨s, hts, hds⟩ := ih\n      obtain ⟨u, hsu, hdu⟩ := hf s\n      have hp' : 0 < D s := by omega\n      have hm := posMono D hs s hp' (u-s)\n      have hu : s + (u-s) = u := by omega\n      rw [hu] at hm\n      exact ⟨u+1, by omega, by omega⟩\n  obtain ⟨s, _, hds⟩ := hg (B+1)\n  have hbs := hb s\n  omega\n\ntheorem bounded_doubling_zero (D : Nat → Int) (B : Nat)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ D (u+1) = 2 * D u)\n    (hb : ∀ t, -(B : Int) ≤ D t ∧ D t ≤ (B : Int)) :\n    ∀ t, D t = 0 := by\n  intro t\n  have hp := notPositive D B hs hf (fun u => (hb u).2) t\n  have hs' : ∀ u, (-D (u+1)) = -D u ∨ (-D (u+1)) = 2 * (-D u) := by\n    intro u\n    rcases hs u with h | h\n    · left; omega\n    · right; omega\n  have hf' : ∀ u, ∃ v : Nat, u ≤ v ∧ (-D (v+1)) = 2 * (-D v) := by\n    intro u\n    obtain ⟨v, huv, hv⟩ := hf u\n    exact ⟨v, huv, by omega⟩\n  have hn := notPositive (fun u => -D u) B hs' hf'\n    (fun u => by\n      change -D u ≤ (B : Int)\n      have h := (hb u).1\n      omega) t\n  omega\n\n/-- Bounded difference stream with zero forcing: infinitely many\n    flats double the difference at each fixed ordinary column, after\n    the preceding column has been shown equal. -/\ntheorem triangular_difference_zero\n    (D : Nat → Nat → Int) (g : Nat → Bool) (B : Nat)\n    (hb : ∀ t i, -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int))\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, D (t+1) i =\n      if g t then D t i + (if i = 0 then 0 else D t (i-1))\n      else 2 * D t i) :\n    ∀ i t, D t i = 0 := by\n  intro i\n  induction i with\n  | zero =>\n    apply bounded_doubling_zero (fun t => D t 0) B\n    · intro t\n      have h := hs t 0\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg] using h\n    · intro t\n      obtain ⟨u, htu, hgu⟩ := hf t\n      exact ⟨u, htu, by simpa [hgu] using hs u 0⟩\n    · exact fun t => hb t 0\n  | succ i ih =>\n    apply bounded_doubling_zero (fun t => D t (i+1)) B\n    · intro t\n      have h := hs t (i+1)\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg, ih t] using h\n    · intro t\n      obtain ⟨u, htu, hgu⟩ := hf t\n      exact ⟨u, htu, by simpa [hgu] using hs u (i+1)⟩\n    · exact fun t => hb t (i+1)\n\n/-- If the full ordinary-column forcing and growth bits are periodic,\n    the bounded raw coefficients have the same period (not a\n    subharmonic multiple). This uses only infinitely many flats. -/\ntheorem periodic_coefficients_of_forcing\n    (q b : Nat → Nat → Int) (g : Nat → Bool) (P B : Nat)\n    (hq : ∀ t i, 0 ≤ q t i ∧ q t i ≤ (B : Int))\n    (hg : ∀ t, g (t+P) = g t)\n    (hc : ∀ t i, b (t+P) i = b t i)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, q (t+1) i =\n      (if g t then q t i + (if i = 0 then 0 else q t (i-1))\n        else 2 * q t i) + b t i) :\n    ∀ t i, q (t+P) i = q t i := by\n  let D := fun t i => q (t+P) i - q t i\n  have hb : ∀ t i, -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int) := by\n    intro t i\n    have h1 := hq (t+P) i\n    have h0 := hq t i\n    dsimp [D]\n    omega\n  have hd : ∀ t i, D (t+1) i =\n      if g t then D t i + (if i=0 then 0 else D t (i-1))\n      else 2 * D t i := by\n    intro t i\n    have h1 := hs (t+P) i\n    have h0 := hs t i\n    rw [hg t, hc t i] at h1\n    have ht : t+1+P = t+P+1 := by omega\n    dsimp [D]\n    rw [ht]\n    cases hgt : g t\n    · simp [hgt] at h1 h0 ⊢\n      omega\n    · by_cases hi : i=0\n      · subst i\n        simp [hgt] at h1 h0 ⊢\n        omega\n      · simp [hgt,hi] at h1 h0 ⊢\n        omega\n  intro t i\n  have hz := triangular_difference_zero D g B hb hf hd i t\n  dsimp [D] at hz\n  omega\n\n#print axioms Fusion196.PeriodicCarryForcing.bounded_doubling_zero\n#print axioms Fusion196.PeriodicCarryForcing.triangular_difference_zero\n#print axioms Fusion196.PeriodicCarryForcing.periodic_coefficients_of_forcing\nend Fusion196.PeriodicCarryForcing\n",
+      "spans": [],
+      "inverse_spans": [],
+      "complete_declaration_headers": [
+        {
+          "name": "Fusion196.PeriodicCarryForcing.posMono",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem posMono (D : Nat → Int)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (t : Nat) (hp : 0 < D t) :\n    ∀ n : Nat, D t ≤ D (t+n) :=",
+          "identity": {
+            "bytes": 162,
+            "sha256": "d963fbb6b4f4f8a7584c168ffd7c481dc9b599ffc32ec45c540a3cc13d7ae9aa",
+            "git_blob": "cbb36982761461b37c8c50c0b470a5b4dcbbffa5"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcing.notPositive",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem notPositive (D : Nat → Int) (B : Nat)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ D (u+1) = 2 * D u)\n    (hb : ∀ t, D t ≤ (B : Int))\n    (t : Nat) : ¬ 0 < D t :=",
+          "identity": {
+            "bytes": 236,
+            "sha256": "918e5ca1febbbb13bb5e37f22a90bb06cbab828245bac0b6ce606c2b4274e655",
+            "git_blob": "b974a0d165a40bcf6eb49af5976a874fa29aff9b"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcing.bounded_doubling_zero",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem bounded_doubling_zero (D : Nat → Int) (B : Nat)\n    (hs : ∀ t, D (t+1) = D t ∨ D (t+1) = 2 * D t)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ D (u+1) = 2 * D u)\n    (hb : ∀ t, -(B : Int) ≤ D t ∧ D t ≤ (B : Int)) :\n    ∀ t, D t = 0 :=",
+          "identity": {
+            "bytes": 255,
+            "sha256": "5ff8c07b84a16cb00b2649ed01388c116fb552a90b69bd8f1316d2390f6720ea",
+            "git_blob": "5bd7fa2048ca49ee253419d0330ffae74b896a7f"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcing.triangular_difference_zero",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem triangular_difference_zero\n    (D : Nat → Nat → Int) (g : Nat → Bool) (B : Nat)\n    (hb : ∀ t i, -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int))\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, D (t+1) i =\n      if g t then D t i + (if i = 0 then 0 else D t (i-1))\n      else 2 * D t i) :\n    ∀ i t, D t i = 0 :=",
+          "identity": {
+            "bytes": 353,
+            "sha256": "4319b8351942db0a7b522eb59ff1ae0716730d4c9afc588c21ff36de696b3eb5",
+            "git_blob": "f454f71364b1c1841b2e3a720a47da942c11ce49"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcing.periodic_coefficients_of_forcing",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem periodic_coefficients_of_forcing\n    (q b : Nat → Nat → Int) (g : Nat → Bool) (P B : Nat)\n    (hq : ∀ t i, 0 ≤ q t i ∧ q t i ≤ (B : Int))\n    (hg : ∀ t, g (t+P) = g t)\n    (hc : ∀ t i, b (t+P) i = b t i)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, q (t+1) i =\n      (if g t then q t i + (if i = 0 then 0 else q t (i-1))\n        else 2 * q t i) + b t i) :\n    ∀ t i, q (t+P) i = q t i :=",
+          "identity": {
+            "bytes": 444,
+            "sha256": "bbef1245b251ebfb54b8bbee0b506d0228739d076c6fe89ed08c2d4636a4dfed",
+            "git_blob": "796ce1ab3b4cf018b7053460fe8d1b588de1c538"
+          }
+        }
+      ],
+      "original_axiom_queries": [
+        "Fusion196.PeriodicCarryForcing.bounded_doubling_zero",
+        "Fusion196.PeriodicCarryForcing.triangular_difference_zero",
+        "Fusion196.PeriodicCarryForcing.periodic_coefficients_of_forcing"
+      ],
+      "all_non_import_bytes_literal": true
+    },
+    {
+      "original_path": "lean/P196/RepunitQuotients/PeriodicCarryForcingPhysical.lean",
+      "canonical_path": "lean/P196/DigitCarry/PeriodicForcing/Physical.lean",
+      "before": {
+        "bytes": 6035,
+        "sha256": "9d7076b3d7fe4fda193315520cca038c1564676f49fa1fcbaa462ff166ceb663",
+        "git_blob": "3060d1c23c4bbdfa37546d304fb71c0365796afc"
+      },
+      "after": {
+        "bytes": 6053,
+        "sha256": "f3b12dab63200442609e5d6ff7ae871ae37446f84dddda018c821eb80b934e95",
+        "git_blob": "c6ed9c81b86e76debc2fe87543a093d2a9c4636c"
+      },
+      "before_utf8": "import P196.FoldedCarryTransducer.Definitions\nimport P196.RepunitQuotients.PeriodicCarryForcing\n\n/-! Physical ordinary-column adapter to periodic forcing.\n    Only low/high carry bits need be periodic; the pending digit\n    is reconstructed from the preceding genuine transition. -/\nnamespace Fusion196.PeriodicCarryForcingPhysical\nopen Agent107.FoldedTransducer\nopen Fusion196.PeriodicCarryForcing\nset_option autoImplicit false\nset_option warningAsError true\n\nprivate theorem lowDiv {s t : State} {q : Nat}\n    (h : Transition s q t) : t.low = (q+s.low)/10 := by\n  rcases h with ⟨_, _, _, _, h⟩\n  rw [h]\n  rfl\n\nprivate theorem highDiv {s t : State} {q : Nat}\n    (h : Transition s q t) : (q+t.high)/10 = s.high := by\n  exact h.2.2.2.1\n\nprivate theorem delayDigit {s t : State} {q : Nat}\n    (h : Transition s q t) (hg : s.overflow ≠ 0) :\n    t.delay.toNat = (q+t.high)%10 := by\n  rcases h with ⟨_, _, _, _, h⟩\n  have hd : t.delay = Int.ofNat ((q+t.high)%10) := by\n    rw [h]\n    simp only [nextState,hg,if_false]\n  rw [hd,Int.ofNat_eq_coe,Int.toNat_ofNat]\n\nprivate theorem liftLow {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    (Int.ofNat ((q+s.low)%10)) =\n      (Int.ofNat q)+(Int.ofNat s.low)-10*(Int.ofNat t.low) := by\n  have hh : (q+s.low)%10 + 10*t.low = q+s.low := by\n    rw [lowDiv h]\n    exact Nat.mod_add_div _ _\n  simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\nprivate theorem liftHigh {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    (Int.ofNat ((q+t.high)%10)) =\n      (Int.ofNat q)+(Int.ofNat t.high)-10*(Int.ofNat s.high) := by\n  have hh : (q+t.high)%10 + 10*s.high = q+t.high := by\n    rw [←highDiv h]\n    exact Nat.mod_add_div _ _\n  simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ntheorem flat_emit_int (s t : State) (q : Nat)\n    (h : Transition s q t) (hf : s.overflow = 0) :\n    Int.ofNat (emit s q t.high) =\n      2*(Int.ofNat q)+(Int.ofNat s.low)+(Int.ofNat t.high)\n        -10*((Int.ofNat t.low)+(Int.ofNat s.high)) := by\n  have hl := liftLow h\n  have hh := liftHigh h\n  simp only [emit,hf,if_true,Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ntheorem grow_emit_inner_int (p s t : State) (qprev q : Nat)\n    (hp : Transition p qprev s) (h : Transition s q t)\n    (hgp : p.overflow ≠ 0) (hg : s.overflow ≠ 0) :\n    Int.ofNat (emit s q t.high) =\n      (Int.ofNat q)+(Int.ofNat qprev)+(Int.ofNat s.low)+(Int.ofNat s.high)\n        -10*((Int.ofNat t.low)+(Int.ofNat p.high)) := by\n  have hl := liftLow h\n  have hh := liftHigh hp\n  have hd := delayDigit hp hgp\n  simp only [emit,hg,if_false,hd,Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ntheorem grow_emit_head_int (s t : State) (q : Nat)\n    (h : Transition s q t) (hg : s = initial 1) :\n    Int.ofNat (emit s q t.high) =\n      (Int.ofNat q)+(Int.ofNat s.low)-10*(Int.ofNat t.low)+1 := by\n  have hl := liftLow h\n  have hz : s.overflow ≠ 0 := by rw [hg]; decide\n  have hd : s.delay.toNat = 1 := by rw [hg]; decide\n  simp only [emit,hz,if_false,hd,Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ndef forcing (p : Nat → Nat → State) (g : Nat → Bool) (t i : Nat) : Int :=\n  if g t then\n    if i=0 then Int.ofNat (p t i).low - 10 * Int.ofNat (p t (i+1)).low + 1\n    else Int.ofNat (p t i).low + Int.ofNat (p t i).high -\n          10 * (Int.ofNat (p t (i+1)).low + Int.ofNat (p t (i-1)).high)\n  else Int.ofNat (p t i).low + Int.ofNat (p t (i+1)).high -\n        10 * (Int.ofNat (p t (i+1)).low + Int.ofNat (p t i).high)\n\ntheorem physical_same_period\n    (q : Nat → Nat → Nat) (p : Nat → Nat → State) (g : Nat → Bool) (P : Nat)\n    (htr : ∀ t i, Transition (p t i) (q t i) (p t (i+1)))\n    (hout : ∀ t i, q (t+1) i = emit (p t i) (q t i) (p t (i+1)).high)\n    (hhead : ∀ t, p t 0 = initial (if g t then 1 else 0))\n    (hov : ∀ t i, (p t i).overflow = if g t then 1 else 0)\n    (hg : ∀ t, g (t+P) = g t)\n    (hl : ∀ t i, (p (t+P) i).low = (p t i).low)\n    (hh : ∀ t i, (p (t+P) i).high = (p t i).high)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false) :\n    ∀ t i, q (t+P) i = q t i := by\n  have hbound : ∀ t i, 0 ≤ Int.ofNat (q t i) ∧ Int.ofNat (q t i) ≤ 18 := by\n    intro t i\n    have hb := (htr t i).1\n    simp only [Int.ofNat_eq_coe]\n    omega\n  have hfp : ∀ t i, forcing p g (t+P) i = forcing p g t i := by\n    intro t i\n    unfold forcing\n    rw [hg t]\n    simp only [hl,hh]\n  have hstep : ∀ t i, Int.ofNat (q (t+1) i) =\n      (if g t then Int.ofNat (q t i) +\n        (if i=0 then 0 else Int.ofNat (q t (i-1)))\n        else 2 * Int.ofNat (q t i)) + forcing p g t i := by\n    intro t i\n    rw [hout t i]\n    cases hgt : g t\n    · have ho := hov t i\n      simp [hgt] at ho\n      have h := flat_emit_int _ _ _ (htr t i) ho\n      simp [forcing,hgt]\n      simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n      omega\n    · by_cases hi : i=0\n      · subst i\n        have h0 := hhead t\n        simp [hgt] at h0\n        have h := grow_emit_head_int _ _ _ (htr t 0) h0\n        simp [forcing,hgt]\n        simp only [Nat.zero_add,Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n      · have he : i-1+1=i := by omega\n        have hp := htr t (i-1)\n        rw [he] at hp\n        have ho := hov t i\n        have ho' := hov t (i-1)\n        simp [hgt] at ho ho'\n        have hg0 : (p t i).overflow ≠ 0 := by omega\n        have hg1 : (p t (i-1)).overflow ≠ 0 := by omega\n        have h := grow_emit_inner_int _ _ _ _ _ hp (htr t i) hg1 hg0\n        simp [forcing,hgt,hi]\n        simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n  intro t i\n  have hz := periodic_coefficients_of_forcing\n    (fun t i => Int.ofNat (q t i)) (forcing p g) g P 18 hbound hg hfp hf hstep t i\n  simp only [Int.ofNat_eq_coe] at hz\n  omega\n\n#print axioms Fusion196.PeriodicCarryForcingPhysical.flat_emit_int\n#print axioms Fusion196.PeriodicCarryForcingPhysical.grow_emit_inner_int\n#print axioms Fusion196.PeriodicCarryForcingPhysical.grow_emit_head_int\n#print axioms Fusion196.PeriodicCarryForcingPhysical.physical_same_period\nend Fusion196.PeriodicCarryForcingPhysical\n",
+      "after_utf8": "import P196.Automata.FoldedTransducer.ExactGraph.TransducerDefs\nimport P196.DigitCarry.PeriodicForcing.Arithmetic\n\n/-! Physical ordinary-column adapter to periodic forcing.\n    Only low/high carry bits need be periodic; the pending digit\n    is reconstructed from the preceding genuine transition. -/\nnamespace Fusion196.PeriodicCarryForcingPhysical\nopen Agent107.FoldedTransducer\nopen Fusion196.PeriodicCarryForcing\nset_option autoImplicit false\nset_option warningAsError true\n\nprivate theorem lowDiv {s t : State} {q : Nat}\n    (h : Transition s q t) : t.low = (q+s.low)/10 := by\n  rcases h with ⟨_, _, _, _, h⟩\n  rw [h]\n  rfl\n\nprivate theorem highDiv {s t : State} {q : Nat}\n    (h : Transition s q t) : (q+t.high)/10 = s.high := by\n  exact h.2.2.2.1\n\nprivate theorem delayDigit {s t : State} {q : Nat}\n    (h : Transition s q t) (hg : s.overflow ≠ 0) :\n    t.delay.toNat = (q+t.high)%10 := by\n  rcases h with ⟨_, _, _, _, h⟩\n  have hd : t.delay = Int.ofNat ((q+t.high)%10) := by\n    rw [h]\n    simp only [nextState,hg,if_false]\n  rw [hd,Int.ofNat_eq_coe,Int.toNat_ofNat]\n\nprivate theorem liftLow {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    (Int.ofNat ((q+s.low)%10)) =\n      (Int.ofNat q)+(Int.ofNat s.low)-10*(Int.ofNat t.low) := by\n  have hh : (q+s.low)%10 + 10*t.low = q+s.low := by\n    rw [lowDiv h]\n    exact Nat.mod_add_div _ _\n  simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\nprivate theorem liftHigh {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    (Int.ofNat ((q+t.high)%10)) =\n      (Int.ofNat q)+(Int.ofNat t.high)-10*(Int.ofNat s.high) := by\n  have hh : (q+t.high)%10 + 10*s.high = q+t.high := by\n    rw [←highDiv h]\n    exact Nat.mod_add_div _ _\n  simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ntheorem flat_emit_int (s t : State) (q : Nat)\n    (h : Transition s q t) (hf : s.overflow = 0) :\n    Int.ofNat (emit s q t.high) =\n      2*(Int.ofNat q)+(Int.ofNat s.low)+(Int.ofNat t.high)\n        -10*((Int.ofNat t.low)+(Int.ofNat s.high)) := by\n  have hl := liftLow h\n  have hh := liftHigh h\n  simp only [emit,hf,if_true,Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ntheorem grow_emit_inner_int (p s t : State) (qprev q : Nat)\n    (hp : Transition p qprev s) (h : Transition s q t)\n    (hgp : p.overflow ≠ 0) (hg : s.overflow ≠ 0) :\n    Int.ofNat (emit s q t.high) =\n      (Int.ofNat q)+(Int.ofNat qprev)+(Int.ofNat s.low)+(Int.ofNat s.high)\n        -10*((Int.ofNat t.low)+(Int.ofNat p.high)) := by\n  have hl := liftLow h\n  have hh := liftHigh hp\n  have hd := delayDigit hp hgp\n  simp only [emit,hg,if_false,hd,Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ntheorem grow_emit_head_int (s t : State) (q : Nat)\n    (h : Transition s q t) (hg : s = initial 1) :\n    Int.ofNat (emit s q t.high) =\n      (Int.ofNat q)+(Int.ofNat s.low)-10*(Int.ofNat t.low)+1 := by\n  have hl := liftLow h\n  have hz : s.overflow ≠ 0 := by rw [hg]; decide\n  have hd : s.delay.toNat = 1 := by rw [hg]; decide\n  simp only [emit,hz,if_false,hd,Int.ofNat_eq_coe,Int.natCast_add] at *\n  omega\n\ndef forcing (p : Nat → Nat → State) (g : Nat → Bool) (t i : Nat) : Int :=\n  if g t then\n    if i=0 then Int.ofNat (p t i).low - 10 * Int.ofNat (p t (i+1)).low + 1\n    else Int.ofNat (p t i).low + Int.ofNat (p t i).high -\n          10 * (Int.ofNat (p t (i+1)).low + Int.ofNat (p t (i-1)).high)\n  else Int.ofNat (p t i).low + Int.ofNat (p t (i+1)).high -\n        10 * (Int.ofNat (p t (i+1)).low + Int.ofNat (p t i).high)\n\ntheorem physical_same_period\n    (q : Nat → Nat → Nat) (p : Nat → Nat → State) (g : Nat → Bool) (P : Nat)\n    (htr : ∀ t i, Transition (p t i) (q t i) (p t (i+1)))\n    (hout : ∀ t i, q (t+1) i = emit (p t i) (q t i) (p t (i+1)).high)\n    (hhead : ∀ t, p t 0 = initial (if g t then 1 else 0))\n    (hov : ∀ t i, (p t i).overflow = if g t then 1 else 0)\n    (hg : ∀ t, g (t+P) = g t)\n    (hl : ∀ t i, (p (t+P) i).low = (p t i).low)\n    (hh : ∀ t i, (p (t+P) i).high = (p t i).high)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false) :\n    ∀ t i, q (t+P) i = q t i := by\n  have hbound : ∀ t i, 0 ≤ Int.ofNat (q t i) ∧ Int.ofNat (q t i) ≤ 18 := by\n    intro t i\n    have hb := (htr t i).1\n    simp only [Int.ofNat_eq_coe]\n    omega\n  have hfp : ∀ t i, forcing p g (t+P) i = forcing p g t i := by\n    intro t i\n    unfold forcing\n    rw [hg t]\n    simp only [hl,hh]\n  have hstep : ∀ t i, Int.ofNat (q (t+1) i) =\n      (if g t then Int.ofNat (q t i) +\n        (if i=0 then 0 else Int.ofNat (q t (i-1)))\n        else 2 * Int.ofNat (q t i)) + forcing p g t i := by\n    intro t i\n    rw [hout t i]\n    cases hgt : g t\n    · have ho := hov t i\n      simp [hgt] at ho\n      have h := flat_emit_int _ _ _ (htr t i) ho\n      simp [forcing,hgt]\n      simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n      omega\n    · by_cases hi : i=0\n      · subst i\n        have h0 := hhead t\n        simp [hgt] at h0\n        have h := grow_emit_head_int _ _ _ (htr t 0) h0\n        simp [forcing,hgt]\n        simp only [Nat.zero_add,Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n      · have he : i-1+1=i := by omega\n        have hp := htr t (i-1)\n        rw [he] at hp\n        have ho := hov t i\n        have ho' := hov t (i-1)\n        simp [hgt] at ho ho'\n        have hg0 : (p t i).overflow ≠ 0 := by omega\n        have hg1 : (p t (i-1)).overflow ≠ 0 := by omega\n        have h := grow_emit_inner_int _ _ _ _ _ hp (htr t i) hg1 hg0\n        simp [forcing,hgt,hi]\n        simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n  intro t i\n  have hz := periodic_coefficients_of_forcing\n    (fun t i => Int.ofNat (q t i)) (forcing p g) g P 18 hbound hg hfp hf hstep t i\n  simp only [Int.ofNat_eq_coe] at hz\n  omega\n\n#print axioms Fusion196.PeriodicCarryForcingPhysical.flat_emit_int\n#print axioms Fusion196.PeriodicCarryForcingPhysical.grow_emit_inner_int\n#print axioms Fusion196.PeriodicCarryForcingPhysical.grow_emit_head_int\n#print axioms Fusion196.PeriodicCarryForcingPhysical.physical_same_period\nend Fusion196.PeriodicCarryForcingPhysical\n",
+      "spans": [
+        {
+          "offset": 0,
+          "byte_offset": 0,
+          "before": "import P196.FoldedCarryTransducer.Definitions\n",
+          "after": "import P196.Automata.FoldedTransducer.ExactGraph.TransducerDefs\n"
+        },
+        {
+          "offset": 46,
+          "byte_offset": 46,
+          "before": "import P196.RepunitQuotients.PeriodicCarryForcing\n",
+          "after": "import P196.DigitCarry.PeriodicForcing.Arithmetic\n"
+        }
+      ],
+      "inverse_spans": [
+        {
+          "offset": 0,
+          "before": "import P196.Automata.FoldedTransducer.ExactGraph.TransducerDefs\n",
+          "after": "import P196.FoldedCarryTransducer.Definitions\n"
+        },
+        {
+          "offset": 64,
+          "before": "import P196.DigitCarry.PeriodicForcing.Arithmetic\n",
+          "after": "import P196.RepunitQuotients.PeriodicCarryForcing\n"
+        }
+      ],
+      "complete_declaration_headers": [
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.lowDiv",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem lowDiv {s t : State} {q : Nat}\n    (h : Transition s q t) : t.low = (q+s.low)/10 :=",
+          "identity": {
+            "bytes": 99,
+            "sha256": "11561e029028a4a93b93896b1783e8c8fb38f5b49a5bb86715b168b6eb6095a6",
+            "git_blob": "a293bf22326d6824dff48dd037169d2b29536f72"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.highDiv",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem highDiv {s t : State} {q : Nat}\n    (h : Transition s q t) : (q+t.high)/10 = s.high :=",
+          "identity": {
+            "bytes": 102,
+            "sha256": "26d043c16cd957082b370b6fd47818777b991b6b5bf66fddc4c169b5f9efaa6a",
+            "git_blob": "444593ba72fa891e1bd5790c6ebfe4545f56544e"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.delayDigit",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem delayDigit {s t : State} {q : Nat}\n    (h : Transition s q t) (hg : s.overflow ≠ 0) :\n    t.delay.toNat = (q+t.high)%10 :=",
+          "identity": {
+            "bytes": 140,
+            "sha256": "a4066f49cf126e637c55aadd0a73dbd8b2b4286f772463b935912f16a29dd2df",
+            "git_blob": "c1d779b68ce62be5a7a7ff5d88e0995dd0048525"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.liftLow",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem liftLow {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    (Int.ofNat ((q+s.low)%10)) =\n      (Int.ofNat q)+(Int.ofNat s.low)-10*(Int.ofNat t.low) :=",
+          "identity": {
+            "bytes": 171,
+            "sha256": "8920614d5824cc46a1b020cdedac5e6f3c1088358b5b9e8a810bbd4a919851b3",
+            "git_blob": "9cf4fbe5ce2cbaefa7cf76ddfebf50c937c62cac"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.liftHigh",
+          "kind": "theorem",
+          "private": true,
+          "prefix": "private theorem liftHigh {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    (Int.ofNat ((q+t.high)%10)) =\n      (Int.ofNat q)+(Int.ofNat t.high)-10*(Int.ofNat s.high) :=",
+          "identity": {
+            "bytes": 175,
+            "sha256": "ee61b5fb2f4791c97301fbf596cc407f1a7312bca88bd94a14b28d0eea08a0f2",
+            "git_blob": "cf098e8d0d302216fb54c39a33e3ed685025a3fb"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.flat_emit_int",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem flat_emit_int (s t : State) (q : Nat)\n    (h : Transition s q t) (hf : s.overflow = 0) :\n    Int.ofNat (emit s q t.high) =\n      2*(Int.ofNat q)+(Int.ofNat s.low)+(Int.ofNat t.high)\n        -10*((Int.ofNat t.low)+(Int.ofNat s.high)) :=",
+          "identity": {
+            "bytes": 243,
+            "sha256": "76ca2610d26500b82afce96cbcea25764a86428bd2266c73c026041380ef9916",
+            "git_blob": "804e0afe2ed08c79db4a3aea29dea3fcdefffa29"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.grow_emit_inner_int",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem grow_emit_inner_int (p s t : State) (qprev q : Nat)\n    (hp : Transition p qprev s) (h : Transition s q t)\n    (hgp : p.overflow ≠ 0) (hg : s.overflow ≠ 0) :\n    Int.ofNat (emit s q t.high) =\n      (Int.ofNat q)+(Int.ofNat qprev)+(Int.ofNat s.low)+(Int.ofNat s.high)\n        -10*((Int.ofNat t.low)+(Int.ofNat p.high)) :=",
+          "identity": {
+            "bytes": 332,
+            "sha256": "47aa1aa792a860d43fe7aee8e634313f42f9295dc3a57068f1c36ecae53429b8",
+            "git_blob": "e969486d055752c3d5350524099a5e8c702f2928"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.grow_emit_head_int",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem grow_emit_head_int (s t : State) (q : Nat)\n    (h : Transition s q t) (hg : s = initial 1) :\n    Int.ofNat (emit s q t.high) =\n      (Int.ofNat q)+(Int.ofNat s.low)-10*(Int.ofNat t.low)+1 :=",
+          "identity": {
+            "bytes": 198,
+            "sha256": "7e2416c8620b7dd1b800b54de417aefb58ba552f3548cb32549cde28ecb99c7d",
+            "git_blob": "61c753977cf9daa19b6e775ac66a30c7d2c3556e"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.forcing",
+          "kind": "def",
+          "private": false,
+          "prefix": "def forcing (p : Nat → Nat → State) (g : Nat → Bool) (t i : Nat) : Int :=",
+          "identity": {
+            "bytes": 79,
+            "sha256": "5a66515d44d181a3f555bf710942ff7d3b2360c69bd4930a9a93e1c1f1711972",
+            "git_blob": "3178d34a3f569d936c41f062e03b8c5400cf2de9"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPhysical.physical_same_period",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem physical_same_period\n    (q : Nat → Nat → Nat) (p : Nat → Nat → State) (g : Nat → Bool) (P : Nat)\n    (htr : ∀ t i, Transition (p t i) (q t i) (p t (i+1)))\n    (hout : ∀ t i, q (t+1) i = emit (p t i) (q t i) (p t (i+1)).high)\n    (hhead : ∀ t, p t 0 = initial (if g t then 1 else 0))\n    (hov : ∀ t i, (p t i).overflow = if g t then 1 else 0)\n    (hg : ∀ t, g (t+P) = g t)\n    (hl : ∀ t i, (p (t+P) i).low = (p t i).low)\n    (hh : ∀ t i, (p (t+P) i).high = (p t i).high)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false) :\n    ∀ t i, q (t+P) i = q t i :=",
+          "identity": {
+            "bytes": 593,
+            "sha256": "9907f8f84a4a26a88162b7701db126b2d0785062d2ae6e5b23a5d149c0a35c3d",
+            "git_blob": "31006f0a6314e9a223fa34ea541b01f7cd7fb184"
+          }
+        }
+      ],
+      "original_axiom_queries": [
+        "Fusion196.PeriodicCarryForcingPhysical.flat_emit_int",
+        "Fusion196.PeriodicCarryForcingPhysical.grow_emit_inner_int",
+        "Fusion196.PeriodicCarryForcingPhysical.grow_emit_head_int",
+        "Fusion196.PeriodicCarryForcingPhysical.physical_same_period"
+      ],
+      "all_non_import_bytes_literal": true
+    },
+    {
+      "original_path": "lean/P196/RepunitQuotients/PeriodicCarryForcingPrefix.lean",
+      "canonical_path": "lean/P196/DigitCarry/PeriodicForcing/Prefix.lean",
+      "before": {
+        "bytes": 5907,
+        "sha256": "41c3f0fa1b650eed91222c9f3ad777db4be8bf29f02485dbef1327f613b63103",
+        "git_blob": "5c054cbf19bdd09685c043a55df81546568d5520"
+      },
+      "after": {
+        "bytes": 5897,
+        "sha256": "e8fa09a309e4a7a96a947b913cfd191e36c374609d96da1f2e4277b0d948323f",
+        "git_blob": "fc49b9fce5b02376b22186e7380a3a4674777164"
+      },
+      "before_utf8": "import P196.RepunitQuotients.PeriodicCarryForcingPhysical\n\n/-! Finite-prefix version: no hypotheses on columns beyond the\n    specified fixed cut. A true developing center may lie arbitrarily\n    farther inward. This still requires genuine original transitions\n    at every retained column and a periodic full carry waveform. -/\nnamespace Fusion196.PeriodicCarryForcingPrefix\nopen Fusion196.PeriodicCarryForcing\nopen Fusion196.PeriodicCarryForcingPhysical\nopen Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option warningAsError true\n\ntheorem triangular_difference_zero_prefix\n    (D : Nat → Nat → Int) (g : Nat → Bool) (B K : Nat)\n    (hb : ∀ t i, i<K → -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int))\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, i<K → D (t+1) i =\n      if g t then D t i + (if i = 0 then 0 else D t (i-1))\n      else 2 * D t i) :\n    ∀ i, i<K → ∀ t, D t i = 0 := by\n  intro i\n  induction i with\n  | zero =>\n    intro hi\n    apply bounded_doubling_zero (fun t => D t 0) B\n    · intro t\n      have h := hs t 0 hi\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg] using h\n    · intro t\n      obtain ⟨u, htu, hgu⟩ := hf t\n      exact ⟨u, htu, by simpa [hgu] using hs u 0 hi⟩\n    · exact fun t => hb t 0 hi\n  | succ i ih =>\n    intro hi\n    have hi' : i<K := by omega\n    have hz := ih hi'\n    apply bounded_doubling_zero (fun t => D t (i+1)) B\n    · intro t\n      have h := hs t (i+1) hi\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg,hz t] using h\n    · intro t\n      obtain ⟨u,htu,hgu⟩ := hf t\n      exact ⟨u,htu,by simpa [hgu] using hs u (i+1) hi⟩\n    · exact fun t => hb t (i+1) hi\n\ntheorem periodic_coefficients_prefix\n    (q b : Nat → Nat → Int) (g : Nat → Bool) (P B K : Nat)\n    (hq : ∀ t i, i<K → 0 ≤ q t i ∧ q t i ≤ (B : Int))\n    (hg : ∀ t, g (t+P) = g t)\n    (hc : ∀ t i, i<K → b (t+P) i = b t i)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, i<K → q (t+1) i =\n      (if g t then q t i + (if i = 0 then 0 else q t (i-1))\n        else 2 * q t i) + b t i) :\n    ∀ t i, i<K → q (t+P) i = q t i := by\n  let D := fun t i => q (t+P) i - q t i\n  have hb : ∀ t i, i<K → -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int) := by\n    intro t i hi\n    have h1 := hq (t+P) i hi\n    have h0 := hq t i hi\n    dsimp [D]\n    omega\n  have hd : ∀ t i, i<K → D (t+1) i =\n      if g t then D t i + (if i=0 then 0 else D t (i-1))\n      else 2 * D t i := by\n    intro t i hi\n    have h1 := hs (t+P) i hi\n    have h0 := hs t i hi\n    rw [hg t,hc t i hi] at h1\n    have ht : t+1+P = t+P+1 := by omega\n    dsimp [D]\n    rw [ht]\n    cases hgt : g t\n    · simp [hgt] at h1 h0 ⊢\n      omega\n    · by_cases h0i : i=0\n      · subst i\n        simp [hgt] at h1 h0 ⊢\n        omega\n      · simp [hgt,h0i] at h1 h0 ⊢\n        omega\n  intro t i hi\n  have hz := triangular_difference_zero_prefix D g B K hb hf hd i hi t\n  dsimp [D] at hz\n  omega\n\ntheorem physical_prefix_same_period\n    (q : Nat → Nat → Nat) (p : Nat → Nat → State) (g : Nat → Bool) (P K : Nat)\n    (htr : ∀ t i, i<K → Transition (p t i) (q t i) (p t (i+1)))\n    (hout : ∀ t i, i<K → q (t+1) i = emit (p t i) (q t i) (p t (i+1)).high)\n    (hhead : ∀ t, p t 0 = initial (if g t then 1 else 0))\n    (hov : ∀ t i, i<K → (p t i).overflow = if g t then 1 else 0)\n    (hg : ∀ t, g (t+P) = g t)\n    (hl : ∀ t i, i≤K → (p (t+P) i).low = (p t i).low)\n    (hh : ∀ t i, i≤K → (p (t+P) i).high = (p t i).high)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false) :\n    ∀ t i, i<K → q (t+P) i = q t i := by\n  have hbound : ∀ t i, i<K → 0 ≤ Int.ofNat (q t i) ∧ Int.ofNat (q t i) ≤ 18 := by\n    intro t i hi\n    have hb := (htr t i hi).1\n    simp only [Int.ofNat_eq_coe]\n    omega\n  have hfp : ∀ t i, i<K → forcing p g (t+P) i = forcing p g t i := by\n    intro t i hi\n    have h0 : i≤K := by omega\n    have h1 : i+1≤K := by omega\n    have hm : i-1≤K := by omega\n    unfold forcing\n    rw [hg t]\n    simp only [hl t i h0,hl t (i+1) h1,hh t i h0,hh t (i+1) h1,hh t (i-1) hm]\n  have hstep : ∀ t i, i<K → Int.ofNat (q (t+1) i) =\n      (if g t then Int.ofNat (q t i) +\n        (if i=0 then 0 else Int.ofNat (q t (i-1)))\n        else 2 * Int.ofNat (q t i)) + forcing p g t i := by\n    intro t i hi\n    rw [hout t i hi]\n    cases hgt : g t\n    · have ho := hov t i hi\n      simp [hgt] at ho\n      have h := flat_emit_int _ _ _ (htr t i hi) ho\n      simp [forcing,hgt]\n      simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n      omega\n    · by_cases h0i : i=0\n      · subst i\n        have h0 := hhead t\n        simp [hgt] at h0\n        have h := grow_emit_head_int _ _ _ (htr t 0 hi) h0\n        simp [forcing,hgt]\n        simp only [Nat.zero_add,Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n      · have he : i-1+1=i := by omega\n        have hm : i-1<K := by omega\n        have hp := htr t (i-1) hm\n        rw [he] at hp\n        have ho := hov t i hi\n        have ho' := hov t (i-1) hm\n        simp [hgt] at ho ho'\n        have hg0 : (p t i).overflow ≠ 0 := by omega\n        have hg1 : (p t (i-1)).overflow ≠ 0 := by omega\n        have h := grow_emit_inner_int _ _ _ _ _ hp (htr t i hi) hg1 hg0\n        simp [forcing,hgt,h0i]\n        simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n  intro t i hi\n  have hz := periodic_coefficients_prefix\n    (fun t i => Int.ofNat (q t i)) (forcing p g) g P 18 K hbound hg hfp hf hstep t i hi\n  simp only [Int.ofNat_eq_coe] at hz\n  omega\n\n#print axioms Fusion196.PeriodicCarryForcingPrefix.triangular_difference_zero_prefix\n#print axioms Fusion196.PeriodicCarryForcingPrefix.periodic_coefficients_prefix\n#print axioms Fusion196.PeriodicCarryForcingPrefix.physical_prefix_same_period\nend Fusion196.PeriodicCarryForcingPrefix\n",
+      "after_utf8": "import P196.DigitCarry.PeriodicForcing.Physical\n\n/-! Finite-prefix version: no hypotheses on columns beyond the\n    specified fixed cut. A true developing center may lie arbitrarily\n    farther inward. This still requires genuine original transitions\n    at every retained column and a periodic full carry waveform. -/\nnamespace Fusion196.PeriodicCarryForcingPrefix\nopen Fusion196.PeriodicCarryForcing\nopen Fusion196.PeriodicCarryForcingPhysical\nopen Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option warningAsError true\n\ntheorem triangular_difference_zero_prefix\n    (D : Nat → Nat → Int) (g : Nat → Bool) (B K : Nat)\n    (hb : ∀ t i, i<K → -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int))\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, i<K → D (t+1) i =\n      if g t then D t i + (if i = 0 then 0 else D t (i-1))\n      else 2 * D t i) :\n    ∀ i, i<K → ∀ t, D t i = 0 := by\n  intro i\n  induction i with\n  | zero =>\n    intro hi\n    apply bounded_doubling_zero (fun t => D t 0) B\n    · intro t\n      have h := hs t 0 hi\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg] using h\n    · intro t\n      obtain ⟨u, htu, hgu⟩ := hf t\n      exact ⟨u, htu, by simpa [hgu] using hs u 0 hi⟩\n    · exact fun t => hb t 0 hi\n  | succ i ih =>\n    intro hi\n    have hi' : i<K := by omega\n    have hz := ih hi'\n    apply bounded_doubling_zero (fun t => D t (i+1)) B\n    · intro t\n      have h := hs t (i+1) hi\n      cases hg : g t\n      · right; simpa [hg] using h\n      · left; simpa [hg,hz t] using h\n    · intro t\n      obtain ⟨u,htu,hgu⟩ := hf t\n      exact ⟨u,htu,by simpa [hgu] using hs u (i+1) hi⟩\n    · exact fun t => hb t (i+1) hi\n\ntheorem periodic_coefficients_prefix\n    (q b : Nat → Nat → Int) (g : Nat → Bool) (P B K : Nat)\n    (hq : ∀ t i, i<K → 0 ≤ q t i ∧ q t i ≤ (B : Int))\n    (hg : ∀ t, g (t+P) = g t)\n    (hc : ∀ t i, i<K → b (t+P) i = b t i)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, i<K → q (t+1) i =\n      (if g t then q t i + (if i = 0 then 0 else q t (i-1))\n        else 2 * q t i) + b t i) :\n    ∀ t i, i<K → q (t+P) i = q t i := by\n  let D := fun t i => q (t+P) i - q t i\n  have hb : ∀ t i, i<K → -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int) := by\n    intro t i hi\n    have h1 := hq (t+P) i hi\n    have h0 := hq t i hi\n    dsimp [D]\n    omega\n  have hd : ∀ t i, i<K → D (t+1) i =\n      if g t then D t i + (if i=0 then 0 else D t (i-1))\n      else 2 * D t i := by\n    intro t i hi\n    have h1 := hs (t+P) i hi\n    have h0 := hs t i hi\n    rw [hg t,hc t i hi] at h1\n    have ht : t+1+P = t+P+1 := by omega\n    dsimp [D]\n    rw [ht]\n    cases hgt : g t\n    · simp [hgt] at h1 h0 ⊢\n      omega\n    · by_cases h0i : i=0\n      · subst i\n        simp [hgt] at h1 h0 ⊢\n        omega\n      · simp [hgt,h0i] at h1 h0 ⊢\n        omega\n  intro t i hi\n  have hz := triangular_difference_zero_prefix D g B K hb hf hd i hi t\n  dsimp [D] at hz\n  omega\n\ntheorem physical_prefix_same_period\n    (q : Nat → Nat → Nat) (p : Nat → Nat → State) (g : Nat → Bool) (P K : Nat)\n    (htr : ∀ t i, i<K → Transition (p t i) (q t i) (p t (i+1)))\n    (hout : ∀ t i, i<K → q (t+1) i = emit (p t i) (q t i) (p t (i+1)).high)\n    (hhead : ∀ t, p t 0 = initial (if g t then 1 else 0))\n    (hov : ∀ t i, i<K → (p t i).overflow = if g t then 1 else 0)\n    (hg : ∀ t, g (t+P) = g t)\n    (hl : ∀ t i, i≤K → (p (t+P) i).low = (p t i).low)\n    (hh : ∀ t i, i≤K → (p (t+P) i).high = (p t i).high)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false) :\n    ∀ t i, i<K → q (t+P) i = q t i := by\n  have hbound : ∀ t i, i<K → 0 ≤ Int.ofNat (q t i) ∧ Int.ofNat (q t i) ≤ 18 := by\n    intro t i hi\n    have hb := (htr t i hi).1\n    simp only [Int.ofNat_eq_coe]\n    omega\n  have hfp : ∀ t i, i<K → forcing p g (t+P) i = forcing p g t i := by\n    intro t i hi\n    have h0 : i≤K := by omega\n    have h1 : i+1≤K := by omega\n    have hm : i-1≤K := by omega\n    unfold forcing\n    rw [hg t]\n    simp only [hl t i h0,hl t (i+1) h1,hh t i h0,hh t (i+1) h1,hh t (i-1) hm]\n  have hstep : ∀ t i, i<K → Int.ofNat (q (t+1) i) =\n      (if g t then Int.ofNat (q t i) +\n        (if i=0 then 0 else Int.ofNat (q t (i-1)))\n        else 2 * Int.ofNat (q t i)) + forcing p g t i := by\n    intro t i hi\n    rw [hout t i hi]\n    cases hgt : g t\n    · have ho := hov t i hi\n      simp [hgt] at ho\n      have h := flat_emit_int _ _ _ (htr t i hi) ho\n      simp [forcing,hgt]\n      simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n      omega\n    · by_cases h0i : i=0\n      · subst i\n        have h0 := hhead t\n        simp [hgt] at h0\n        have h := grow_emit_head_int _ _ _ (htr t 0 hi) h0\n        simp [forcing,hgt]\n        simp only [Nat.zero_add,Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n      · have he : i-1+1=i := by omega\n        have hm : i-1<K := by omega\n        have hp := htr t (i-1) hm\n        rw [he] at hp\n        have ho := hov t i hi\n        have ho' := hov t (i-1) hm\n        simp [hgt] at ho ho'\n        have hg0 : (p t i).overflow ≠ 0 := by omega\n        have hg1 : (p t (i-1)).overflow ≠ 0 := by omega\n        have h := grow_emit_inner_int _ _ _ _ _ hp (htr t i hi) hg1 hg0\n        simp [forcing,hgt,h0i]\n        simp only [Int.ofNat_eq_coe,Int.natCast_add] at *\n        omega\n  intro t i hi\n  have hz := periodic_coefficients_prefix\n    (fun t i => Int.ofNat (q t i)) (forcing p g) g P 18 K hbound hg hfp hf hstep t i hi\n  simp only [Int.ofNat_eq_coe] at hz\n  omega\n\n#print axioms Fusion196.PeriodicCarryForcingPrefix.triangular_difference_zero_prefix\n#print axioms Fusion196.PeriodicCarryForcingPrefix.periodic_coefficients_prefix\n#print axioms Fusion196.PeriodicCarryForcingPrefix.physical_prefix_same_period\nend Fusion196.PeriodicCarryForcingPrefix\n",
+      "spans": [
+        {
+          "offset": 0,
+          "byte_offset": 0,
+          "before": "import P196.RepunitQuotients.PeriodicCarryForcingPhysical\n",
+          "after": "import P196.DigitCarry.PeriodicForcing.Physical\n"
+        }
+      ],
+      "inverse_spans": [
+        {
+          "offset": 0,
+          "before": "import P196.DigitCarry.PeriodicForcing.Physical\n",
+          "after": "import P196.RepunitQuotients.PeriodicCarryForcingPhysical\n"
+        }
+      ],
+      "complete_declaration_headers": [
+        {
+          "name": "Fusion196.PeriodicCarryForcingPrefix.triangular_difference_zero_prefix",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem triangular_difference_zero_prefix\n    (D : Nat → Nat → Int) (g : Nat → Bool) (B K : Nat)\n    (hb : ∀ t i, i<K → -(B : Int) ≤ D t i ∧ D t i ≤ (B : Int))\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, i<K → D (t+1) i =\n      if g t then D t i + (if i = 0 then 0 else D t (i-1))\n      else 2 * D t i) :\n    ∀ i, i<K → ∀ t, D t i = 0 :=",
+          "identity": {
+            "bytes": 391,
+            "sha256": "e41158cf292dee58167addfcd6d30b4d592380668b93f8a444557e455d2fc738",
+            "git_blob": "b4b0128cf762c683c68c4f45211cff565e7bae97"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPrefix.periodic_coefficients_prefix",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem periodic_coefficients_prefix\n    (q b : Nat → Nat → Int) (g : Nat → Bool) (P B K : Nat)\n    (hq : ∀ t i, i<K → 0 ≤ q t i ∧ q t i ≤ (B : Int))\n    (hg : ∀ t, g (t+P) = g t)\n    (hc : ∀ t i, i<K → b (t+P) i = b t i)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false)\n    (hs : ∀ t i, i<K → q (t+1) i =\n      (if g t then q t i + (if i = 0 then 0 else q t (i-1))\n        else 2 * q t i) + b t i) :\n    ∀ t i, i<K → q (t+P) i = q t i :=",
+          "identity": {
+            "bytes": 474,
+            "sha256": "25b2067f3e0ed4a196cb52536f49ffc407ae0f22aa139fb3f1ca1a86bb8a4f00",
+            "git_blob": "6743c5e58579cf33839c93e85f418a273450b722"
+          }
+        },
+        {
+          "name": "Fusion196.PeriodicCarryForcingPrefix.physical_prefix_same_period",
+          "kind": "theorem",
+          "private": false,
+          "prefix": "theorem physical_prefix_same_period\n    (q : Nat → Nat → Nat) (p : Nat → Nat → State) (g : Nat → Bool) (P K : Nat)\n    (htr : ∀ t i, i<K → Transition (p t i) (q t i) (p t (i+1)))\n    (hout : ∀ t i, i<K → q (t+1) i = emit (p t i) (q t i) (p t (i+1)).high)\n    (hhead : ∀ t, p t 0 = initial (if g t then 1 else 0))\n    (hov : ∀ t i, i<K → (p t i).overflow = if g t then 1 else 0)\n    (hg : ∀ t, g (t+P) = g t)\n    (hl : ∀ t i, i≤K → (p (t+P) i).low = (p t i).low)\n    (hh : ∀ t i, i≤K → (p (t+P) i).high = (p t i).high)\n    (hf : ∀ t, ∃ u : Nat, t ≤ u ∧ g u = false) :\n    ∀ t i, i<K → q (t+P) i = q t i :=",
+          "identity": {
+            "bytes": 654,
+            "sha256": "c557eee6a57e8f1dc2013462c12c5a8f0a4bac93ef0c89016ec02aa86416a24f",
+            "git_blob": "2c264a38d17f18d210f22401effddf2a295c5bb7"
+          }
+        }
+      ],
+      "original_axiom_queries": [
+        "Fusion196.PeriodicCarryForcingPrefix.triangular_difference_zero_prefix",
+        "Fusion196.PeriodicCarryForcingPrefix.periodic_coefficients_prefix",
+        "Fusion196.PeriodicCarryForcingPrefix.physical_prefix_same_period"
+      ],
+      "all_non_import_bytes_literal": true
+    }
+  ],
+  "new_registry_files": [
+    {
+      "path": "lean/registry.d/dynamics/repunit-quotients/moving-cuts/RepunitQuotientMovingCuts.json",
+      "identity": {
+        "bytes": 3703,
+        "sha256": "1432367f907968936236dd2484e4c61749a23c82c899ac5c72ee75df21cb47b4",
+        "git_blob": "6e2659613e11bd47e807c41eaf0380a2fb74f63f"
+      },
+      "complete_utf8": "{\n  \"RepunitQuotientMovingCuts\": {\n    \"id\": \"RepunitQuotientMovingCuts\",\n    \"title\": \"Conditional moving-cut reverse-add identities and safety\",\n    \"scope\": \"Preserves the exact two original sources: padded reverse-add block identities, normalized inner carry and moving-cut peel relations, and conditional nonpalindromicity of the next state under every stated bound and genuine carry equation. No orbit, global existence witness, or unconditional safety assertion is supplied. Current compilation, official same-object kernel replay and complete public declaration/axiom queries are separate required gates.\",\n    \"roots\": [\n      \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\"\n    ],\n    \"modules\": [\n      \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\"\n    ],\n    \"endpoints\": [\n      \"Fusion196.MovingCutComplement.actualInner\",\n      \"Fusion196.MovingCutComplement.innerResidue\",\n      \"Fusion196.MovingCutComplement.inner_carry\",\n      \"Fusion196.MovingCutComplement.inner_next\",\n      \"Fusion196.MovingCutComplement.nextK\",\n      \"Fusion196.MovingCutComplement.normalized_step\",\n      \"Fusion196.MovingCutComplement.num\",\n      \"Fusion196.MovingCutComplement.peel_charges\",\n      \"Fusion196.MovingCutComplement.peel_num\",\n      \"Fusion196.MovingCutComplement.peel_rev\",\n      \"Fusion196.MovingCutComplement.step_blocks\",\n      \"Fusion196.MovingCutComplement.step_carries\",\n      \"Fusion196.MovingCutSafety.next_nonpal\",\n      \"Fusion196.MovingCutSafety.num\",\n      \"Fusion196.MovingCutSafety.reverse_top_lower\",\n      \"Fusion196.MovingCutSafety.reverse_unit\",\n      \"Fusion196.MovingCutSafety.sum_low\",\n      \"Fusion196.MovingCutSafety.top_value_lower\"\n    ],\n    \"endpoint_modules\": {\n      \"Fusion196.MovingCutComplement.actualInner\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.innerResidue\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.inner_carry\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.inner_next\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.nextK\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.normalized_step\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.num\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.peel_charges\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.peel_num\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.peel_rev\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.step_blocks\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutComplement.step_carries\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Complement\",\n      \"Fusion196.MovingCutSafety.next_nonpal\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\",\n      \"Fusion196.MovingCutSafety.num\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\",\n      \"Fusion196.MovingCutSafety.reverse_top_lower\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\",\n      \"Fusion196.MovingCutSafety.reverse_unit\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\",\n      \"Fusion196.MovingCutSafety.sum_low\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\",\n      \"Fusion196.MovingCutSafety.top_value_lower\": \"P196.Dynamics.RepunitQuotients.MovingCuts.Safety\"\n    }\n  }\n}\n"
+    },
+    {
+      "path": "lean/registry.d/digit-carry/periodic-forcing/DigitCarryPeriodicForcing.json",
+      "identity": {
+        "bytes": 3133,
+        "sha256": "ea4793c132f374c73f25c463342e5f0b3ff1c76bed47541993a85dd2a47db4a8",
+        "git_blob": "50db80276884133c7373ffd465e2d4de4ba781b4"
+      },
+      "complete_utf8": "{\n  \"DigitCarryPeriodicForcing\": {\n    \"id\": \"DigitCarryPeriodicForcing\",\n    \"title\": \"Bounded periodic carry forcing and fixed-prefix propagation\",\n    \"scope\": \"Preserves the exact three original sources: bounded difference and triangular forcing arguments; a genuine folded-carry transition adapter; and a fixed finite-prefix version. Periodicity retains the stated coefficient bounds, infinitely many flat steps, periodic growth and forcing or full carry-waveform hypotheses. The prefix result quantifies only through the fixed cut; no true-center acceptance or unconditional trajectory is supplied. Current compilation, official same-object kernel replay and complete public declaration/axiom queries remain separately required.\",\n    \"roots\": [\n      \"P196.DigitCarry.PeriodicForcing.Arithmetic\",\n      \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"P196.DigitCarry.PeriodicForcing.Prefix\"\n    ],\n    \"modules\": [\n      \"P196.DigitCarry.PeriodicForcing.Arithmetic\",\n      \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"P196.DigitCarry.PeriodicForcing.Prefix\"\n    ],\n    \"endpoints\": [\n      \"Fusion196.PeriodicCarryForcing.bounded_doubling_zero\",\n      \"Fusion196.PeriodicCarryForcing.periodic_coefficients_of_forcing\",\n      \"Fusion196.PeriodicCarryForcing.triangular_difference_zero\",\n      \"Fusion196.PeriodicCarryForcingPhysical.flat_emit_int\",\n      \"Fusion196.PeriodicCarryForcingPhysical.forcing\",\n      \"Fusion196.PeriodicCarryForcingPhysical.grow_emit_head_int\",\n      \"Fusion196.PeriodicCarryForcingPhysical.grow_emit_inner_int\",\n      \"Fusion196.PeriodicCarryForcingPhysical.physical_same_period\",\n      \"Fusion196.PeriodicCarryForcingPrefix.periodic_coefficients_prefix\",\n      \"Fusion196.PeriodicCarryForcingPrefix.physical_prefix_same_period\",\n      \"Fusion196.PeriodicCarryForcingPrefix.triangular_difference_zero_prefix\"\n    ],\n    \"endpoint_modules\": {\n      \"Fusion196.PeriodicCarryForcing.bounded_doubling_zero\": \"P196.DigitCarry.PeriodicForcing.Arithmetic\",\n      \"Fusion196.PeriodicCarryForcing.periodic_coefficients_of_forcing\": \"P196.DigitCarry.PeriodicForcing.Arithmetic\",\n      \"Fusion196.PeriodicCarryForcing.triangular_difference_zero\": \"P196.DigitCarry.PeriodicForcing.Arithmetic\",\n      \"Fusion196.PeriodicCarryForcingPhysical.flat_emit_int\": \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"Fusion196.PeriodicCarryForcingPhysical.forcing\": \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"Fusion196.PeriodicCarryForcingPhysical.grow_emit_head_int\": \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"Fusion196.PeriodicCarryForcingPhysical.grow_emit_inner_int\": \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"Fusion196.PeriodicCarryForcingPhysical.physical_same_period\": \"P196.DigitCarry.PeriodicForcing.Physical\",\n      \"Fusion196.PeriodicCarryForcingPrefix.periodic_coefficients_prefix\": \"P196.DigitCarry.PeriodicForcing.Prefix\",\n      \"Fusion196.PeriodicCarryForcingPrefix.physical_prefix_same_period\": \"P196.DigitCarry.PeriodicForcing.Prefix\",\n      \"Fusion196.PeriodicCarryForcingPrefix.triangular_difference_zero_prefix\": \"P196.DigitCarry.PeriodicForcing.Prefix\"\n    }\n  }\n}\n"
+    }
+  ],
+  "all_original_source_bytes_retained": true
+}

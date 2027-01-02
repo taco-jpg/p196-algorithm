@@ -1,0 +1,53 @@
+return function(H,T,INPUTraw,rawByRole){
+"use strict";const I=JSON.parse(INPUTraw);let conditions=0;
+function ok(v,m){conditions++;if(!v)throw Error(m);}
+function eq(a,b,m){ok(JSON.stringify(a)===JSON.stringify(b),m);}
+function pin(raw,p,m){ok(typeof raw==="string",m+":raw");const q=H.pin(raw);ok(q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256,m+":pin");}
+function path(p){return typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&!p.split("/").some(x=>x==="."||x==="..")&&!/[\0\r\n]/.test(p);}
+for(const r of I.inputs)pin(rawByRole[r.role],r.pin,r.role);
+const get=r=>JSON.parse(rawByRole[r]),D=get("endpoint"),E=get("endpoint_result"),P=get("placements"),N=get("navigation"),A=get("newer350_placements");
+eq(D.before,I.interval.base,"endpoint before");eq(D.after,I.interval.target,"endpoint after");
+ok(D.queue.length===0&&D.changes.length===3391&&D.directories.length===405,"closed endpoint descriptor");
+eq(E.before,D.before,"prior before");eq(E.after,D.after,"prior after");eq(E.counts,{A:3388,M:3,D:0},"prior endpoint counts");
+ok(E.status==="PASS_COMPLETE_ORIGINAL_TREE_DELTA"&&E.condition_count===20811,"qualified antecedent result");
+for(let j=0;j<2;j++){const r=D.commit_providers[j];pin(r.complete_provider_utf8,r.identity,"native commit");const b=JSON.parse(r.complete_provider_utf8),s=j===0?D.before:D.after;ok(b.sha===s.commit&&b.tree.sha===s.tree,"native commit/root");}
+eq(P.interval,I.interval,"table interval");eq(P.candidate,N.candidate,"navigation candidate");eq(P.candidate,I.candidate,"candidate input");
+const totals={A:0,M:0,D:0},ops=new Map();
+for(const o of D.changes){ok(path(o.path)&&Object.hasOwn(totals,o.kind)&&!ops.has(o.path),"original operation");ops.set(o.path,o);totals[o.kind]++;for(const x of[o.before,o.after])if(x)ok(x.type==="blob"&&["100644","100755"].includes(x.mode)&&/^[0-9a-f]{40}$/.test(x.sha)&&Number.isInteger(x.size)&&x.size>=0,"original tuple");ok(o.kind==="A"?o.before===null&&!!o.after:o.kind==="M"?!!o.before&&!!o.after:!!o.before&&o.after===null,"operation shape");}
+eq(totals,{A:3388,M:3,D:0},"all endpoint totals");
+const research=D.changes.filter(o=>o.path.startsWith("research/"));
+ok(research.length===3372&&research.filter(o=>o.path.startsWith("research/checkpoints/")).length===3367&&research.filter(o=>o.path.startsWith("research/peers/")).length===5,"exact research domain");
+const other=D.changes.filter(o=>!o.path.startsWith("research/"));ok(other.length===19&&other.filter(o=>o.path.startsWith("lean/")).length===3&&other.filter(o=>o.path.startsWith(".github/workflows/")).length===16,"unrouted separate domains");
+const trees=N.complete_native_entry_arrays;
+for(const[sha,es]of Object.entries(trees))ok(T(H,es).sha===sha,"complete current native tree");
+for(const r of N.complete_provider_observations){pin(r.complete_provider_utf8,r.identity,"native provider");const b=JSON.parse(r.complete_provider_utf8);ok(b.truncated===false&&T(H,b.tree).sha===b.sha,"native provider complete");}
+pin(N.research_readme.complete_source_utf8,N.research_readme.pin,"research README");
+const rr=trees[I.candidate.tree].find(e=>e.path==="research"&&e.type==="tree");ok(!!rr&&trees[rr.sha].find(e=>e.path==="README.md")?.sha===N.research_readme.pin.git_blob,"README membership");
+const sources=new Map();for(const role of I.source_pack_roles)for(const r of get(role).records){pin(r.complete_source_utf8,r.pin,"original source");ok(!sources.has(r.pin.git_blob),"unique selected body");sources.set(r.pin.git_blob,r);}
+ok(sources.size===144,"selected original body count");
+function anchor(a,to){let sha=I.candidate.tree,p="";for(const c of a.chain){ok(c.tree===sha&&Array.isArray(trees[sha]),"anchor tree");const e=trees[sha].find(e=>e.path===c.entry.path);ok(!!e&&e.type==="tree","anchor entry");eq([e.path,e.mode,e.type,e.sha],[c.entry.path,c.entry.mode,c.entry.type,c.entry.sha],"anchor tuple");p+=(p?"/":"")+e.path;sha=e.sha;}ok(p===a.path&&sha===a.tree&&to.startsWith(p+"/"),"anchor endpoint");ok(a.descendant_presence==="NOT_INFERRED_BEYOND_COMPLETE_PARENT_ENTRIES","anchor limit");}
+function hit(o,r){return r.match_kind==="exact"?o.path===r.original_prefix:o.path.startsWith(r.original_prefix);}
+ok(P.rows.length===123&&P.overrides.length===51,"table sizes");const consumed=new Set(),usedSources=new Set(),originals=new Set(),shared=new Map(A.rows.map(r=>[r.original_prefix,r]));let sharedCount=0;
+const byGroup=new Map();
+for(let i=0;i<P.rows.length;i++){const r=P.rows[i];ok(r.group_index===i&&["prefix","exact"].includes(r.match_kind)&&!originals.has(r.original_prefix),"ordered unique group");originals.add(r.original_prefix);
+ok(path(r.original_prefix)&&path(r.proposed_prefix)&&/^research\/(?:automata|boundaries|digit-carry|dynamics|orbit196)\//.test(r.proposed_prefix),"subject path");
+ok(!["494839","root361","2fda","20270101","2027-01-01","/checkpoints/"].some(s=>r.proposed_prefix.includes(s)),"canonical package naming");
+if(r.match_kind==="prefix")ok(r.original_prefix.endsWith("/")&&r.proposed_prefix.endsWith("/"),"prefix delimiters");else ok([53,60,114].includes(i),"exact original file");
+const os=research.filter(o=>hit(o,r));ok(os.length>0,"nonempty group");byGroup.set(i,os);const c={A:0,M:0,D:0};for(const o of os){ok(!consumed.has(o.path),"single group membership");consumed.add(o.path);c[o.kind]++;}eq(c,r.endpoint_counts,"group counts");
+ok(r.placement_status==="PROPOSED_SUBJECT_PLACEMENT"&&r.automatic_owner_admission===null&&r.current_native_acceptance===null,"no authority promotion");
+ok(r.status_and_open_obligations.length>40&&r.supporting_sources.length>0,"source qualification");
+for(const e of r.supporting_sources){ok(hit({path:e.path},r),"evidence group");const o=ops.get(e.path),x=o?.after?.sha===e.pin.git_blob?o.after:o?.before;ok(!!x&&x.sha===e.pin.git_blob&&x.size===e.pin.bytes,"evidence original tuple");const s=sources.get(e.pin.git_blob);ok(!!s&&s.original_paths.includes(e.path),"evidence whole body");eq(s.pin,e.pin,"evidence pin");ok(typeof e.visible_scope==="string"&&e.visible_scope.length>0,"actual read scope");usedSources.add(e.pin.git_blob);}
+anchor(r.current_subject_anchor,r.proposed_prefix);
+if(shared.has(r.original_prefix)){sharedCount++;ok(shared.get(r.original_prefix).proposed_prefix===r.proposed_prefix,"same subject across fixed273/newer350");}
+}
+ok(consumed.size===research.length&&usedSources.size===sources.size&&sharedCount===10,"complete group/source/continuity coverage");
+const overrideKeys=new Set();
+for(const r of P.overrides){ok(Number.isInteger(r.group_index)&&r.group_index>=0&&r.group_index<123&&["prefix","exact"].includes(r.match_kind),"override type");const p=P.rows[r.group_index];ok(p.match_kind==="prefix"&&r.original.startsWith(p.original_prefix)&&!overrideKeys.has(r.original),"unique nested override");overrideKeys.add(r.original);ok(path(r.original)&&path(r.proposed)&&r.proposed.startsWith("research/")&&!r.proposed.includes("/checkpoints/"),"override subject");if(r.match_kind==="prefix")ok(r.original.endsWith("/")&&r.proposed.endsWith("/"),"override prefix");const hits=byGroup.get(r.group_index).filter(o=>r.match_kind==="exact"?o.path===r.original:o.path.startsWith(r.original));ok(hits.length===r.endpoint_occurrences&&hits.length>0,"override exact domain");anchor(r.current_subject_anchor,r.proposed);}
+const routes=[],dest=new Set(),counts={A:0,M:0,D:0};
+for(const row of P.rows)for(const op of byGroup.get(row.group_index)){const ms=P.overrides.filter(r=>r.group_index===row.group_index&&(r.match_kind==="exact"?op.path===r.original:op.path.startsWith(r.original))).sort((a,b)=>b.original.length-a.original.length);const r=ms[0],kind=r?.match_kind||row.match_kind,from=r?.original||row.original_prefix,to=r?.proposed||row.proposed_prefix,suffix=kind==="exact"?"":op.path.slice(from.length),target=to+suffix;
+ok(path(target)&&target.startsWith("research/")&&!dest.has(target),"unique nonactive logical path");dest.add(target);ok((kind==="exact"?from:from+target.slice(to.length))===op.path,"path inverse");ok(target!==op.path,"subject relocation");counts[op.kind]++;
+routes.push({group_index:row.group_index,original_path:op.path,logical_subject_path:target,original_operation:op.kind,before:op.before,after:op.after,selected_match_kind:kind,selected_prefix:from,physical_operation:null});}
+eq(counts,{A:3370,M:2,D:0},"complete research counts");ok(routes.length===3372&&P.ambiguity.unplaced_groups.length===0&&typeof P.ambiguity.unread_leaf_statuses==="string","complete placement boundary");
+const raw=JSON.stringify(routes)+"\n",result={schema:"p196-frozen273-subject-placement-finite-result-v1",status:"PASS",conditions,groups:123,checkpoint_groups:122,peer_groups:1,exact_file_groups:3,overrides:51,selected_original_bodies:144,selected_original_bytes:[...sources.values()].reduce((n,r)=>n+r.pin.bytes,0),research_endpoint_occurrences:3372,research_counts:counts,all_endpoint_counts:totals,separate_active_lean:3,separate_workflows:16,shared_newer350_groups:10,logical_destination_collisions:0,current_native_tree_count:Object.keys(trees).length,logical_route_projection:{...H.pin(raw),delivery:"REPRODUCIBLE_COMPUTED_NOT_HOSTED"},scope:"Exact input, source, endpoint, current-subject ancestry and reversible logical-path joins. Original endpoint/history proof is reused without replay. Semantic placements and original status qualifications are a bounded source review; no theorem or runtime result is inferred.",grants:{physical_operations:null,current_owner_admission:null,current_native_acceptance:null,all_time_orbit_claim:null}};
+return{result_utf8:JSON.stringify(result,null,2)+"\n",routes_utf8:raw};
+};

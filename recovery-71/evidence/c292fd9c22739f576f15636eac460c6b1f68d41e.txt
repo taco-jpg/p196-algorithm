@@ -1,0 +1,40 @@
+return async function(H,metadataRaw,stateRaw,endpointRaw,get){
+"use strict";const E=JSON.stringify,checks=[];function ok(n,v){checks.push({name:n,pass:!!v});if(!v)throw Error("LATER350_NATIVE_DAG:"+n);}
+const M=JSON.parse(metadataRaw),S=JSON.parse(stateRaw),R=JSON.parse(endpointRaw);
+ok("fixed-metadata",E(H.pin(metadataRaw))===E({bytes:105596,sha256:"4f88f0d51e2513ecf2a22f3554797b184c517f41394b6dd142a31da4453913a6",git_blob:"bb1861edf6a56cc0810feccc5ce19cd8820ae00e"})&&M.total_commits===350&&M.commits.length===350);
+ok("fixed-endpoint",E(H.pin(endpointRaw))===E({bytes:1623195,sha256:"685d0c0f8ef95de003eae3173ad5063e355d2ad41004a5c66bfe09a5253e5b37",git_blob:"b56a2be4aac36a1bf88f7c16e1b8908ae976fab4"})&&M.base===R.base.commit&&M.target===R.target.commit);
+ok("complete-collection",S.schema==="p196.later350.complete-native-DAG-collection.v1"&&Object.keys(S.provider_index).length===350&&S.pending.length===0&&S.rejected_providers.length===0&&E(S.metadata)===E(H.pin(metadataRaw)));
+const base=S.base_provider,b=JSON.parse(base.complete_provider_utf8);
+ok("whole-reused-native-base",E(H.pin(base.complete_provider_utf8))===E(base.identity)&&E(base.identity)===E({bytes:1223,sha256:"81518634b47316aad39ed51edf1756391a690f6205af3e81e3c84a24a62b8b58",git_blob:"b6554ad2b0912d16e47ee9b05858a5bb434a9ab6"})&&b.sha===M.base&&b.tree.sha===R.base.tree);
+const actual=new Map([[b.sha,{identity:base.identity,complete_provider_utf8:base.complete_provider_utf8}]]),packRoles=new Set();
+let packed=0;
+for(const p of S.provider_packs){
+ ok("unique-complete-pack:"+p.role,!packRoles.has(p.role)&&Number.isSafeInteger(p.records)&&p.records>0);packRoles.add(p.role);
+ const raw=await get(p.identity);ok("whole-pack:"+p.role,E(H.pin(raw))===E(p.identity));
+ const P=JSON.parse(raw);ok("pack-domain:"+p.role,P.schema==="p196.later350.whole-native-commit-providers.v1"&&P.records.length===p.records);
+ for(let i=0;i<P.records.length;i++){
+  const q=P.records[i],r=M.commits[q.metadata_index],hint=S.provider_index[q.sha];
+  ok("exact-native-index:"+p.role+":"+i,!!r&&r.sha===q.sha&&!!hint&&hint.role===p.role&&hint.entry===i&&hint.metadata_index===q.metadata_index&&E(hint.identity)===E(q.identity)&&!actual.has(q.sha));
+  ok("whole-native-record:"+q.sha,E(H.pin(q.complete_provider_utf8))===E(q.identity));
+  const n=JSON.parse(q.complete_provider_utf8);
+  ok("native-parent-and-tree:"+q.sha,n.sha===q.sha&&n.tree.sha===r.tree&&E(n.parents.map(x=>x.sha))===E(r.parents));
+  actual.set(q.sha,{identity:q.identity,complete_provider_utf8:q.complete_provider_utf8});packed++;
+ }
+}
+ok("all351-native-providers",packed===350&&actual.size===351);
+const ordered=[M.base,...M.commits.map(x=>x.sha)],positions=new Map(ordered.map((s,i)=>[s,i])),providers=ordered.map(s=>actual.get(s)),edges=[],merge=[];
+ok("unique-topological-domain",positions.size===351&&providers.every(Boolean));
+for(let i=1;i<ordered.length;i++){
+ const n=JSON.parse(providers[i].complete_provider_utf8);
+ ok("finite-native-parent-count:"+n.sha,n.parents.length>=1&&n.parents.length<=2);
+ if(n.parents.length===2)merge.push(n.sha);
+ for(let j=0;j<n.parents.length;j++){const parent=n.parents[j].sha;ok("native-original-parent:"+n.sha+":"+j,positions.has(parent)&&positions.get(parent)<i);edges.push({parent,child:n.sha,parent_index:j,kind:j===0?"first_parent":"additional_parent"});}
+}
+const firstParent=new Set();let cursor=M.target;
+while(cursor!==M.base){ok("finite-native-first-parent:"+cursor,actual.has(cursor)&&!firstParent.has(cursor));firstParent.add(cursor);cursor=JSON.parse(actual.get(cursor).complete_provider_utf8).parents[0].sha;}
+ok("exact350-all-parent-domain",edges.length===350&&merge.length===0&&firstParent.size===350&&edges.every(e=>e.parent_index===0));
+ok("whole-native-target",ordered.at(-1)===M.target&&JSON.parse(providers.at(-1).complete_provider_utf8).tree.sha===R.target.tree);
+const result={schema:"p196.frozen534005-to4f734.complete-native-DAG.v1",interval:{start:M.base,end:M.target,start_tree:R.base.tree,end_tree:R.target.tree},complete:true,counts:{new_commits:350,whole_native_commit_providers:351,parent_edges:350,merge_commits:0,side_branches:0},ordered_commits:ordered,edges,providers,failures:S.failures,source_metadata:H.pin(metadataRaw),source_collection:H.pin(stateRaw),Root_endpoint:H.pin(endpointRaw),scope:"Complete native commit DAG only. Every original parent is retained and checked; the actual selected interval has zero merges and zero side branches. All350 tree-edge deltas, intermediate versions, routing/status and current source/native admission remain separate.",original_Actions_requests:0,ref_writes:0};
+const raw=E(result,null,2)+"\n";
+return{DAG:raw,proof:E({schema:"p196.later350.complete-native-DAG-proof.v1",status:"PASS",conditions:checks.length,inputs:{metadata:H.pin(metadataRaw),collection:H.pin(stateRaw),Root_endpoint:H.pin(endpointRaw)},output:H.pin(raw),counts:result.counts,checks},null,2)+"\n"};
+};

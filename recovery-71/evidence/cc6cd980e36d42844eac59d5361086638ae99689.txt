@@ -1,0 +1,74 @@
+return async function(H,coreRaw,stageIndexRaw,endpointRaw,get){
+const E=JSON.stringify,checks=[];function ok(name,v){checks.push({name,pass:!!v});if(!v)throw Error("HISTORY_VERSION:"+name);}
+const core=JSON.parse(coreRaw),I=JSON.parse(stageIndexRaw),endpoint=JSON.parse(endpointRaw);
+ok("fixed-before",core.before.commit==="23c01a3b854b2f5e6848c1cd439881b99a288723");
+ok("fixed-after",core.after.commit==="534005cb99baf7d837df84f73d9c6eb4458262dd");
+ok("fixed-DAG-domain",core.schema==="p196.fixed-23c-534.complete-native-DAG.v1"&&core.original_commit_count===273&&core.native_provider_count===274&&core.edge_count===273&&Array.isArray(I.stages)&&I.stages.length===273&&core.ordered_commit_providers.length===274&&core.ordered_nodes.length===273&&core.edges.length===273);
+const commits=core.ordered_commit_providers.map((x,i)=>{ok("commit-provider:"+i,E(H.pin(x.complete_provider_utf8))===E(x.identity));return JSON.parse(x.complete_provider_utf8);});
+const byCommit=new Map(commits.map((x,i)=>[x.sha,{provider:x,index:i}]));
+ok("unique-ordered-native-commits",byCommit.size===274&&E(commits.slice(1).map(x=>x.sha))===E(core.ordered_nodes));
+ok("native-boundary-identities",commits[0].sha===core.before.commit&&commits[0].tree.sha===core.before.tree&&commits.at(-1).sha===core.after.commit&&commits.at(-1).tree.sha===core.after.tree);
+const main=new Set();let cursor=core.after.commit;
+while(cursor!==core.before.commit){ok("finite-first-parent:"+cursor,byCommit.has(cursor)&&!main.has(cursor));main.add(cursor);const p=byCommit.get(cursor).provider.parents;ok("first-parent-present:"+cursor,Array.isArray(p)&&p.length>0);cursor=p[0].sha;}
+ok("exact-first-parent-and-side-branch-counts",main.size===273&&core.first_parent_commit_count===273&&core.side_branch_commit_count===0);
+const reachable=new Set(),walk=[core.after.commit];while(walk.length){const id=walk.pop();if(id===core.before.commit||reachable.has(id))continue;ok("reachable-native-member:"+id,byCommit.has(id));reachable.add(id);for(const p of byCommit.get(id).provider.parents)walk.push(p.sha);}
+ok("all-new-commits-reachable",reachable.size===273);
+const outgoing=new Map(commits.map(x=>[x.sha,0])),edgesByChild=new Map();let ei=0,mergeCount=0;
+for(let i=1;i<commits.length;i++){
+ const child=commits[i],parents=child.parents;ok("finite-original-parent-count:"+child.sha,parents.length>=1&&parents.length<=2&&new Set(parents.map(x=>x.sha)).size===parents.length);if(parents.length===2)mergeCount++;
+ const rows=[];
+ for(let j=0;j<parents.length;j++){
+  const e=core.edges[ei],label=String(ei+1).padStart(3,"0"),parent=byCommit.get(parents[j].sha);ok("topological-original-parent:"+label,!!parent&&parent.index<i);
+  ok("complete-exact-parent-edge:"+label,!!e&&e.label===label&&e.before.commit===parents[j].sha&&e.before.tree===parent.provider.tree.sha&&e.after.commit===child.sha&&e.after.tree===child.tree.sha&&e.original_parent_index===j&&e.edge_kind===(j===0?"first_parent":"additional_parent")&&e.child_on_main_first_parent===main.has(child.sha));
+  outgoing.set(e.before.commit,outgoing.get(e.before.commit)+1);rows.push(e);ei++;
+ }
+ edgesByChild.set(child.sha,rows);
+}
+ok("complete-273-edge-zero-merge-domain",ei===273&&mergeCount===0);
+const tuple=x=>x===null?null:[x.mode,x.type,x.sha,x.size],seen=new Map(),initial=new Map(),states=new Map([[core.before.commit,new Map()]]),stageSummaries=[],counts={A:0,M:0,D:0},mergeProofs=[];
+function safe(p){return typeof p==="string"&&p.length>0&&!p.startsWith("/")&&!p.includes("\\")&&!p.split("/").some(x=>x===""||x==="."||x==="..");}
+function record(path,t,occ){if(t===null)return;ok("typed-tuple:"+occ.stage+":"+occ.side+":"+path,/^(100644|100755|120000)$/.test(t[0])&&t[1]==="blob"&&/^[0-9a-f]{40}$/.test(t[2])&&Number.isSafeInteger(t[3])&&t[3]>=0);const k=E([path,t]);let r=seen.get(k);if(!r){r={path,tuple:t,occurrences:[]};seen.set(k,r);}r.occurrences.push(occ);}
+function value(m,p){return m.has(p)?m.get(p):initial.get(p);}
+function write(m,p,v){if(E(v)===E(initial.get(p)))m.delete(p);else m.set(p,v);}
+function canonical(m){return [...m].sort((a,b)=>a[0].localeCompare(b[0]));}
+let si=0,peakLiveStates=states.size;
+for(const child of core.ordered_nodes){
+ let joined=null,joinedRaw=null;const parentProofs=[];
+ for(const edge of edgesByChild.get(child)){
+  const s=I.stages[si++],raw=await get(s.delta.role,s.delta.identity);ok("whole-stage:"+edge.label,E(H.pin(raw))===E(s.delta.identity));const D=JSON.parse(raw);
+  ok("exact-edge-stage-order:"+edge.label,s.label===edge.label&&D.label===edge.label);
+  ok("exact-edge-stage-endpoints:"+edge.label,E(D.before)===E(edge.before)&&E(D.after)===E(edge.after)&&E(s.before)===E(edge.before)&&E(s.after)===E(edge.after));
+  const parent=states.get(edge.before.commit);ok("live-parent-state:"+edge.label,!!parent);const current=new Map(parent),paths=new Set(),eventCounts={A:0,M:0,D:0},changes=[];
+  for(const c of D.changes){
+   ok("safe-unique-path:"+edge.label+":"+c.path,safe(c.path)&&!paths.has(c.path));paths.add(c.path);
+   const a=tuple(c.before),b=tuple(c.after),kind=a===null?"A":b===null?"D":"M";
+   ok("actual-change-kind:"+edge.label+":"+c.path,c.kind===kind&&E(a)!==E(b));
+   if(!initial.has(c.path)){ok("new-baseline-has-no-override:"+edge.label+":"+c.path,!parent.has(c.path));initial.set(c.path,a);}
+   ok("exact-parent-before-image:"+edge.label+":"+c.path,E(value(parent,c.path))===E(a));
+   const common={stage:edge.label,parent_commit:edge.before.commit,child_commit:edge.after.commit,original_parent_index:edge.original_parent_index,edge_kind:edge.edge_kind,child_on_main_first_parent:edge.child_on_main_first_parent};
+   record(c.path,a,{...common,commit:D.before.commit,side:"before",kind});
+   record(c.path,b,{...common,commit:D.after.commit,side:"after",kind});
+   write(current,c.path,b);changes.push({path:c.path,before:a,after:b});counts[kind]++;eventCounts[kind]++;
+  }
+  ok("stage-counts:"+edge.label,E(eventCounts)===E(s.counts));
+  const inverse=new Map(current);
+  for(let j=changes.length-1;j>=0;j--){const c=changes[j];ok("inverse-after-image:"+edge.label+":"+c.path,E(value(inverse,c.path))===E(c.after));write(inverse,c.path,c.before);}
+  ok("complete-sparse-parent-inverse:"+edge.label,E(canonical(inverse))===E(canonical(parent)));
+  const childRaw=E(canonical(current));if(joined===null){joined=current;joinedRaw=childRaw;}else ok("merge-parent-result-agreement:"+edge.label,childRaw===joinedRaw);
+  parentProofs.push({label:edge.label,parent:edge.before.commit,parent_index:edge.original_parent_index,delta:s.delta});
+  stageSummaries.push({label:s.label,before:D.before,after:D.after,original_parent_index:edge.original_parent_index,edge_kind:edge.edge_kind,child_on_main_first_parent:edge.child_on_main_first_parent,delta:s.delta,result:s.result,counts:eventCounts});
+  outgoing.set(edge.before.commit,outgoing.get(edge.before.commit)-1);if(outgoing.get(edge.before.commit)===0)states.delete(edge.before.commit);
+ }
+ states.set(child,joined);peakLiveStates=Math.max(peakLiveStates,states.size);
+ if(parentProofs.length===2)mergeProofs.push({commit:child,parents:parentProofs,resulting_sparse_state_computed_only:H.pin(joinedRaw+"\n")});
+}
+ok("all-stages-consumed",si===273&&stageSummaries.length===273);
+const final=states.get(core.after.commit);ok("only-final-live-state",!!final&&states.size===1&&[...outgoing.values()].every(x=>x===0));
+const computed=[...initial].map(([path,before])=>({path,before,after:value(final,path)})).filter(x=>E(x.before)!==E(x.after)).sort((a,b)=>a.path.localeCompare(b.path));
+const endpointPaths=new Set();const expected=endpoint.changes.map(c=>{ok("endpoint-safe-unique-path:"+c.path,safe(c.path)&&!endpointPaths.has(c.path));endpointPaths.add(c.path);return{path:c.path,before:tuple(c.before),after:tuple(c.after)};}).sort((a,b)=>a.path.localeCompare(b.path));
+ok("complete-endpoint-domain",E(computed)===E(expected));
+ok("endpoint-native-boundaries",E(endpoint.before)===E(core.before)&&E(endpoint.after)===E(core.after));
+const versions=[...seen.values()].sort((a,b)=>a.path.localeCompare(b.path)||E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));
+const result={schema:"p196.fixed-23c-534.complete-original-versions.v1",before:core.before.commit,after:core.after.commit,ordered_commit_count:commits.length,original_commit_count:273,parent_edge_count:273,first_parent_commit_count:273,side_branch_commit_count:0,merge_count:0,counts:{events:counts,unique_paths:initial.size,unique_path_versions:versions.length,unique_typed_contents:new Set(versions.map(r=>E(r.tuple))).size,beforeimage_versions:versions.filter(r=>r.occurrences.some(x=>x.side==="before")).length,endpoint_changes:expected.length},versions,stage_summaries:stageSummaries,merge_proofs:mergeProofs,qualification:"Complete original path/version and intermediate before-image domain over all273 original parent edges. This exact native DAG has zero side branches and zero merges; all original parents remain checked. Edge-event counts are not unique physical additions. Sparse states inherit the common original baseline; every observed path joins both merge parents and the independently collected endpoint. Typed Git identity preservation only for opaque bodies; status/native acceptance is separate.",original_Actions_requests:0};
+return{result,proof:{schema:"p196.fixed-23c-534.complete-original-versions-proof.v1",status:"PASS",inputs:{core:H.pin(coreRaw),stage_index:H.pin(stageIndexRaw),endpoint:H.pin(endpointRaw)},output:H.pin(JSON.stringify(result,null,2)+"\n"),conditions:checks.length,peak_live_sparse_states:peakLiveStates,checks}};
+};

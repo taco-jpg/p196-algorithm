@@ -1,0 +1,123 @@
+return function buildNewerFive(H,T,INPUTraw,rawByRole){
+"use strict";
+const INPUT_PIN={"bytes":5956,"sha256":"cd579af0cb7b78bbafb186d28c52a23b112f9103cca91ddbb2503ee4c105587b","git_blob":"f0b3d9ba65eee5ff838ef6f0bab3f24fab5e2d58"};
+let conditions=0;
+function need(ok,label){conditions++;if(!ok)throw Error(label);}
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>Object.hasOwn(b,i)&&same(v,b[i]));if(typeof a!=="object")return false;const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();return same(ka,kb)&&ka.every(k=>same(a[k],b[k]));}
+const json=x=>JSON.stringify(x,null,2)+"\n",pin=x=>H.pin(x);
+function validPin(p){return p&&same(Object.keys(p).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);}
+function py(x){if(Array.isArray(x))return "["+x.map(py).join(", ")+"]";if(x&&typeof x==="object")return "{"+Object.keys(x).sort().map(k=>py(k)+": "+py(x[k])).join(", ")+"}";if(typeof x==="string")return JSON.stringify(x).replace(/[\u0080-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));return JSON.stringify(x);}
+function strip(src){let out="",i=0,depth=0;while(i<src.length){const ts=depth?["/-","-/"]:["/-","--",'"'];let j=src.length,t=null;for(const a of ts){const p=src.indexOf(a,i);if(p>=0&&p<j){j=p;t=a;}}out+=depth?src.slice(i,j).replace(/[^\n]/g,""):src.slice(i,j);if(t===null)break;i=j+t.length;if(t==="/-")depth++;else if(depth)depth--;else if(t==='"'){const m=src.slice(j).match(/^"(?:\\.|[^"\\])*"/s);out+='""';i=m?j+m[0].length:src.length;}else{const e=src.indexOf("\n",i);i=e<0?src.length:e;}}return out;}
+const imports=raw=>[...strip(raw).matchAll(/^[ \t]*(?:public[ \t]+)?import[ \t]+([^\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+function leanTree(files){const root=new Map();for(const [path,row]of Object.entries(files)){if(!path.startsWith("lean/"))continue;let n=root;const parts=path.slice(5).split("/");for(const part of parts.slice(0,-1)){if(!n.has(part))n.set(part,new Map());need(n.get(part) instanceof Map,"No file/directory collision "+path);n=n.get(part);}need(!n.has(parts.at(-1)),"Unique Lean leaf "+path);n.set(parts.at(-1),{mode:row.mode,type:"blob",sha:row.identity.git_blob});}function hash(n){return T(H,[...n].map(([path,v])=>v instanceof Map?{path,mode:"040000",type:"tree",sha:hash(v)}:{path,...v})).sha;}return hash(root);}
+need(typeof INPUTraw==="string"&&same(pin(INPUTraw),INPUT_PIN),"Exact immutable source INPUT");
+const input=JSON.parse(INPUTraw);
+need(input.schema==="p196.newer-five.source-input.v1"&&input.status==="SOURCE_ONLY_NO_NATIVE_OR_ROOT_GRANT","Exact inert source interface");
+need(same(Object.keys(rawByRole).sort(),Object.keys(input.roles).sort()),"Exact twenty raw input roles");
+for(const [role,id]of Object.entries(input.roles))need(validPin(id)&&typeof rawByRole[role]==="string"&&same(pin(rawByRole[role]),id),"Whole role "+role);
+const inv=JSON.parse(rawByRole.current_inventory),proof=JSON.parse(rawByRole.current_source_proof),actual=JSON.parse(rawByRole.current_actual),oldSelection=JSON.parse(rawByRole.fresh14_selection),report=JSON.parse(rawByRole.fresh14_delta);
+need(same(proof.current_input_inventory,pin(rawByRole.current_inventory)),"Prior complete current inventory identity");
+need(proof.current.commit===input.current.commit&&proof.current.tree===input.current.tree&&proof.current.lean_tree===input.current.lean_tree&&proof.current.files===input.current.files&&proof.current.modules===input.current.modules,"Exact current72 source correspondence");
+need(actual.target.commit===input.current.commit&&actual.target.tree===input.current.tree&&actual.target.active_Lean===input.current.lean_tree&&actual.target.files===input.current.files&&actual.target.active_modules===input.current.modules,"Actual current72 immutable target");
+const commit=JSON.parse(actual.complete_commit_provider);
+need(commit.sha===input.current.commit&&commit.tree.sha===input.current.tree,"Whole actual commit provider");
+const root=JSON.parse(actual.complete_after_directory_providers[""]);
+need(root.sha===input.current.tree&&root.truncated!==true&&T(H,root.tree).sha===root.sha,"Complete actual root provider");
+const lean=root.tree.find(x=>x.path==="lean");
+need(lean&&lean.type==="tree"&&lean.mode==="040000"&&lean.sha===input.current.lean_tree,"Actual whole Lean root");
+const paths=Object.keys(inv),currentModules=paths.filter(p=>p.startsWith("lean/P196/")&&p.endsWith(".lean")),currentFragments=paths.filter(p=>p.startsWith("lean/registry.d/")&&p.endsWith(".json"));
+need(paths.length===8467&&currentModules.length===7761&&currentFragments.length===691,"Exact current source domain");
+for(const [path,row]of Object.entries(inv))need(typeof path==="string"&&path.length>0&&!path.startsWith("/")&&!path.split("/").some(x=>!x||x==="."||x==="..")&&row.mode==="100644"&&validPin(row.identity),"Exact current ordinary source row "+path);
+need(leanTree(inv)===input.current.lean_tree,"Reconstruct complete current72 Lean tree");
+need(same(pin(rawByRole.verifier),inv["tools/verify.py"].identity)&&same(pin(rawByRole.registry_reader),inv["tools/registry_fragments.py"].identity)&&same(pin(rawByRole.lean_reader),inv["tools/lean_source.py"].identity),"Actual unchanged source/registry verifier controls");
+need(same(pin(rawByRole.registry_root),inv["lean/registry.json"].identity),"Actual literal registry policy");
+need(rawByRole.registry_reader.includes('Duplicate registry fragment basename')&&rawByRole.registry_reader.includes('Duplicate JSON key')&&rawByRole.registry_reader.includes('len(fragment) != 1'),"Literal strict registry reader boundary");
+const registry=JSON.parse(rawByRole.registry688);
+need(Object.keys(registry.projects).length===688,"Complete retained 688-project registry");
+for(const role of ["moving_fragment","uniform_fragment","whole_returns_fragment"]){const f=JSON.parse(rawByRole[role]);need(Object.keys(f).length===1,"Exact one-project antecedent "+role);for(const [k,v]of Object.entries(f)){need(!Object.hasOwn(registry.projects,k),"Unique retained project "+k);registry.projects[k]=v;}}
+const registryHash=H.sha256(H.utf8(py(registry)));
+need(Object.keys(registry.projects).length===691&&report.registry_sha256===registryHash&&report.registered_projects===691,"Exact complete 691-project registry correspondence");
+need(report.phases.rules.status==="passed"&&report.status==="passed","Prior source/registry report status only");
+need(report.verification_script_sha256===pin(rawByRole.verifier).sha256&&report.verification_support_sha256["registry_fragments.py"]===pin(rawByRole.registry_reader).sha256&&report.verification_support_sha256["lean_source.py"]===pin(rawByRole.lean_reader).sha256,"Exact registry correspondence verifier inputs");
+for(const [role,path]of [["moving_fragment","lean/registry.d/boundaries/seams/MovingAntiCopyTransfer.json"],["uniform_fragment","lean/registry.d/boundaries/uniform-caps/uniform-cap-left-tail-dynamics/UniformCapLeftTailDynamics.json"],["whole_returns_fragment",oldSelection.registry[0].path]]){
+ const matching=currentFragments.filter(p=>same(inv[p].identity,pin(rawByRole[role])));
+ need(matching.length===1&&(role==="uniform_fragment"||matching[0]===path),"Exact current antecedent fragment "+role);
+}
+const policy=JSON.parse(rawByRole.registry_root);
+need(same(policy.allowed_axioms,registry.allowed_axioms)&&same(policy.projects,{})&&policy.schema===registry.schema&&policy.toolchain===registry.toolchain,"Literal global registry policy");
+const oldEndpoints=new Set(Object.values(registry.projects).flatMap(x=>x.endpoints)),oldModules=new Set(Object.values(registry.projects).flatMap(x=>x.modules));
+need(oldModules.size===7761&&currentModules.every(p=>oldModules.has(p.slice(5,-5).replaceAll("/","."))),"Current project/module exact coverage");
+const replacements={
+ "P196.RenewalSourceObstructions.SourceRigidity.Padded":"P196.Dynamics.RepunitQuotients.Rigidity.Padded",
+ "P196.FoldedCarryTransducer.Definitions":"P196.Automata.FoldedTransducer.ExactGraph.TransducerDefs",
+ "P196.RepunitQuotients.PeriodicCarryForcing":"P196.DigitCarry.PeriodicForcing.Arithmetic",
+ "P196.RepunitQuotients.PeriodicCarryForcingPhysical":"P196.DigitCarry.PeriodicForcing.Physical"
+};
+const sourceNames=["MovingCutComplement","MovingCutSafety","PeriodicCarryForcing","PeriodicCarryForcingPhysical","PeriodicCarryForcingPrefix"];
+const files={},pairs=[],sources=[],declarations=[],queries=[],allHeaders=[];
+let changedLines=0;
+for(const name of sourceNames){
+ const before=rawByRole[name],module=input.source_routes[name],path="lean/"+module.replaceAll(".","/")+".lean",originalPath="lean/P196/RepunitQuotients/"+name+".lean";
+ need(!Object.hasOwn(inv,path)&&!oldModules.has(module),"Absent current canonical source "+path);
+ need(before.startsWith("import ")&&!before.includes("Lean.mkPrivateNameCore")&&!before.includes("_private."),"No explicit generated private identity reference "+name);
+ const originalImports=imports(before),lines=before.split(/(?<=\n)/);let pos=0;const spans=[];
+ const mapped=lines.map(line=>{const m=line.match(/^import ([A-Za-z0-9_.]+)\n$/);let out=line;if(m&&Object.hasOwn(replacements,m[1])){out="import "+replacements[m[1]]+"\n";spans.push({offset:pos,byte_offset:H.utf8(before.slice(0,pos)).length,before:line,after:out});changedLines++;}pos+=line.length;return out;});
+ const after=mapped.join("");let forward=before,inverse=after,shift=0;
+ for(const span of [...spans].reverse()){need(forward.slice(span.offset,span.offset+span.before.length)===span.before,"Exact forward import span "+name);forward=forward.slice(0,span.offset)+span.after+forward.slice(span.offset+span.before.length);}
+ const inverseSpans=spans.map(span=>{const x={offset:span.offset+shift,before:span.after,after:span.before};shift+=span.after.length-span.before.length;return x;});
+ for(const span of [...inverseSpans].reverse()){need(inverse.slice(span.offset,span.offset+span.before.length)===span.before,"Exact inverse import span "+name);inverse=inverse.slice(0,span.offset)+span.after+inverse.slice(span.offset+span.before.length);}
+ need(forward===after&&inverse===before,"Complete original-byte source inverse "+name);
+ need(before.replace(/^import [^\n]+\n/gm,"")===after.replace(/^import [^\n]+\n/gm,""),"Every non-import byte literal "+name);
+ need(name==="PeriodicCarryForcing"?after===before&&spans.length===0:spans.length===(name==="PeriodicCarryForcingPhysical"?2:1),"Exact finite import edit count "+name);
+ need(same(imports(after),originalImports.map(x=>replacements[x]??x)),"Exact canonical import correspondence "+name);
+ const ns=before.match(/^namespace ([A-Za-z0-9_.]+)\s*$/m);
+ need(ns&&before.trimEnd().endsWith("end "+ns[1]),"Complete preserved namespace "+name);
+ const ds=[...before.matchAll(/^(private )?(def|theorem) ([A-Za-z0-9_']+)/gm)],heads=[];
+ for(let i=0;i<ds.length;i++){const d=ds[i],end=i+1<ds.length?ds[i+1].index:before.length,at=before.indexOf(":=",d.index);need(at>d.index&&at<end,"Complete declaration header "+name+"."+d[3]);const header=before.slice(d.index,at+2),fq=ns[1]+"."+d[3];need(after.includes(header),"Literal declaration header "+fq);const row={name:fq,kind:d[2],private:!!d[1],prefix:header,identity:pin(header)};heads.push(row);allHeaders.push(row);if(!d[1]){need(!oldEndpoints.has(fq),"No current endpoint collision "+fq);declarations.push({module,name:fq,kind:d[2],header:pin(header)});}}
+ const q=[...before.matchAll(/^#print axioms ([A-Za-z0-9_.']+)\s*$/gm)].map(m=>m[1]);
+ need(same(q,[...after.matchAll(/^#print axioms ([A-Za-z0-9_.']+)\s*$/gm)].map(m=>m[1])),"All original axiom queries literal "+name);
+ need(same(before.match(/^set_option .*$/gm),after.match(/^set_option .*$/gm))&&before.includes("set_option autoImplicit false")&&before.includes("set_option warningAsError true"),"Strict original options literal "+name);
+ files[path]=after;pairs.push({original_path:originalPath,canonical_path:path,before:pin(before),after:pin(after),before_utf8:before,after_utf8:after,spans,inverse_spans:inverseSpans,complete_declaration_headers:heads,original_axiom_queries:q,all_non_import_bytes_literal:true});
+ sources.push({module,path,source:pin(after),imports:imports(after),public_declarations:heads.filter(x=>!x.private).map(x=>x.name),original_path:originalPath,original_identity:pin(before)});queries.push(...q);
+}
+need(changedLines===5&&sources.length===5&&declarations.length===29&&allHeaders.length===36&&allHeaders.filter(x=>x.private).length===7,"Exact five import lines and 29 public/seven private declarations");
+need(declarations.filter(x=>x.kind==="theorem").length===23&&declarations.filter(x=>x.kind==="def").length===6&&queries.length===18,"Exact theorem/definition/query counts");
+need(new Set(declarations.map(x=>x.name)).size===29&&new Set(queries).size===18,"Unique public/query names");
+const supplierBundle=JSON.parse(rawByRole.suppliers11),dependencies=[];
+need(supplierBundle.files.length===11&&oldSelection.current_dependencies.length===11,"Retained complete eleven-source supplier scope");
+for(const row of supplierBundle.files){
+ const prior=oldSelection.current_dependencies.find(x=>x.module===row.module);
+ need(prior&&same(prior.source,row.identity)&&same(pin(row.complete_source_utf8),row.identity)&&same(inv[row.path].identity,row.identity)&&row.mode==="100644","Whole current retained supplier "+row.module);
+ need(row.path==="lean/"+row.module.replaceAll(".","/")+".lean"&&same(imports(row.complete_source_utf8),row.imports)&&same(row.imports,prior.imports),"Supplier exact imports "+row.module);
+ dependencies.push({module:row.module,path:row.path,source:row.identity,imports:row.imports});
+}
+const foldedModule="P196.Automata.FoldedTransducer.ExactGraph.TransducerDefs",foldedPath="lean/"+foldedModule.replaceAll(".","/")+".lean",foldedPin=pin(rawByRole.folded);
+need(same(foldedPin,inv[foldedPath].identity)&&same(foldedPin,input.original_suppliers.FoldedCarryTransducer_Definitions.whole_identity),"Exact original/current identical Folded definition bytes");
+need(same(imports(rawByRole.folded),["P196.Foundations.LychrelDigitSums"]),"Folded exact Foundation dependency");
+dependencies.push({module:foldedModule,path:foldedPath,source:foldedPin,imports:imports(rawByRole.folded)});
+need(dependencies.length===12&&new Set(dependencies.map(x=>x.module)).size===12,"Twelve unique current suppliers");
+const rows=[...dependencies,...sources],graph=Object.fromEntries(rows.map(x=>[x.module,x.imports])),seen=new Set(),active=new Set(),order=[],external=new Set();
+function visit(m){if(!Object.hasOwn(graph,m)){need(m==="Std","Only pinned external Std dependency "+m);external.add(m);return;}need(!active.has(m),"Acyclic exact dependency graph "+m);if(seen.has(m))return;active.add(m);for(const d of graph[m])visit(d);active.delete(m);seen.add(m);order.push(m);}
+for(const s of sources)visit(s.module);
+need(order.length===17&&rows.every(x=>seen.has(x.module)),"Exact seventeen-module transitive closure, no unrelated supplier");
+const registries=[];
+for(const spec of input.registry_projects){
+ need(!Object.hasOwn(registry.projects,spec.id)&&!Object.hasOwn(inv,spec.path),"Absent exact subject registry/project "+spec.id);
+ need(!currentFragments.some(p=>p.split("/").at(-1)===spec.path.split("/").at(-1)),"Complete current registry basename absence "+spec.id);
+ const mods=spec.names.map(n=>input.source_routes[n]).sort(),eds=declarations.filter(x=>mods.includes(x.module)).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+ const entry={id:spec.id,title:spec.id==="RepunitQuotientMovingCuts"?"Conditional moving-cut reverse-add identities and safety":"Bounded periodic carry forcing and fixed-prefix propagation",scope:spec.id==="RepunitQuotientMovingCuts"?"Preserves the exact two original sources: padded reverse-add block identities, normalized inner carry and moving-cut peel relations, and conditional nonpalindromicity of the next state under every stated bound and genuine carry equation. No orbit, global existence witness, or unconditional safety assertion is supplied. Current compilation, official same-object kernel replay and complete public declaration/axiom queries are separate required gates.":"Preserves the exact three original sources: bounded difference and triangular forcing arguments; a genuine folded-carry transition adapter; and a fixed finite-prefix version. Periodicity retains the stated coefficient bounds, infinitely many flat steps, periodic growth and forcing or full carry-waveform hypotheses. The prefix result quantifies only through the fixed cut; no true-center acceptance or unconditional trajectory is supplied. Current compilation, official same-object kernel replay and complete public declaration/axiom queries remain separately required.",roots:mods,modules:mods,endpoints:eds.map(x=>x.name),endpoint_modules:Object.fromEntries(eds.map(x=>[x.name,x.module]))};
+ const body=json({[spec.id]:entry});files[spec.path]=body;registries.push({project:spec.id,path:spec.path,identity:pin(body),contract:entry});
+ need(new Set(entry.endpoints).size===entry.endpoints.length&&same(Object.keys(entry.endpoint_modules).sort(),entry.endpoints),"Complete exact endpoint-module map "+spec.id);
+}
+need(registries.length===2&&registries.reduce((a,x)=>a+x.contract.endpoints.length,0)===29,"Two subject registries cover all29 public entries");
+const afterInv=JSON.parse(rawByRole.current_inventory);
+const operations=Object.keys(files).sort().map(path=>{need(!Object.hasOwn(afterInv,path),"Exact A-only source operation "+path);const row={mode:"100644",identity:pin(files[path])};afterInv[path]=row;return{operation:"A",path,before:null,after:row};});
+need(operations.length===7,"Exact five source and two registry additions");
+const afterTree=leanTree(afterInv);for(const op of operations)delete afterInv[op.path];
+need(same(afterInv,inv)&&json(afterInv)===rawByRole.current_inventory,"Complete original inventory byte inverse");
+const currentAfter=JSON.parse(rawByRole.current_inventory);for(const op of operations)currentAfter[op.path]=op.after;
+const selection={schema:"p196.newer-five.source-selection.v1",status:"INERT_REQUIRES_ACTUAL_ROOT_SOURCE_AND_RUNTIME_SELECTION",source_before:input.current,proposed_lean_tree:afterTree,proposed_files:input.current.files+7,actual_source:null,current_total_modules_before:7761,current_total_modules_after:7766,current_native_inputs_before:8467,current_native_inputs_after:8474,current_registry_fragments_before:691,current_registry_fragments_after:693,new_sources:sources,current_dependencies:dependencies,graph,topological_order:order,external_modules:[...external].sort(),new_public_declarations:29,new_public_theorems:23,new_public_definitions:6,private_declarations:7,original_axiom_queries:queries,registry:registries,required_current_registry_gate:"Complete 7766-module/693-fragment source, import, unique-content, project and endpoint rules through the unchanged current tools/verify.py and lexical/registry readers.",required_compilation:"Compile all17 exact current selected modules and dependencies fresh with unchanged Lean4.19 strict flags; no restored old products.",required_official_replay:"Replay all17 exact freshly compiled objects with the official pinned same-object checker; five new primary modules plus twelve suppliers, zero inherited replay credit.",required_public_queries:"Print the complete types and allowed-axiom sets of all29 public entries; retain all18 original in-source axiom queries.",required_final_union:"The existing7761 gate remains separate. Any final7766 acceptance requires exact current-source, runtime/library, object/trace/replay-key and overlap correspondence to all existing qualified scopes.",toolchain:oldSelection.toolchain,lean_commit:oldSelection.lean_commit,lean_native_sha256:oldSelection.lean_native_sha256,checker:oldSelection.checker,installer:oldSelection.installer,resource_policy:oldSelection.resource_policy,object_bounds:oldSelection.object_bounds,fixed_native_inputs:oldSelection.fixed_native_inputs,preserved_literal_audit_paths:oldSelection.preserved_literal_audit_paths,source_body_changes_beyond_imports:0,inherited_compilation_or_replay_credit:0,existing_native8_and_fresh9_and_fresh14_controls_changed:false,Root_selection:null,actual_compilation:null,actual_replay:null,actual_axiom_audit:null,current_native_acceptance:null,ref_writes:0,original_Actions_endpoint_requests:0};
+const pairsRaw=json({schema:"p196.newer-five.complete-source-pairs.v1",pairs,new_registry_files:registries.map(x=>({path:x.path,identity:x.identity,complete_utf8:files[x.path]})),all_original_source_bytes_retained:true}),opsRaw=json(operations),selectionRaw=json(selection);
+const result={schema:"p196.newer-five.source-result.v1",status:"PASS_SOURCE_ONLY",INPUT:pin(INPUTraw),conditions,source_before:input.current,proposed_lean_tree:afterTree,proposed_files:input.current.files+7,counts:{A:7,M:0,D:0,R:0,new_sources:5,new_registry_fragments:2,import_line_substitutions:5,public_declarations:29,private_declarations:7,theorems:23,definitions:6,original_queries:18,current_suppliers:12,fresh_closed_modules:17,total_modules_after:7766,registry_fragments_after:693,selected_inputs_after:8474},pairs:pin(pairsRaw),operations:pin(opsRaw),selection:pin(selectionRaw),operative_files:Object.keys(files).sort().map(path=>({path,mode:"100644",identity:pin(files[path])})),current_registry_correspondence:{projects:691,registry_sha256:registryHash,report:pin(rawByRole.fresh14_delta),report_status:report.status,rules:report.phases.rules.status,compile_or_replay_credit:0},complete_current_inventory:pin(rawByRole.current_inventory),derived_after_inventory:pin(json(currentAfter)),original_source_inverse:true,namespace_and_declaration_headers_literal:true,all_proofs_definitions_options_and_queries_literal:true,all_prior7761_modules_and691_fragments_literal:true,current_root_composition:null,Root_source_adoption:null,Python:null,native_acceptance:null,original_Actions_requests:0,ref_writes:0};
+return{files,pairs:pairsRaw,operations:opsRaw,selection:selectionRaw,result:json(result)};
+};
