@@ -1,0 +1,30 @@
+# Free-calendar phase-changing palindromic bulk tile joins (2027-01-02)
+
+OPEN. No finite seed with an all-time certificate found; no Lean kernel verification. Current main README explicitly states unresolved, and the latest observed pre-run commit was ace479c3f494858bd95d27bf74f7586a68961388. Read the requested free-calendar-periodic-quotient-20261231 README and preceding free-calendar-scalar-exterior-20270102 README and implementation.
+
+## Exact conditional growing family
+
+Work in units-first symmetric coefficient rows, as in the original folded carry transducer. Let H_t be an exterior of fixed width w, q_t a period-p coefficient tile, and m_t >= 2p the actual central length. Set r_t = m_t mod p. Define Q_t = H_t | q_t[0..m_t-1] | reverse(H_t), with periodic indexing in the middle. Require positive first exterior coefficient, all coefficients in 0..18, and q_t[j] = q_t[(r_t-1-j) mod p]. Require even q_t[j] at every fixed point of that involution. This ensures a genuine even coefficient at the center for every admitted odd length: the true center index j satisfies 2j = m_t-1, hence 2j = r_t-1 mod p. For even p both potential fixed points are required even so the family works for all reserve counts; for odd p the fixed point is unique.
+
+For a chosen periodic normalization carry loop c_0,...,c_p=c_0, with c_j in {0,1}, let (c_(j+1),d_j)=divmod(q_t[j]+c_j,10). Extend c,d periodically. For g in {0,1}, set r'=(r+g) mod p and
+    q'[j] = d_j + d[(r'-1-j) mod p].
+The true terminal exterior port must be
+    (c_0,c_r,-1) if g=0;
+    (c_0,c_r,d_r) if g=1.
+Here the third entry for growth is the actual emitted digit immediately above the source central word, not an invented carry or leading digit.
+
+Proof: normalize the entire finite Q with incoming carry zero. The left exterior connects to c_0, the center uses exactly m columns of the periodic loop, the right exterior receives c_r, and the final carry equals g. Thus the canonical digit word has length 2w+m+g (positive outer coefficient ensures nonzero high digit when g=0). With both ends of width w removed, its middle consists of m emitted tile digits, plus d_r on growth by the terminal port condition. Consequently reflection in the TRUE length pairs middle digit j with m+g-1-j. The next middle coefficient word is the first m+g letters of q'. The remaining exterior coefficients are exactly the sums A+C of the low and reflected high digit at each exterior column; on growth C is the shifted actual high digit, beginning with the final carry 1. Hence Q_next is the exact coefficient row of n+reverse(n), not a surrogate.
+
+A closed temporal path through the tile and exterior, with at least one growth flag and every phase containing a true exterior digit mismatch A!=C, gives a genuine all-time existence proof: initialize any m>=2p with residue r_0, take n=eval(Q_0)>0, and induct on ordinary reverse-and-add. Normalization of Q_t gives n_t, evaluation of its digit-pair sum gives n_t+reverse(n_t). Each mismatch makes n_t nonpalindromic. Each lap increases m by sum(g)>0, which is a multiple of p since the tile residue returns. No reserve is ever consumed. This would close both center and physical carry obligations, not merely provide a finite simulation.
+
+The search restricts all phases to nonconstant tiles. This is consistent with the intended genuinely nonconstant architecture: a constant q with a periodic carry loop produces constant d, including either permitted loop at q=9, and hence constant q' thereafter. Period two cannot support a returning nonconstant tile with growth, since any growth sequence visits residue zero where reflection forces the two coefficients equal. Search periods 3 through 6 (not necessarily primitive).
+
+## Executed join
+
+For each tile period enumerate all symmetric residue words with the fixed-point parity guard. Nonconstant words have a unique periodic carry loop: any coefficient other than 9 forces the outgoing carry, and propagation around the period fixes every remaining carry. Store each actual port and successor for both growth choices. For each temporal growth necklace of length 3..14 whose positive weight is divisible by some searched spatial period, exhaust the exterior graph with a phase mismatch mask, up to 10000 distinct discovered states per graph. At a full-mask exterior state, query all eligible tile roots using the phase with smallest port-index bucket and follow the prescribed calendar and exact ports around a full lap. Accept only the identical tile root after the lap. No match found.
+
+Reproduce: node search.js 14 10000 6. The actual output is run.json. Counts: 151794 nonconstant residue/tile states (540,4464,18000,128790); 2009 growth necklaces; 83374 discovered exterior states; 83390 generated edges; 77503 processed states including initial roots; six truncated graphs. 57119 full-mask join queries and 22608944 tile-root attempts, zero matches. 5458 admitted independent physical digit/integer controls out of 20000 trials; the controls check the periodic output coefficients, actual digit width and exact BigInt reverse-and-add identity, not a Lean proof or a graph completeness proof.
+
+For completed graphs this excludes the specified fixed-width exterior / single global palindromic tile architecture for the given calendar and tested spatial periods, with safety witnessed by an exterior mismatch at every phase. It does not exclude more general interiors, safety originating in the tile, changing exterior widths, longer calendars, or distinct tiles on opposite sides of a moving central seam. A constructive next direction is to allow interior-originating safety (periodic emitted digits can themselves be asymmetric) and incorporate that into the terminal join instead of requiring every phase's mismatch externally. This changes the admissible terminal conditions without requiring an additional exterior cycle. This is still open.
+
+Lean executable was not found in the local runtime. Serotine status authenticated but did not confirm an available slot, so no agent registration or interruption was attempted. No unconditional existence or impossibility result.
