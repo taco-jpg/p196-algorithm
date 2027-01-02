@@ -1,0 +1,22 @@
+function terminalDeltaCheck(F,H,P){
+ const d=JSON.parse(F["AUDIT_RESOLVER_DELTA.json"]),checks=[],c=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ c("official pinned Lean4.19 PrivateName source",H(F["references/Lean419PrivateName.lean.txt"]).git_blob==="230eb015df2537745d73957b4458b7b0f2cef61c");
+ c("actual two-Name API",F["references/Lean419PrivateName.lean.txt"].includes("def mkPrivateNameCore (mainModule : Name) (n : Name) : Name :=\n  Name.mkNum (privateHeader ++ mainModule) 0 ++ n"));
+ c("exact two audit-only records",d.records.length===2);
+ for(const r of d.records){
+  const dir=r.directory,src=F[dir+"/P196/Actual196NongrowthAdjacency/"+r.module.split(".").at(-1)+".lean"];
+  c(dir+" original mathematical source",eq(H(src),r.source));
+  c(dir+" exactly own and full frames",r.frames.length===2&&r.frames[0].file==="OWN_AUDIT.lean.txt"&&r.frames[1].file.startsWith("Audits/"));
+  const expected='macro "'+r.macro+'[" n:ident "]" : term => do\n  let supplier := `'+r.module+'\n  let owner := `'+r.module+'\n  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (owner ++ n.getId))).raw⟩';
+  for(const frame of r.frames){
+   const old=F[dir+"/original/"+(frame.file==="OWN_AUDIT.lean.txt"?"OWN_AUDIT.lean.txt":"FullAudit.lean.txt")],now=F[dir+"/"+frame.file];
+   c(dir+" actual old frame "+frame.file,old.slice(frame.offset,frame.offset+frame.before.length)===frame.before&&old.split(frame.before).length===2);
+   c(dir+" exact required structural owner "+frame.file,frame.after===expected);
+   c(dir+" one reversible frame "+frame.file,old.replace(frame.before,expected)===now&&now.replace(expected,frame.before)===old);
+   c(dir+" all declared audit types and bodies literal "+frame.file,eq(P.declarations(old),P.declarations(now).map((x,i)=>({...x,start:P.declarations(old)[i].start,end:P.declarations(old)[i].end}))));
+   c(dir+" every query unchanged "+frame.file,eq(old.match(/^#(?:check|print axioms).*$/gm),now.match(/^#(?:check|print axioms).*$/gm)));
+  }
+ }
+ for(const [file,sha] of [["UnchangedGlobalSource.lean.txt","e9e60a2b0aaffbfad4acef89856534ff4dbcef13"],["UnchangedGlobalOwnAudit.lean.txt","ab06897ae8feab3bfc67c712dd841d6e0a633a15"],["UnchangedGlobalFullAudit.lean.txt","294fbaa1f6a8f29571c5ca0bd1c70424f87d234f"]])c(file+" unchanged",H(F["references/"+file]).git_blob===sha);
+ return{schema:"Root95PrivateOwnerAmendmentFocused_v1",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,qualification:"Audit-only structural Name correction; mathematical sources unchanged; native NOT_RUN."};
+}
