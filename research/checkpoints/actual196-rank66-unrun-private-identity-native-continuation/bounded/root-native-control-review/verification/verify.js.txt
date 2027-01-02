@@ -1,0 +1,37 @@
+module.exports=function(F,H){
+ const checks=[];function need(name,ok){if(!ok)throw Error(name);checks.push({name,pass:true});}
+ function eq(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return x.length===y.length&&x.every((k,i)=>k===y[i]&&eq(a[k],b[k]));}
+ const review=JSON.parse(F["templates/CURRENT_CONTROL_REVIEW_TEMPLATE.json"]),a=JSON.parse(F["templates/ACTIVATION_TEMPLATE.json"]),manifest=JSON.parse(F["MANIFEST.json"]),plan=JSON.parse(F["PLAN.json"]),scope=JSON.parse(F["TWO_RANK_REMAINING_SCOPE.json"]),unrun=JSON.parse(F["RANK66_UNRUN_CONTINUATION.json"]),account=JSON.parse(F["PRIOR_NATIVE_ACCOUNTING.json"]),sources=JSON.parse(F["SOURCE_AUDIT_REVIEW.json"]),actual=JSON.parse(F["actual-data/RESULT.json"]),t=actual.test_result,delta=JSON.parse(F["root/RunnerDeltaCheck.json"]),recipe=JSON.parse(F["ACTIVATION_RECIPE.json"]);
+ need("whole runner ad5",eq(H(F["HOSTED_RUNNER.py"]),review.runner_pin)&&review.runner_pin.git_blob==="ad5a9a5190f400612bdda313d106ea613d7e6b1f");
+ need("whole corrected workflow e7",eq(H(F["workflow/PROPOSED_WORKFLOW.yml.txt"]),review.workflow_pin)&&review.workflow_pin.git_blob==="e7ad8a48b2048b0968f6104b3a71a6191f6c2f7c");
+ need("whole unchanged engine d291",eq(H(F["run_exact.py"]),review.engine_pin)&&review.engine_pin.git_blob==="d29150c165db367a4a0f905b125ca6905e2d2357");
+ for(const [path,pin]of Object.entries(review.prepared_inputs))need("whole fixed input:"+path,eq(H(F[path]),pin));
+ need("exact18 fixed inputs",Object.keys(review.prepared_inputs).length===18);
+ need("two exact targets",eq(manifest.targets.map(x=>x.module),["P196.Actual196NongrowthAdjacency.NonfullBThirteenOneTenthRankBound","P196.RuntimeEvidence.Original533072PrivateIdentities"])&&a.maximum_new_targets===2);
+ need("five providers and ten roles",manifest.providers.length===5&&plan.provider_count===5&&Object.keys(plan.raw_files).length===10&&plan.selected_raw_bytes===1633457);
+ need("no provider rebuild/replay",manifest.accepted_provider_builds===0&&manifest.accepted_provider_replays===0&&plan.accepted_provider_builds===0&&plan.accepted_provider_replays===0);
+ need("no original117 admission",scope.original117_provider_count===0&&scope.original117_provider_admission===false&&scope.reused_passed_provider_modules.length===0);
+ need("rank66 exact unrun",unrun.second_target_status==="NOT_RUN"&&unrun.maximum_rank66_continuations===1&&unrun.first_target_not_reexecuted===true);
+ need("old claims preserved",unrun.original_claim_reuse===false&&unrun.original_claim_mutation===false&&scope.total_consumed_records_preserved===12);
+ need("mixed claim classes",scope.fresh_source_claim_count===1&&scope.rank66_continuation_claim_count===1&&scope.claim_paths.length===2&&scope.source_claim_paths.length===1);
+ need("full original charge",account.cumulative_charge_ns===444530165504&&account.current_runner_charge_ns===36774442267&&account.prior_attempt_charge_ns===407755723237&&review.prior_attempt_charge_ns===444530165504);
+ need("original cap and remaining",account.scope_cap_ns===750000000000&&account.arithmetic_remaining_ns===305469834496&&account.sampled_remaining_ns===305469804721);
+ need("no refund reset allocation",account.refund===false&&account.reset===false&&scope.refund===false&&scope.reset===false&&scope.new_allocation_ns===0&&scope.automatic_retry===false);
+ const runner=F["HOSTED_RUNNER.py"],workflow=F["workflow/PROPOSED_WORKFLOW.yml.txt"];
+ need("literal bootstrap charge",workflow.includes("carried_prior_charge_ns=444530165504")&&!workflow.includes("carried_prior_charge_ns=407755723237"));
+ need("whole bootstrap origin retained",runner.includes('started = boot["started_monotonic_ns"]')&&runner.includes('charged = time.monotonic_ns()-started'));
+ need("finalization reserve and actual deadline",runner.includes("deadline_ns = started + RUNNER_BUDGET_NS-CARRIED_PRIOR_CHARGE_NS-FINAL_RESERVE_NS")&&workflow.includes("750000000000-carried_prior_charge_ns-30000000000"));
+ need("exact read-only once workflow",workflow.includes("contents: read")&&workflow.includes("actions: read")&&workflow.includes("timeout-minutes: 15")&&workflow.includes("cancel-in-progress: false")&&workflow.includes(recipe.activation_path));
+ need("owner identity fixed",a.owner_authorization.writer.login==="sodium-qed"&&a.owner_authorization.writer.id===128518157&&eq(a.owner_authorization.claim_paths,scope.claim_paths));
+ need("exact3 activation paths",recipe.exact_three_added_paths.length===3&&eq(recipe.exact_three_added_paths,[recipe.activation_path,...scope.claim_paths]));
+ need("21 prepared paths no activation",recipe.prepare_paths.length===21&&!recipe.prepare_paths.includes(recipe.activation_path));
+ need("source reviews closed without native claim",sources.status==="SELECTED_SOURCE_AND_FULL_AUDIT_REVIEWS_COMPLETE"&&sources.native_authorization===false&&sources.targets.every(x=>x.source_review_complete&&x.full_audit_review_complete)&&sources.grouped_review.commit==="e2608e634519f11217e1868d58443cbd5e963cd7");
+ need("prior distinct17-frame review",delta.forward===true&&delta.reverse===true&&delta.frames.length===17&&delta.current.git_blob===review.runner_pin.git_blob&&delta.frames.filter(x=>x.subframes).reduce((s,x)=>s+x.subframes,0)===31);
+ need("matching actual DATA runner and engine",eq(actual.runner_pin,review.runner_pin)&&eq(actual.engine_pin,review.engine_pin));
+ need("actual356 Python checks",actual.status==="PASS_DATA_ONLY_ISOLATED_CONTROL_TESTS_NOT_NATIVE_AUTHORIZATION"&&t.passed===356&&t.failed===0&&t.checks.length===356&&t.checks.every(x=>x.status==="PASS"));
+ need("actual original PLAN34 checks",t.transport_plan_tests.passed===34&&t.transport_plan_tests.failed===0&&t.transport_plan_tests.engine_entry_invocations===0);
+ const labels=new Set(t.checks.map(x=>x.label));for(const label of ["complete-js-python-current-claim-assembly-interoperability","complete-owner-positive-unrun-and-fresh-with-all-twelve-records","api-owner-inventory-sixty-six-distinct-routes","current-rank66-execution-path-forbids-continuation","current-unrun-claim-cannot-be-a-fresh-source-claim","current-identity-claim-cannot-be-a-rank66-continuation","bootstrap-and-native-carry-identical","literal-original-two-target-engine-gate"])need("actual coherent control:"+label,labels.has(label));
+ need("DATA no execution or authority transfer",actual.native===0&&actual.provider_execution===0&&actual.native_envelope_reset===false&&t.real_network_or_process_attempts.length===0);
+ need("template is still inactive",a.enabled===false&&a.approved_preparation_commit===null&&review.native_authorization===false);
+ return{schema:"Root95.Rank66Identity.FinalNativeControlReviewVerification.v1",passed:checks.length,failed:0,checks,actual_data:{run:53320798090,job:165128864668,passed:356,transport_passed:34},original_native_charge_ns:444530165504,native_authorization:false,native_executed_by_review:0,qualification:"Root independent control review; author286 and synthetic21 remain separate. Actual GitHub preparation and final36-path observation remain required."};
+};
