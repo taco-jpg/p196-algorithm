@@ -1,0 +1,1807 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_CALENDAR_GROWTH_BUDGET_COMPLETE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_FULL_PACKET_READY_FOR_DISTINCT_REVIEW",
+  "module": "P196.OriginalMotifCalendarGrowthBudget",
+  "namespace": "P196.OriginalMotifCalendarGrowthBudget",
+  "subject": {
+    "module": "P196.OriginalMotifCalendarGrowthBudget",
+    "source": {
+      "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+      "bytes": 4656,
+      "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+    },
+    "driver": {
+      "git_blob": "af4fd939b1572e6785fd43c6c43fe44484963a54",
+      "bytes": 1673,
+      "sha256": "a50b1e796c7b8ec9169b4273b53daba98f93ff8133252ef1c990fb57873324ba"
+    }
+  },
+  "source": {
+    "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+    "bytes": 4656,
+    "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+  },
+  "driver": {
+    "git_blob": "af4fd939b1572e6785fd43c6c43fe44484963a54",
+    "bytes": 1673,
+    "sha256": "a50b1e796c7b8ec9169b4273b53daba98f93ff8133252ef1c990fb57873324ba"
+  },
+  "source_path": "research/checkpoints/semantic-review/original-calendar-growth-budget/P196/OriginalMotifCalendarGrowthBudget.lean",
+  "driver_path": "research/checkpoints/semantic-review/original-calendar-growth-budget/Driver.lean",
+  "full_source_utf8": "import P196.OriginalMotifCycleSign\nimport P196.OriginalMotifReturnSeam\n\n/-!\nThe numeric growth bit in a scalar cap calendar is the NEXT original\nedge's overflow. A complete Frame return therefore rotates the overflow\nschedule, including the last-to-first seam, without changing its sum.\n\nThe existing CycleSign overflow/copy budget is used unchanged. Only a\nfinite-sum adapter is added, using the qualified DecimalMass wordSum\nshift theorem. Original caps, true centers, ports and edge layouts remain\nin the supplied complete MotifEdges. Individual projected-core copy gains\nare not identified with the original gains.\n\nSOURCE_ONLY_UNCOMPILED. No compiler or native execution.\n-/\nnamespace P196.OriginalMotifCalendarGrowthBudget\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCycleSign\nopen P196.OriginalMotifReturnSeam\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem budgetSum_wordSum (h : Nat → Nat) (n : Nat) :\n    budgetSum h n = DecimalMass.wordSum h n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      simp only [budgetSum, DecimalMass.wordSum, ih]\n\nprivate theorem budgetSum_congr_bounded (a b : Nat → Nat) (p : Nat)\n    (he : ∀ j, j < p → a j = b j) :\n    budgetSum a p = budgetSum b p := by\n  exact (budgetSum_wordSum a p).trans\n    ((DecimalMass.wordSum_congr a b p he).trans\n      (budgetSum_wordSum b p).symm)\n\n/-- The next-phase rotation preserves the finite sum, including p = 1. -/\ntheorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p := by\n  obtain ⟨n, rfl⟩ : ∃ n, p = n+1 := ⟨p-1, by omega⟩\n  have hshort :\n      budgetSum (fun j => h ((j+1) % (n+1))) n =\n        budgetSum (fun j => h (j+1)) n := by\n    apply budgetSum_congr_bounded\n    intro j hj\n    rw [Nat.mod_eq_of_lt (by omega : j+1 < n+1)]\n  have hshift := DecimalMass.wordSum_shift h n\n  rw [← budgetSum_wordSum h (n+1),\n    ← budgetSum_wordSum (fun j => h (j+1)) n] at hshift\n  change budgetSum (fun j => h ((j+1) % (n+1))) n +\n    h ((n+1) % (n+1)) = budgetSum h (n+1)\n  rw [Nat.mod_self, hshort]\n  omega\n\n/-- The exact next-edge schedule of a returned calendar has the original\ncopy-gain budget. No growth-budget theorem is reproved here. -/\ntheorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) := by\n  let h : Nat → Nat := fun j =>\n    if hj : j < p then (e j hj).overflow else 0\n  have hh : ∀ j (hj : j < p), h j = (e j hj).overflow := by\n    intro j hj\n    simp only [h, dif_pos hj]\n  have hnext : ∀ j, j < p → grow j = h ((j+1) % p) := by\n    intro j hj\n    rw [hh ((j+1) % p) (Nat.mod_lt (j+1) hp)]\n    exact hgrow j hj\n  have hs := budgetSum_congr_bounded grow\n    (fun j => h ((j+1) % p)) p hnext\n  rw [budgetSum_cyclic_next h p hp] at hs\n  exact hs.trans (returned_cycle_overflow_budget\n    p f e hreturn h gain hh hgain)\n\n/-- For singleton full Frame returns, any supplied actual next edges give\ntotal numeric growth exactly twice the original total copy gain. The\nqualified source-carry identity fixes the final seam as well as interiors. -/\ntheorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p := by\n  have hnext : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow := by\n    intro j hj\n    exact (hgrow j hj).trans\n      (returned_next_edge_overflow p hp f e hreturn j hj (next j hj).2)\n  have hb := returned_calendar_growth_budget\n    p hp f e hreturn grow gain hnext hgain\n  simpa only [hsingleton, Nat.one_mul] using hb\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth\n\nend P196.OriginalMotifCalendarGrowthBudget\n",
+  "complete_public_type_driver": {
+    "driver": {
+      "git_blob": "af4fd939b1572e6785fd43c6c43fe44484963a54",
+      "bytes": 1673,
+      "sha256": "a50b1e796c7b8ec9169b4273b53daba98f93ff8133252ef1c990fb57873324ba"
+    },
+    "full_driver_utf8": "import P196.OriginalMotifCalendarGrowthBudget\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifCalendarGrowthBudget\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p :=\n  @P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget\n\nexample : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth\n\n#print axioms P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth\n",
+    "types": [
+      {
+        "name": "budgetSum_cyclic_next",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "complete_source_header": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "complete_source_type": "∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "complete_imported_type": "∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "complete_imported_example": "example : ∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p :=\n  @P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+        "source_start_utf16": 1517,
+        "source_end_utf16": 2178,
+        "source_start_byte": 1525,
+        "source_end_byte": 2202,
+        "driver_start_utf16": 252,
+        "driver_end_utf16": 427,
+        "driver_start_byte": 252,
+        "driver_end_byte": 431,
+        "type_identity": {
+          "git_blob": "7a62451d9b7ff4bfecfc0b235e4894920ca47d61",
+          "bytes": 102,
+          "sha256": "ec8f265a8bd4fec3efac7314479359e88b28e564c8852b76a9c373028bd00bf6"
+        },
+        "example_identity": {
+          "git_blob": "86f573a9f852f1de712d5db49e19135fd7569de6",
+          "bytes": 179,
+          "sha256": "69d1bb5ac2efa6427598604150b1ff17f223a7292e8d874817d20fafb2159e2b"
+        },
+        "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next"
+      },
+      {
+        "name": "returned_calendar_growth_budget",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "complete_source_header": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "complete_source_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+        "source_start_utf16": 2317,
+        "source_end_utf16": 3258,
+        "source_start_byte": 2341,
+        "source_end_byte": 3302,
+        "driver_start_utf16": 505,
+        "driver_end_utf16": 955,
+        "driver_start_byte": 509,
+        "driver_end_byte": 973,
+        "type_identity": {
+          "git_blob": "e6dc09769f623c2e6fad2e2ecb19d68f2223ac88",
+          "bytes": 377,
+          "sha256": "3a2aa4e51b4874e1b1a5000d356a7562552ca8c103291160f0d568597a5028f8"
+        },
+        "example_identity": {
+          "git_blob": "757dfde5fdb8bf9cb2fe071cf84d2b2721a484ba",
+          "bytes": 464,
+          "sha256": "03e07742b4c7bfa5991933bf45f1e4e5a4e7173b934bea16b0957099ceb3ed41"
+        },
+        "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget"
+      },
+      {
+        "name": "returned_next_edges_singleton_growth",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "complete_source_header": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p",
+        "complete_source_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p",
+        "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p",
+        "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+        "source_start_utf16": 3481,
+        "source_end_utf16": 4297,
+        "source_start_byte": 3525,
+        "source_end_byte": 4360,
+        "driver_start_utf16": 1043,
+        "driver_end_utf16": 1544,
+        "driver_start_byte": 1061,
+        "driver_end_byte": 1581,
+        "type_identity": {
+          "git_blob": "61ee4d222f83ccc59d2d0646e7756e72be4ea30d",
+          "bytes": 428,
+          "sha256": "b3258eb9029ab0f0cc01cbc649581e39cab7b007b1f8641a31c6c24c4a20f515"
+        },
+        "example_identity": {
+          "git_blob": "20a3f49241ca94e4d27ebcf1c8572557418bd5cb",
+          "bytes": 520,
+          "sha256": "6f3d88634fb6345788c9719c208d3b54beec0bdd8c881a07b8ef0df646cb0145"
+        },
+        "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth"
+      }
+    ],
+    "ordered_axiom_audits": [
+      "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+      "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+      "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth"
+    ],
+    "counts": {
+      "full_types": 3,
+      "ordered_axiom_audits": 3
+    }
+  },
+  "public_headers": [
+    {
+      "name": "budgetSum_cyclic_next",
+      "full_header": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p"
+    },
+    {
+      "name": "returned_calendar_growth_budget",
+      "full_header": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)"
+    },
+    {
+      "name": "returned_next_edges_singleton_growth",
+      "full_header": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p"
+    }
+  ],
+  "public_types": [
+    {
+      "name": "budgetSum_cyclic_next",
+      "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+      "source": {
+        "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+        "bytes": 4656,
+        "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+      },
+      "complete_source_header": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+      "complete_source_type": "∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+      "complete_imported_type": "∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+      "complete_imported_example": "example : ∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p :=\n  @P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+      "source_start_utf16": 1517,
+      "source_end_utf16": 2178,
+      "source_start_byte": 1525,
+      "source_end_byte": 2202,
+      "driver_start_utf16": 252,
+      "driver_end_utf16": 427,
+      "driver_start_byte": 252,
+      "driver_end_byte": 431,
+      "type_identity": {
+        "git_blob": "7a62451d9b7ff4bfecfc0b235e4894920ca47d61",
+        "bytes": 102,
+        "sha256": "ec8f265a8bd4fec3efac7314479359e88b28e564c8852b76a9c373028bd00bf6"
+      },
+      "example_identity": {
+        "git_blob": "86f573a9f852f1de712d5db49e19135fd7569de6",
+        "bytes": 179,
+        "sha256": "69d1bb5ac2efa6427598604150b1ff17f223a7292e8d874817d20fafb2159e2b"
+      },
+      "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next"
+    },
+    {
+      "name": "returned_calendar_growth_budget",
+      "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+      "source": {
+        "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+        "bytes": 4656,
+        "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+      },
+      "complete_source_header": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+      "complete_source_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+      "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+      "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+      "source_start_utf16": 2317,
+      "source_end_utf16": 3258,
+      "source_start_byte": 2341,
+      "source_end_byte": 3302,
+      "driver_start_utf16": 505,
+      "driver_end_utf16": 955,
+      "driver_start_byte": 509,
+      "driver_end_byte": 973,
+      "type_identity": {
+        "git_blob": "e6dc09769f623c2e6fad2e2ecb19d68f2223ac88",
+        "bytes": 377,
+        "sha256": "3a2aa4e51b4874e1b1a5000d356a7562552ca8c103291160f0d568597a5028f8"
+      },
+      "example_identity": {
+        "git_blob": "757dfde5fdb8bf9cb2fe071cf84d2b2721a484ba",
+        "bytes": 464,
+        "sha256": "03e07742b4c7bfa5991933bf45f1e4e5a4e7173b934bea16b0957099ceb3ed41"
+      },
+      "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget"
+    },
+    {
+      "name": "returned_next_edges_singleton_growth",
+      "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+      "source": {
+        "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+        "bytes": 4656,
+        "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+      },
+      "complete_source_header": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p",
+      "complete_source_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p",
+      "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p",
+      "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+      "source_start_utf16": 3481,
+      "source_end_utf16": 4297,
+      "source_start_byte": 3525,
+      "source_end_byte": 4360,
+      "driver_start_utf16": 1043,
+      "driver_end_utf16": 1544,
+      "driver_start_byte": 1061,
+      "driver_end_byte": 1581,
+      "type_identity": {
+        "git_blob": "61ee4d222f83ccc59d2d0646e7756e72be4ea30d",
+        "bytes": 428,
+        "sha256": "b3258eb9029ab0f0cc01cbc649581e39cab7b007b1f8641a31c6c24c4a20f515"
+      },
+      "example_identity": {
+        "git_blob": "20a3f49241ca94e4d27ebcf1c8572557418bd5cb",
+        "bytes": 520,
+        "sha256": "6f3d88634fb6345788c9719c208d3b54beec0bdd8c881a07b8ef0df646cb0145"
+      },
+      "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth"
+    }
+  ],
+  "ordered_source_axiom_audits": [
+    "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+    "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+    "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth"
+  ],
+  "ordered_type_axiom_audits": [
+    "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+    "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+    "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth"
+  ],
+  "declarations": {
+    "document": {
+      "git_blob": "02953c2d74bdbf0d1056bf28260e0d364026643d",
+      "bytes": 10767,
+      "sha256": "686fcee920d47de030bd4a26d834e0301de7d88aa86aed78b2adea3a67ecec15"
+    },
+    "rows": [
+      {
+        "index": 0,
+        "module": "P196.OriginalMotifCalendarGrowthBudget",
+        "namespace": "P196.OriginalMotifCalendarGrowthBudget",
+        "name": "budgetSum_wordSum",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_wordSum",
+        "kind": "theorem",
+        "private": true,
+        "visibility": "private",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "source_start_utf16": 958,
+        "source_end_utf16": 1174,
+        "source_start_byte": 958,
+        "source_end_byte": 1176,
+        "full_header": "private theorem budgetSum_wordSum (h : Nat → Nat) (n : Nat) :\n    budgetSum h n = DecimalMass.wordSum h n",
+        "full_declaration": "private theorem budgetSum_wordSum (h : Nat → Nat) (n : Nat) :\n    budgetSum h n = DecimalMass.wordSum h n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      simp only [budgetSum, DecimalMass.wordSum, ih]",
+        "header_identity": {
+          "git_blob": "630be9ab624779b12444835b78af25abf935fa76",
+          "bytes": 107,
+          "sha256": "a9cfc1478cb4f50aaea3ed5860685fdec56e7fd8bd4d1ebf62524520d4225acf"
+        },
+        "declaration_identity": {
+          "git_blob": "e54e288c9a1c3692c58d23f898068961c2a9fd29",
+          "bytes": 218,
+          "sha256": "1b0f3a9013006bbaf795f878311d6279d19ae8a5c8e3b6b2e8396584bd0cc97d"
+        }
+      },
+      {
+        "index": 1,
+        "module": "P196.OriginalMotifCalendarGrowthBudget",
+        "namespace": "P196.OriginalMotifCalendarGrowthBudget",
+        "name": "budgetSum_congr_bounded",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_congr_bounded",
+        "kind": "theorem",
+        "private": true,
+        "visibility": "private",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "source_start_utf16": 1176,
+        "source_end_utf16": 1441,
+        "source_start_byte": 1178,
+        "source_end_byte": 1449,
+        "full_header": "private theorem budgetSum_congr_bounded (a b : Nat → Nat) (p : Nat)\n    (he : ∀ j, j < p → a j = b j) :\n    budgetSum a p = budgetSum b p",
+        "full_declaration": "private theorem budgetSum_congr_bounded (a b : Nat → Nat) (p : Nat)\n    (he : ∀ j, j < p → a j = b j) :\n    budgetSum a p = budgetSum b p := by\n  exact (budgetSum_wordSum a p).trans\n    ((DecimalMass.wordSum_congr a b p he).trans\n      (budgetSum_wordSum b p).symm)",
+        "header_identity": {
+          "git_blob": "5f4b22c2cb17ca85ba0e22c4fc12b79ad376dd96",
+          "bytes": 143,
+          "sha256": "a34dda62d37c485a0576d6c850487ac3383a68ccc45170f475bef878ff876c22"
+        },
+        "declaration_identity": {
+          "git_blob": "ce0bcac35f6746023f5516085cc36066216d639f",
+          "bytes": 271,
+          "sha256": "f63ecd1acd8ce43e2e9c149cc7c04fb24dcc098f2e44a1fd8117db6df5714315"
+        }
+      },
+      {
+        "index": 2,
+        "module": "P196.OriginalMotifCalendarGrowthBudget",
+        "namespace": "P196.OriginalMotifCalendarGrowthBudget",
+        "name": "budgetSum_cyclic_next",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "source_start_utf16": 1517,
+        "source_end_utf16": 2178,
+        "source_start_byte": 1525,
+        "source_end_byte": 2202,
+        "full_header": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "full_declaration": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p := by\n  obtain ⟨n, rfl⟩ : ∃ n, p = n+1 := ⟨p-1, by omega⟩\n  have hshort :\n      budgetSum (fun j => h ((j+1) % (n+1))) n =\n        budgetSum (fun j => h (j+1)) n := by\n    apply budgetSum_congr_bounded\n    intro j hj\n    rw [Nat.mod_eq_of_lt (by omega : j+1 < n+1)]\n  have hshift := DecimalMass.wordSum_shift h n\n  rw [← budgetSum_wordSum h (n+1),\n    ← budgetSum_wordSum (fun j => h (j+1)) n] at hshift\n  change budgetSum (fun j => h ((j+1) % (n+1))) n +\n    h ((n+1) % (n+1)) = budgetSum h (n+1)\n  rw [Nat.mod_self, hshort]\n  omega",
+        "header_identity": {
+          "git_blob": "91a3c059257b0300616b7b0e0def0f36ab4670cd",
+          "bytes": 129,
+          "sha256": "b1c0fe3609bc8abe997d8c6c0615e118b1115f71792465329ac70ccd2a79d29a"
+        },
+        "declaration_identity": {
+          "git_blob": "2e8b4a0c75eb98b0cf0c89b2b8a9b3501e9c8867",
+          "bytes": 677,
+          "sha256": "52f9d8572eff43701a6cb197c283fdf17aca0c2f41bd12e404ea697b49784a54"
+        }
+      },
+      {
+        "index": 3,
+        "module": "P196.OriginalMotifCalendarGrowthBudget",
+        "namespace": "P196.OriginalMotifCalendarGrowthBudget",
+        "name": "returned_calendar_growth_budget",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "source_start_utf16": 2317,
+        "source_end_utf16": 3258,
+        "source_start_byte": 2341,
+        "source_end_byte": 3302,
+        "full_header": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "full_declaration": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) := by\n  let h : Nat → Nat := fun j =>\n    if hj : j < p then (e j hj).overflow else 0\n  have hh : ∀ j (hj : j < p), h j = (e j hj).overflow := by\n    intro j hj\n    simp only [h, dif_pos hj]\n  have hnext : ∀ j, j < p → grow j = h ((j+1) % p) := by\n    intro j hj\n    rw [hh ((j+1) % p) (Nat.mod_lt (j+1) hp)]\n    exact hgrow j hj\n  have hs := budgetSum_congr_bounded grow\n    (fun j => h ((j+1) % p)) p hnext\n  rw [budgetSum_cyclic_next h p hp] at hs\n  exact hs.trans (returned_cycle_overflow_budget\n    p f e hreturn h gain hh hgain)",
+        "header_identity": {
+          "git_blob": "dfc36c2e6d8cb709e4a6dc11c6265a9e71b52122",
+          "bytes": 418,
+          "sha256": "f0a11c8014f67079b9365949e32e409fd780cf8067735a04f747a083550d930f"
+        },
+        "declaration_identity": {
+          "git_blob": "c3fd6933e0e8fe22c746a28a985fb48f0489b8cd",
+          "bytes": 961,
+          "sha256": "aabbe6e0272b7581c146a0c5d56dbf2cfb650e6946db1f60f5a2f3f0e7f1af92"
+        }
+      },
+      {
+        "index": 4,
+        "module": "P196.OriginalMotifCalendarGrowthBudget",
+        "namespace": "P196.OriginalMotifCalendarGrowthBudget",
+        "name": "returned_next_edges_singleton_growth",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "source_start_utf16": 3481,
+        "source_end_utf16": 4297,
+        "source_start_byte": 3525,
+        "source_end_byte": 4360,
+        "full_header": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p",
+        "full_declaration": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p := by\n  have hnext : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow := by\n    intro j hj\n    exact (hgrow j hj).trans\n      (returned_next_edge_overflow p hp f e hreturn j hj (next j hj).2)\n  have hb := returned_calendar_growth_budget\n    p hp f e hreturn grow gain hnext hgain\n  simpa only [hsingleton, Nat.one_mul] using hb",
+        "header_identity": {
+          "git_blob": "86c40395ad4e17579376d75322da4f9dbce97538",
+          "bytes": 474,
+          "sha256": "df173669af940667d0dba98f4703656d2132e93c9aa309d8b9a832d6a9a6ce72"
+        },
+        "declaration_identity": {
+          "git_blob": "93eae85ae812592707b451f8cfada995117dbd91",
+          "bytes": 835,
+          "sha256": "450ce6112053c0a5c0cb572c5b6a5c1213bfbd68df9a60feac3bd5b054139d8a"
+        }
+      }
+    ],
+    "counts": {
+      "total": 5,
+      "private": 2,
+      "public": 3
+    }
+  },
+  "full_public_types": {
+    "document": {
+      "git_blob": "7c37c267b8a4b733ca1001104787cd80e351f841",
+      "bytes": 10489,
+      "sha256": "b772b60289a3f7e8e36f44c3dd8ce3851746354682f75f6cad8b345859064684"
+    },
+    "rows": [
+      {
+        "name": "budgetSum_cyclic_next",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "complete_source_header": "theorem budgetSum_cyclic_next (h : Nat → Nat) (p : Nat) (hp : 0 < p) :\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "complete_source_type": "∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "complete_imported_type": "∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p",
+        "complete_imported_example": "example : ∀ (h : Nat → Nat) (p : Nat) (hp : 0 < p),\n    budgetSum (fun j => h ((j+1) % p)) p = budgetSum h p :=\n  @P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next",
+        "source_start_utf16": 1517,
+        "source_end_utf16": 2178,
+        "source_start_byte": 1525,
+        "source_end_byte": 2202,
+        "driver_start_utf16": 252,
+        "driver_end_utf16": 427,
+        "driver_start_byte": 252,
+        "driver_end_byte": 431,
+        "type_identity": {
+          "git_blob": "7a62451d9b7ff4bfecfc0b235e4894920ca47d61",
+          "bytes": 102,
+          "sha256": "ec8f265a8bd4fec3efac7314479359e88b28e564c8852b76a9c373028bd00bf6"
+        },
+        "example_identity": {
+          "git_blob": "86f573a9f852f1de712d5db49e19135fd7569de6",
+          "bytes": 179,
+          "sha256": "69d1bb5ac2efa6427598604150b1ff17f223a7292e8d874817d20fafb2159e2b"
+        },
+        "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.budgetSum_cyclic_next"
+      },
+      {
+        "name": "returned_calendar_growth_budget",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "complete_source_header": "theorem returned_calendar_growth_budget\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "complete_source_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p)",
+        "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p),\n      grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * ((f 0).motif.length * budgetSum gain p) :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget",
+        "source_start_utf16": 2317,
+        "source_end_utf16": 3258,
+        "source_start_byte": 2341,
+        "source_end_byte": 3302,
+        "driver_start_utf16": 505,
+        "driver_end_utf16": 955,
+        "driver_start_byte": 509,
+        "driver_end_byte": 973,
+        "type_identity": {
+          "git_blob": "e6dc09769f623c2e6fad2e2ecb19d68f2223ac88",
+          "bytes": 377,
+          "sha256": "3a2aa4e51b4874e1b1a5000d356a7562552ca8c103291160f0d568597a5028f8"
+        },
+        "example_identity": {
+          "git_blob": "757dfde5fdb8bf9cb2fe071cf84d2b2721a484ba",
+          "bytes": 464,
+          "sha256": "03e07742b4c7bfa5991933bf45f1e4e5a4e7173b934bea16b0957099ceb3ed41"
+        },
+        "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.returned_calendar_growth_budget"
+      },
+      {
+        "name": "returned_next_edges_singleton_growth",
+        "qualified_name": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+        "source": {
+          "git_blob": "c589c95e56a330a7ffcd3d97efebaeeb28fb16d2",
+          "bytes": 4656,
+          "sha256": "a48c9f5a435b8b05bd127030e95bf2706abffdd73aaba0012227c3a5356f41dd"
+        },
+        "complete_source_header": "theorem returned_next_edges_singleton_growth\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added) :\n    budgetSum grow p = 2 * budgetSum gain p",
+        "complete_source_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p",
+        "complete_imported_type": "∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p",
+        "complete_imported_example": "example : ∀ (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (hsingleton : (f 0).motif.length = 1)\n    (next : ∀ j, j < p → Σ b : Frame, MotifEdge (f (j+1)) b)\n    (grow gain : Nat → Nat)\n    (hgrow : ∀ j (hj : j < p), grow j = (next j hj).2.overflow)\n    (hgain : ∀ j (hj : j < p), gain j = (e j hj).added),\n    budgetSum grow p = 2 * budgetSum gain p :=\n  @P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth",
+        "source_start_utf16": 3481,
+        "source_end_utf16": 4297,
+        "source_start_byte": 3525,
+        "source_end_byte": 4360,
+        "driver_start_utf16": 1043,
+        "driver_end_utf16": 1544,
+        "driver_start_byte": 1061,
+        "driver_end_byte": 1581,
+        "type_identity": {
+          "git_blob": "61ee4d222f83ccc59d2d0646e7756e72be4ea30d",
+          "bytes": 428,
+          "sha256": "b3258eb9029ab0f0cc01cbc649581e39cab7b007b1f8641a31c6c24c4a20f515"
+        },
+        "example_identity": {
+          "git_blob": "20a3f49241ca94e4d27ebcf1c8572557418bd5cb",
+          "bytes": 520,
+          "sha256": "6f3d88634fb6345788c9719c208d3b54beec0bdd8c881a07b8ef0df646cb0145"
+        },
+        "axiom_audit": "P196.OriginalMotifCalendarGrowthBudget.returned_next_edges_singleton_growth"
+      }
+    ],
+    "counts": {
+      "full_types": 3,
+      "source_audits": 3,
+      "imported_driver_audits": 3
+    }
+  },
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "26219d6565e52eb3213a9da4bea71a3292da731f",
+      "bytes": 292462,
+      "sha256": "73b5d269c4ecc320f570db3126fd72b78c70610b46d0cd25588a017011e6b305"
+    },
+    "path": [
+      "contracts"
+    ],
+    "contracts": [
+      {
+        "index": 0,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "name": "Frame",
+        "qualified_name": "P196.OriginalMotifCertificate.Frame",
+        "kind": "structure",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "source_start_utf16": 1465,
+        "source_end_utf16": 1564,
+        "source_start_byte": 1467,
+        "source_end_byte": 1566,
+        "full_header": "structure Frame",
+        "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+        "header_identity": {
+          "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+          "bytes": 15,
+          "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+        },
+        "declaration_identity": {
+          "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+          "bytes": 99,
+          "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[106]",
+          "provider_index": 106,
+          "module": "P196.OriginalMotifCertificate",
+          "source": {
+            "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+            "bytes": 14301,
+            "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+          },
+          "object": {
+            "bytes": 638824,
+            "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+            "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+          },
+          "source_API": {
+            "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+            "bytes": 46066,
+            "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+          },
+          "source_peer": {
+            "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+            "bytes": 6506,
+            "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+          }
+        }
+      },
+      {
+        "index": 1,
+        "module": "P196.OriginalMotifCertificate",
+        "namespace": "P196.OriginalMotifCertificate",
+        "name": "MotifEdge",
+        "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+        "kind": "structure",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+          "bytes": 14301,
+          "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+        },
+        "source_start_utf16": 5757,
+        "source_end_utf16": 6573,
+        "source_start_byte": 5811,
+        "source_end_byte": 6629,
+        "full_header": "structure MotifEdge (a b : Frame)",
+        "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+        "header_identity": {
+          "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+          "bytes": 33,
+          "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+        },
+        "declaration_identity": {
+          "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+          "bytes": 818,
+          "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[106]",
+          "provider_index": 106,
+          "module": "P196.OriginalMotifCertificate",
+          "source": {
+            "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+            "bytes": 14301,
+            "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+          },
+          "object": {
+            "bytes": 638824,
+            "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+            "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+          },
+          "source_API": {
+            "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+            "bytes": 46066,
+            "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+          },
+          "source_peer": {
+            "git_blob": "64e1ab9830c2ee6e15346a4fdadccdcf8eba3d8e",
+            "bytes": 6506,
+            "sha256": "dcf60009907520a62af4db46cff463828e57b8ef12928120127b990639a885dc"
+          }
+        }
+      },
+      {
+        "index": 2,
+        "module": "P196.OriginalMotifCycleBudget",
+        "namespace": "P196.OriginalMotifCycleBudget",
+        "name": "budgetSum",
+        "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+          "bytes": 6155,
+          "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+        },
+        "source_start_utf16": 4303,
+        "source_end_utf16": 4386,
+        "source_start_byte": 4349,
+        "source_end_byte": 4436,
+        "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+        "full_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+        "header_identity": {
+          "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+          "bytes": 45,
+          "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+        },
+        "declaration_identity": {
+          "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+          "bytes": 87,
+          "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[118]",
+          "provider_index": 118,
+          "module": "P196.OriginalMotifCycleBudget",
+          "source": {
+            "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+            "bytes": 6155,
+            "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+          },
+          "object": {
+            "bytes": 421912,
+            "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+            "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+          },
+          "source_API": {
+            "git_blob": "ba488bfb84b7e79a4040c99a4a0ece7892e0dab4",
+            "bytes": 139244,
+            "sha256": "bd23c8c027343d52fbda43fa45c47dd531216a3eb3a90a848a1aaae505d0122a"
+          },
+          "source_peer": {
+            "git_blob": "54c7c45340a7f9875dd6a08a50dbb0b8452f382d",
+            "bytes": 3638,
+            "sha256": "09a02bdd0a4838c9f1c898f3e9d91b9456f246ac1319bffd354b55677b555a28"
+          }
+        }
+      },
+      {
+        "index": 3,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "DecimalMass",
+        "name": "wordSum",
+        "qualified_name": "DecimalMass.wordSum",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 174735,
+        "source_end_utf16": 174816,
+        "source_start_byte": 179467,
+        "source_end_byte": 179552,
+        "full_header": "def wordSum (d : Nat → Nat) : Nat → Nat",
+        "full_declaration": "def wordSum (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => wordSum d L + d L",
+        "header_identity": {
+          "git_blob": "ddd47137a0feafe818e53a7261ac34b065381921",
+          "bytes": 43,
+          "sha256": "91ca464416e88adfa42ddbd0dc340f7432dad999d128832fa913e7d1e27715a6"
+        },
+        "declaration_identity": {
+          "git_blob": "a805775037f269f2482bcf48645bf2a92758201d",
+          "bytes": 85,
+          "sha256": "57a0c6dbc06859fc5771628c0b8428c54402fc3a8c719f0e387f13debbfa3f2c"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[3]",
+          "provider_index": 3,
+          "module": "P196.Foundations.LychrelDigitSums",
+          "source": {
+            "bytes": 218799,
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "object": {
+            "bytes": 13922984,
+            "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        }
+      },
+      {
+        "index": 4,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "DecimalMass",
+        "name": "wordSum_congr",
+        "qualified_name": "DecimalMass.wordSum_congr",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 174818,
+        "source_end_utf16": 175059,
+        "source_start_byte": 179554,
+        "source_end_byte": 179801,
+        "full_header": "theorem wordSum_congr (a b : Nat → Nat) (L : Nat)\n    (h : ∀ i, i < L → a i = b i) : wordSum a L = wordSum b L",
+        "full_declaration": "theorem wordSum_congr (a b : Nat → Nat) (L : Nat)\n    (h : ∀ i, i < L → a i = b i) : wordSum a L = wordSum b L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    simp only [wordSum, ih (fun i hi => h i (by omega)), h L (by omega)]",
+        "header_identity": {
+          "git_blob": "3fe69c0f4ac0dcacf863556a48dcaf890eff4dfb",
+          "bytes": 116,
+          "sha256": "2237b06cb74fbc91c6754f16724063b971a09d7f8116f6cd43a6d124dc47967c"
+        },
+        "declaration_identity": {
+          "git_blob": "cd85b2f161ba9702ca1a95c4e21f1b4dbbf9de57",
+          "bytes": 247,
+          "sha256": "1da7eaf1cdc3084f111fd63278c0ee239638dfbada8223d8dfbc236ae75d49bc"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[3]",
+          "provider_index": 3,
+          "module": "P196.Foundations.LychrelDigitSums",
+          "source": {
+            "bytes": 218799,
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "object": {
+            "bytes": 13922984,
+            "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        }
+      },
+      {
+        "index": 5,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "DecimalMass",
+        "name": "wordSum_shift",
+        "qualified_name": "DecimalMass.wordSum_shift",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 175605,
+        "source_end_utf16": 175819,
+        "source_start_byte": 180351,
+        "source_end_byte": 180569,
+        "full_header": "theorem wordSum_shift (d : Nat → Nat) (L : Nat) :\n    wordSum d (L + 1) = d 0 + wordSum (fun i => d (i + 1)) L",
+        "full_declaration": "theorem wordSum_shift (d : Nat → Nat) (L : Nat) :\n    wordSum d (L + 1) = d 0 + wordSum (fun i => d (i + 1)) L := by\n  induction L with\n  | zero => simp [wordSum]\n  | succ L ih => simp only [wordSum] at ih ⊢; omega",
+        "header_identity": {
+          "git_blob": "674e83b27d6157fa77d5adb3c7d6328e886000bd",
+          "bytes": 112,
+          "sha256": "be7abd4da4f3157418775230aca80c49ba4f4ba184b0e44fa10d8a743e6f5a72"
+        },
+        "declaration_identity": {
+          "git_blob": "24c089016542ab55a4eb00585ba70516a31b8790",
+          "bytes": 218,
+          "sha256": "82dcccf4bca1e094f0363ccef1611e16767d6094825888c88ff1841a9532abfd"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[3]",
+          "provider_index": 3,
+          "module": "P196.Foundations.LychrelDigitSums",
+          "source": {
+            "bytes": 218799,
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+          },
+          "object": {
+            "bytes": 13922984,
+            "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        }
+      },
+      {
+        "index": 6,
+        "module": "P196.OriginalMotifCycleSign",
+        "namespace": "P196.OriginalMotifCycleSign",
+        "name": "returned_cycle_overflow_budget",
+        "qualified_name": "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+          "bytes": 13815,
+          "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+        },
+        "source_start_utf16": 4279,
+        "source_end_utf16": 5552,
+        "source_start_byte": 4305,
+        "source_end_byte": 5604,
+        "full_header": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p)",
+        "full_declaration": "theorem returned_cycle_overflow_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0)\n    (h g : Nat → Nat)\n    (hh : ∀ j (hj : j < p), h j = (e j hj).overflow)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added) :\n    budgetSum h p = 2 * ((f 0).motif.length * budgetSum g p) := by\n  let x : Nat → Nat := fun j =>\n    if hj : j < p then\n      (terminalExtra (e j hj).finish (f j).center).toList.length\n    else 0\n  have hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length := by\n    intro j hj\n    simp only [x, dif_pos hj]\n  have hb : ∀ n, n ≤ p →\n      (f n).center.toList.length + 2 * budgetSum x n =\n        (f 0).center.toList.length + budgetSum h n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simp only [budgetSum, Nat.mul_zero, Nat.add_zero]\n    | succ n ih =>\n        intro hn\n        have hj : n < p := by omega\n        have he := edge_center_overflow_balance (e n hj)\n        rw [← hh n hj, ← hx n hj] at he\n        have hi := ih (by omega)\n        simp only [budgetSum, Nat.mul_add]\n        omega\n  have hc := hb p (Nat.le_refl _)\n  rw [hreturn] at hc\n  have ht := returning_cycle_terminal_budget p f e hreturn g x hg hx\n  omega",
+        "header_identity": {
+          "git_blob": "919cb580954d6567d422cf66e1be949d64a1ba73",
+          "bytes": 347,
+          "sha256": "c2697059ec1951f8a1d3445a1c0b987dd1243863581a01b3502d9c23f702d816"
+        },
+        "declaration_identity": {
+          "git_blob": "336ae51d353c3e20eaa9a7ead2014124d3657887",
+          "bytes": 1299,
+          "sha256": "94cff016c81ebdf6c718d88519b06f242daf3b54ec52a2457ddf4bac82c49208"
+        },
+        "current_qualification": {
+          "status": "QUALIFIED_ACTUAL214",
+          "authority": {
+            "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+            "bytes": 1056947,
+            "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+          },
+          "path": "providers[156]",
+          "provider_index": 156,
+          "module": "P196.OriginalMotifCycleSign",
+          "source": {
+            "git_blob": "199a964556152aa0952395785abfef12d972d7cd",
+            "bytes": 13815,
+            "sha256": "f74d40e1cbe2520a9fb2ddb7c2ea2faee9b69a88fdfbf2165863999f7c548c1d"
+          },
+          "object": {
+            "bytes": 490368,
+            "git_blob": "2fb6751a8ee962375684dbadeff64e10a07dc7e6",
+            "sha256": "e9f8ac539961b98b98f46c4748633dc9404c19765ee38b2d1d521285c25def59"
+          },
+          "source_API": {
+            "git_blob": "f44c34830d4ac72ac3a00ae4cb20d7e0fb3d75a3",
+            "bytes": 115881,
+            "sha256": "8e80b79ec165aa344b1d8070328fba03ca2cd65e60f4a6f3a2cffd8c4558a3a7"
+          },
+          "source_peer": {
+            "git_blob": "bf972e7e4ed4a426deba5898f25b565221a5c017",
+            "bytes": 8523,
+            "sha256": "90b61e1feec0eb364946cb4719307032453245ab82f472fdab2d7de2b1f3019a"
+          }
+        }
+      },
+      {
+        "index": 7,
+        "module": "P196.OriginalMotifReturnSeam",
+        "namespace": "P196.OriginalMotifReturnSeam",
+        "name": "returned_next_edge_overflow",
+        "qualified_name": "P196.OriginalMotifReturnSeam.returned_next_edge_overflow",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "43b4116f7e40b3951b145f1c28d956af74e39825",
+          "bytes": 3029,
+          "sha256": "f8bccd8b3ec19c617e474d279e867e1b2f6101be6fe011572c03c72ca7fa6834"
+        },
+        "source_start_utf16": 2139,
+        "source_end_utf16": 2761,
+        "source_start_byte": 2153,
+        "source_end_byte": 2783,
+        "full_header": "theorem returned_next_edge_overflow\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (j : Nat) (hj : j < p) {b : Frame}\n    (nextEdge : MotifEdge (f (j+1)) b) :\n    nextEdge.overflow =\n      (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow",
+        "full_declaration": "theorem returned_next_edge_overflow\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (j : Nat) (hj : j < p) {b : Frame}\n    (nextEdge : MotifEdge (f (j+1)) b) :\n    nextEdge.overflow =\n      (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow := by\n  have hframe : f (j+1) = f ((j+1) % p) := by\n    by_cases hnext : j+1 < p\n    · simp only [Nat.mod_eq_of_lt hnext]\n    · have hlast : j+1 = p := by omega\n      simpa only [hlast, Nat.mod_self] using hreturn\n  exact motif_edge_overflow_source_eq nextEdge\n    (e ((j+1) % p) (Nat.mod_lt (j+1) hp)) hframe",
+        "header_identity": {
+          "git_blob": "7103b8dea762dae1606e65b42a8dec8db8aaa3ff",
+          "bytes": 318,
+          "sha256": "5342eb802a316a50c8ea662cb15228487bbffe15b2592313c94e977f35980f04"
+        },
+        "declaration_identity": {
+          "git_blob": "9c27c120546f33fba6cf559591089207a8dc0685",
+          "bytes": 630,
+          "sha256": "be37596c854c38fdbf5386abacaad7e9175852427fa254519da7611c1da84c24"
+        },
+        "current_qualification": {
+          "status": "SOURCE_ONLY_UNCOMPILED",
+          "working_packet": {
+            "git_blob": "6fd85929171cb721ac5f12c8316e6c032abc5367",
+            "bytes": 25657,
+            "sha256": "6f575fe21e0cdfc2e556e6db0683c9e5e2766e5b290cdd28f5d33671e858f7f4"
+          },
+          "independent_peer": null,
+          "scope": "Exact pending imported source; full API and distinct peer are separate pending metadata joins."
+        }
+      }
+    ],
+    "counts": {
+      "contracts": 8,
+      "whole_sources": 5
+    }
+  },
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "d60703da645651bfb51672489856470ad932e1fa",
+      "bytes": 461604,
+      "sha256": "81c2fa2bff0692f12c8319f4b4d23dd6035bb3fb858bd56e764e0d2907c5b82f"
+    },
+    "path": [
+      "contracts"
+    ],
+    "contracts": [
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Nat",
+        "qualified_name": "Nat",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_OFFICIAL_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 46529,
+        "source_end_utf16": 46995,
+        "source_start_byte": 47387,
+        "source_end_byte": 47853,
+        "full_header": "inductive Nat",
+        "full_declaration": "inductive Nat where\n  /--\n  Zero, the smallest natural number.\n\n  Using `Nat.zero` explicitly should usually be avoided in favor of the literal `0`, which is the\n  [simp normal form](lean-manual://section/simp-normal-forms).\n  -/\n  | zero : Nat\n  /--\n  The successor of a natural number `n`.\n\n  Using `Nat.succ n` should usually be avoided in favor of `n + 1`, which is the [simp normal\n  form](lean-manual://section/simp-normal-forms).\n  -/\n  | succ (n : Nat) : Nat",
+        "header_identity": {
+          "git_blob": "bcca7dd36a5294c0de868f7264f47c336f60ff86",
+          "bytes": 13,
+          "sha256": "0a635a9e270c48c970d62e9b289d90ddb94102206a7aec079521afb98311b84a"
+        },
+        "declaration_identity": {
+          "git_blob": "bb1ecd71186ef2e3ad69ac22e8b7916bf52699b3",
+          "bytes": 466,
+          "sha256": "ad21b6eb627557cebcefbbf52b5d7b0ced3eb6ac84054257cd3d921582419732"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "index": 0
+      },
+      {
+        "index": 1,
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "List",
+        "qualified_name": "List",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 94844,
+        "source_end_utf16": 95111,
+        "source_start_byte": 96653,
+        "source_end_byte": 96925,
+        "full_header": "inductive List (α : Type u)",
+        "full_declaration": "inductive List (α : Type u) where\n  /-- The empty list, usually written `[]`. -/\n  | nil : List α\n  /--\n  The list whose first element is `head`, where `tail` is the rest of the list.\n  Usually written `head :: tail`.\n  -/\n  | cons (head : α) (tail : List α) : List α",
+        "header_identity": {
+          "git_blob": "5d847d15da31f948ef235cdd0b8c53303c7f5a17",
+          "bytes": 28,
+          "sha256": "d09f838da00f442cbc2a157dd42af63169a8e70cdc17eeb5d6212b0973b767c1"
+        },
+        "declaration_identity": {
+          "git_blob": "e915d77db9ba0b7c4f0fbefec5c52ad038a44c0e",
+          "bytes": 272,
+          "sha256": "80ef732523847a0d7978ba2e195d3d5ae822a11d1ae2ab4c79bc22a2fc44d74b"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean"
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Option",
+        "qualified_name": "Option",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "PUBLIC_OFFICIAL_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 93160,
+        "source_end_utf16": 93297,
+        "source_start_byte": 94942,
+        "source_end_byte": 95084,
+        "full_header": "inductive Option (α : Type u)",
+        "full_declaration": "inductive Option (α : Type u) where\n  /-- No value. -/\n  | none : Option α\n  /-- Some value of type `α`. -/\n  | some (val : α) : Option α",
+        "header_identity": {
+          "git_blob": "4923acd764b6e958074ee925dc6d0c27e8caa7ca",
+          "bytes": 30,
+          "sha256": "d2dae74b469d8a9530a8467558fed4362832ed932dd77d4830ce08bd8e0d0fdc"
+        },
+        "declaration_identity": {
+          "git_blob": "1fd71ef31caaecbbf546da9f4bde9b92a8f89183",
+          "bytes": 142,
+          "sha256": "cbe3940b8a2a9097b69744456a2c0e2d5f229746e8f0f701118f32a181ae4c3c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "generated_public_contracts": [
+          "Option.some.inj: constructor injectivity generated from this exact inductive declaration."
+        ],
+        "index": 2
+      },
+      {
+        "module": "Init.Prelude",
+        "name": "Eq",
+        "qualified_name": "Eq",
+        "namespace": "",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean",
+        "source_start_utf16": 10423,
+        "source_end_utf16": 10621,
+        "source_start_byte": 10534,
+        "source_end_byte": 10739,
+        "full_header": "inductive Eq : α → α → Prop",
+        "full_declaration": "inductive Eq : α → α → Prop where\n  /-- `Eq.refl a : a = a` is reflexivity, the unique constructor of the\n  equality type. See also `rfl`, which is usually used instead. -/\n  | refl (a : α) : Eq a a",
+        "header_identity": {
+          "git_blob": "c0166c98267379be4e6e0bb4a838ea89b4d29837",
+          "bytes": 33,
+          "sha256": "90dd05258c0fd67920c1443c5244f1d6e4bceba27d3076a07e67524aeb9412d7"
+        },
+        "declaration_identity": {
+          "git_blob": "4138e801050e61c73eb1a9bea2ab32696f6a80a1",
+          "bytes": 205,
+          "sha256": "38cfd9568b6962550c37dc0b5a94b4f9e1e8f86e380349fb97c49de75fd7cf5b"
+        },
+        "index": 3
+      },
+      {
+        "module": "Init.Core",
+        "name": "Exists",
+        "qualified_name": "Exists",
+        "namespace": "",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "source_start_utf16": 10795,
+        "source_end_utf16": 11000,
+        "source_start_byte": 11120,
+        "source_end_byte": 11338,
+        "full_header": "inductive Exists {α : Sort u} (p : α → Prop) : Prop",
+        "full_declaration": "inductive Exists {α : Sort u} (p : α → Prop) : Prop where\n  /-- Existential introduction. If `a : α` and `h : p a`,\n  then `⟨a, h⟩` is a proof that `∃ x : α, p x`. -/\n  | intro (w : α) (h : p w) : Exists p",
+        "header_identity": {
+          "git_blob": "fab557c94eeb77dc9c779b052de359ada31266de",
+          "bytes": 55,
+          "sha256": "ae364a0836b14b2dc5970005388aef720bff32911f6cceae86a33f24fd99cf5d"
+        },
+        "declaration_identity": {
+          "git_blob": "595c58d9f912da1e3afc02ccf836024ec497d093",
+          "bytes": 218,
+          "sha256": "07cc8747ee28f5443778be693e0e36ed1daf16109ad63519498e5d1bc57cb2f6"
+        },
+        "index": 4
+      },
+      {
+        "index": 5,
+        "module": "Init.Core",
+        "namespace": "",
+        "name": "Sigma",
+        "qualified_name": "Sigma",
+        "kind": "structure",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 8039,
+        "source_end_utf16": 8584,
+        "source_start_byte": 8312,
+        "source_end_byte": 8865,
+        "full_header": "@[pp_using_anonymous_constructor]\nstructure Sigma {α : Type u} (β : α → Type v)",
+        "full_declaration": "@[pp_using_anonymous_constructor]\nstructure Sigma {α : Type u} (β : α → Type v) where\n  /--\n  Constructs a dependent pair.\n\n  Using this constructor in a context in which the type is not known usually requires a type\n  ascription to determine `β`. This is because the desired relationship between the two values can't\n  generally be determined automatically.\n  -/\n  mk ::\n  /--\n  The first component of a dependent pair.\n  -/\n  fst : α\n  /--\n  The second component of a dependent pair. Its type depends on the first component.\n  -/\n  snd : β fst",
+        "header_identity": {
+          "git_blob": "a2243bdf66965af771f131c551c2458cc6241dc9",
+          "bytes": 84,
+          "sha256": "9ba705f14e12357982a354d8a81e15b425d07f3e213bdc766fbd1ecdc7b2f7c7"
+        },
+        "declaration_identity": {
+          "git_blob": "ddf3fd87f79e95a2557325c4c9a88d39b77258ab",
+          "bytes": 553,
+          "sha256": "c49c3760013c94ce126756eca71c65055d43a670f627f9c2ff72c12ef0195822"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean"
+      },
+      {
+        "index": 6,
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "Decidable",
+        "qualified_name": "Decidable",
+        "kind": "inductive",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 36647,
+        "source_end_utf16": 36893,
+        "source_start_byte": 37361,
+        "source_end_byte": 37608,
+        "full_header": "class inductive Decidable (p : Prop)",
+        "full_declaration": "class inductive Decidable (p : Prop) where\n  /-- Proves that `p` is decidable by supplying a proof of `¬p` -/\n  | isFalse (h : Not p) : Decidable p\n  /-- Proves that `p` is decidable by supplying a proof of `p` -/\n  | isTrue (h : p) : Decidable p",
+        "header_identity": {
+          "git_blob": "1b916884f72f8f1d0fe9fb6ef48aed1ed380b36e",
+          "bytes": 36,
+          "sha256": "22d2601bc64c115a9fe5342c110a62a7aa4d3c9495613110b44653b1dc5cb08c"
+        },
+        "declaration_identity": {
+          "git_blob": "715fc1f8029c5570a96675db7f376b8ecb5c7d63",
+          "bytes": 247,
+          "sha256": "b044f9a2f7065fc9608f38cb7358ccade0c7a8bed0ddeeb53841d708864104bb"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean"
+      },
+      {
+        "index": 7,
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "dite",
+        "qualified_name": "dite",
+        "kind": "def",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 41180,
+        "source_end_utf16": 41297,
+        "source_start_byte": 41988,
+        "source_end_byte": 42113,
+        "full_header": "@[macro_inline] def dite {α : Sort u} (c : Prop) [h : Decidable c] (t : c → α) (e : Not c → α) : α",
+        "full_declaration": "@[macro_inline] def dite {α : Sort u} (c : Prop) [h : Decidable c] (t : c → α) (e : Not c → α) : α :=\n  h.casesOn e t",
+        "header_identity": {
+          "git_blob": "719b0c423c1ae98298164912021aed677d636cc5",
+          "bytes": 106,
+          "sha256": "8691dc8e0f62f021f85319c5a39bf8fee86335cdc85e78417fe7bba0d519076c"
+        },
+        "declaration_identity": {
+          "git_blob": "76499520a92ff27d4f783bead3a528b66caaa281",
+          "bytes": 125,
+          "sha256": "43c6dc8ea6acc73aaa6becded40f1d8337ee4bf9ad36670471c6c7a5444701d6"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean"
+      },
+      {
+        "module": "Init.Core",
+        "name": "dif_pos",
+        "qualified_name": "dif_pos",
+        "kind": "theorem",
+        "visibility": "PUBLIC_STANDARD_LIBRARY",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "source_start_utf16": 41056,
+        "source_end_utf16": 41244,
+        "source_start_byte": 42380,
+        "source_end_byte": 42576,
+        "full_header": "theorem dif_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t : c → α} {e : ¬ c → α} : (dite c t e) = t hc",
+        "full_declaration": "theorem dif_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t : c → α} {e : ¬ c → α} : (dite c t e) = t hc :=\n  match h with\n  | isTrue  _   => rfl\n  | isFalse hnc => absurd hc hnc",
+        "header_identity": {
+          "git_blob": "debde52c8579d699e1a2e7b6eac8943746fe5373",
+          "bytes": 122,
+          "sha256": "37026edc8a8c65176805b710177162ba3dd97fd7408df25cfba638fce399c2bb"
+        },
+        "declaration_identity": {
+          "git_blob": "3336701a2055cbaf320af5bfdbef4291fbe9514e",
+          "bytes": 196,
+          "sha256": "5ac06ca5d25c7eba2855cb011251083a97b01880740c45d8c8c0b3003439cb4a"
+        },
+        "index": 8
+      },
+      {
+        "index": 9,
+        "module": "Init.Prelude",
+        "namespace": "Eq",
+        "name": "Eq.trans",
+        "qualified_name": "Eq.trans",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_OFFICIAL_SDK",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "source_start_utf16": 12981,
+        "source_end_utf16": 13072,
+        "source_start_byte": 13137,
+        "source_end_byte": 13240,
+        "full_header": "theorem Eq.trans {α : Sort u} {a b c : α} (h₁ : Eq a b) (h₂ : Eq b c) : Eq a c",
+        "full_declaration": "theorem Eq.trans {α : Sort u} {a b c : α} (h₁ : Eq a b) (h₂ : Eq b c) : Eq a c :=\n  h₂ ▸ h₁",
+        "header_identity": {
+          "git_blob": "a2a7fab139283c191c83a7167d1e71102aaba0f7",
+          "bytes": 84,
+          "sha256": "1499ca6c2c8fbeb78d7bfd217ba1877c73f4a1546bae9192d0cc407dfaecd46d"
+        },
+        "declaration_identity": {
+          "git_blob": "885ea5bd001bf648e5903bf2a07234dac37bfb61",
+          "bytes": 103,
+          "sha256": "3aebda857f4e0672ff57342e5afa6e7882096f2e445999c9ea7b95edf1fc780b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Prelude.lean"
+      },
+      {
+        "name": "Eq.symm",
+        "private": false,
+        "source_start_utf16": 12532,
+        "source_end_utf16": 12613,
+        "full_header": "@[symm] theorem Eq.symm {α : Sort u} {a b : α} (h : Eq a b) : Eq b a",
+        "full_declaration": "@[symm] theorem Eq.symm {α : Sort u} {a b : α} (h : Eq a b) : Eq b a :=\n  h ▸ rfl",
+        "index": 10,
+        "module": "Init.Prelude",
+        "namespace": "",
+        "qualified_name": "Eq.symm",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "source_start_byte": 12672,
+        "source_end_byte": 12757,
+        "header_identity": {
+          "git_blob": "99c2979f660d123dbd3f4dfa63db931838e8ff18",
+          "bytes": 70,
+          "sha256": "e8b1dd31f3161fcfeb74f96250b5a2f4f7456578f1b3ca82127938c996d5df49"
+        },
+        "declaration_identity": {
+          "git_blob": "30e73d1b1b4e4e208bdf8e12b5ee6b7e5412054c",
+          "bytes": 85,
+          "sha256": "0f45b791a77429a4f1bed261c2533a0d303f4cb52d37728bd574776b0a32ba64"
+        },
+        "used_by": [
+          "P196.OriginalMotifSquare"
+        ],
+        "qualification": "Complete exact official Lean4.19.0 standard-library declaration; no source or object invocation."
+      },
+      {
+        "name": "mod_eq_of_lt",
+        "private": false,
+        "source_start_utf16": 8724,
+        "source_end_utf16": 8963,
+        "full_header": "theorem mod_eq_of_lt {a b : Nat} (h : a < b) : a % b = a",
+        "full_declaration": "theorem mod_eq_of_lt {a b : Nat} (h : a < b) : a % b = a :=\n  have : (if 0 < b ∧ b ≤ a then (a - b) % b else a) = a :=\n    have h' : ¬(0 < b ∧ b ≤ a) := fun ⟨_, h₁⟩ => absurd h₁ (Nat.not_le_of_gt h)\n    if_neg h'\n  (mod_eq a b).symm ▸ this",
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.mod_eq_of_lt",
+        "kind": "theorem",
+        "visibility": "PUBLIC_SDK",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_byte": 8899,
+        "source_end_byte": 9157,
+        "header_identity": {
+          "git_blob": "7981e1f9ab737c8ca61c0ff0f307456175383ab5",
+          "bytes": 56,
+          "sha256": "88412f6b4c8167da0e0694cf5a0ee75bc535e575aef4acd9a849d56e8a7a6909"
+        },
+        "declaration_identity": {
+          "git_blob": "bf9aef67823a85b424dc0aa5c7889f3a57db2e6c",
+          "bytes": 258,
+          "sha256": "6e09d0dab7ba93a725313e1659d899de15c880d92a0273624137d3438fdd8e4d"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "index": 11
+      },
+      {
+        "index": 12,
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "mod_lt",
+        "qualified_name": "Nat.mod_lt",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 9541,
+        "source_end_utf16": 10049,
+        "source_start_byte": 9759,
+        "source_end_byte": 10313,
+        "full_header": "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y",
+        "full_declaration": "theorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y := by\n  induction x, y using mod.inductionOn with\n  | base x y h₁ =>\n    intro h₂\n    have h₁ : ¬ 0 < y ∨ ¬ y ≤ x := Decidable.not_and_iff_or_not.mp h₁\n    match h₁ with\n    | Or.inl h₁ => exact absurd h₂ h₁\n    | Or.inr h₁ =>\n      have hgt : y > x := gt_of_not_le h₁\n      have heq : x % y = x := mod_eq_of_lt hgt\n      rw [← heq] at hgt\n      exact hgt\n  | ind x y h h₂ =>\n    intro h₃\n    have ⟨_, h₁⟩ := h\n    rw [mod_eq_sub_mod h₁]\n    exact h₂ h₃",
+        "header_identity": {
+          "git_blob": "cf4d849bf2472938e865e46e06db7968c9800cae",
+          "bytes": 56,
+          "sha256": "4d09b0a8b6c57ca7b1bd9ac0b7c4fa51fbbd255560723f9884571af9320bcc1f"
+        },
+        "declaration_identity": {
+          "git_blob": "803a0b4401554b7f943590aa0a7eea573bb58bfd",
+          "bytes": 554,
+          "sha256": "6cf3329d23a486ad6e4e19ab4d93cc03721f868922f7ffb37dcc9e1e585ff2f0"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean"
+      },
+      {
+        "index": 13,
+        "module": "Init.Data.Nat.Div.Basic",
+        "namespace": "Nat",
+        "name": "mod_self",
+        "qualified_name": "Nat.mod_self",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "public",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "source_start_utf16": 10841,
+        "source_end_utf16": 10955,
+        "source_start_byte": 11134,
+        "source_end_byte": 11248,
+        "full_header": "@[simp] theorem mod_self (n : Nat) : n % n = 0",
+        "full_declaration": "@[simp] theorem mod_self (n : Nat) : n % n = 0 := by\n  rw [mod_eq_sub_mod (Nat.le_refl _), Nat.sub_self, zero_mod]",
+        "header_identity": {
+          "git_blob": "9a4c0a45600b5501df26c29b2ec9a4330022ab0d",
+          "bytes": 46,
+          "sha256": "0f272df7dbf21514ea6d9a83110c0c235ee26c23154ec6de23112f13779d746c"
+        },
+        "declaration_identity": {
+          "git_blob": "cccc3be9a9ec51005b68a63f67947eb8a7e08dab",
+          "bytes": 114,
+          "sha256": "4362d2e7dcf24377a0845088cd7e4d22f0ee93516178dea5583c8e6c7e9e1d83"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean"
+      },
+      {
+        "name": "one_mul",
+        "private": false,
+        "source_start_utf16": 7632,
+        "source_end_utf16": 7725,
+        "full_header": "@[simp] protected theorem one_mul (n : Nat) : 1 * n = n",
+        "full_declaration": "@[simp] protected theorem one_mul (n : Nat) : 1 * n = n :=\n  Nat.mul_comm n 1 ▸ Nat.mul_one n",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.one_mul",
+        "kind": "theorem",
+        "visibility": "public",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_byte": 7795,
+        "source_end_byte": 7890,
+        "header_identity": {
+          "git_blob": "a7a9ea7f4fc338dec5137c04d89a4c0b9ea39cde",
+          "bytes": 55,
+          "sha256": "4d499d5c3488c8d696aabdb6c788a74d97c9ecad17c2abefcb27962e28704140"
+        },
+        "declaration_identity": {
+          "git_blob": "438952718d593e53314b9b56c2c58688e70d5a44",
+          "bytes": 95,
+          "sha256": "450e9b3a65b51e1f0da1d00f0b2f8459277d58494fd722d1233201073de55383"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 14
+      },
+      {
+        "index": 15,
+        "module": "Init.Core",
+        "namespace": "Nat",
+        "name": "Nat.add_zero",
+        "qualified_name": "Nat.add_zero",
+        "kind": "theorem",
+        "private": false,
+        "visibility": "PUBLIC_OFFICIAL_SDK",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "source_start_utf16": 27963,
+        "source_end_utf16": 28030,
+        "source_start_byte": 28735,
+        "source_end_byte": 28802,
+        "full_header": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n",
+        "full_declaration": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n := rfl",
+        "header_identity": {
+          "git_blob": "6aec69a98bf135ceb67f85db8bcbc696558d29ec",
+          "bytes": 60,
+          "sha256": "352722d1d4a04f9e374b3bf2092c77d16a6972b5c61480f637d46b06b55775f3"
+        },
+        "declaration_identity": {
+          "git_blob": "401b5e6fbadb5c9d380cfa91fe6f5a05ac28c084",
+          "bytes": 67,
+          "sha256": "67713fa90c5e3d17073900cf0be3ffb39a7c0a85f1c10bdd1a4bd32de8508a3e"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean"
+      },
+      {
+        "name": "zero_add",
+        "private": false,
+        "source_start_utf16": 4614,
+        "source_end_utf16": 4730,
+        "full_header": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n",
+        "full_declaration": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n\n  | 0   => rfl\n  | n+1 => congrArg succ (Nat.zero_add n)",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.zero_add",
+        "kind": "theorem",
+        "visibility": "public",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "source_start_byte": 4705,
+        "source_end_byte": 4823,
+        "header_identity": {
+          "git_blob": "b945f0bcb0022b0a7d54227f18f2c4a05a04c9f6",
+          "bytes": 61,
+          "sha256": "68eae39f58474126ff10ead0d82af2a2a2ae427bc2e3323c5b9b91aca1bd985a"
+        },
+        "declaration_identity": {
+          "git_blob": "615ba949de221b9287d86b4d8857462300c0d982",
+          "bytes": 118,
+          "sha256": "ed57e8d1c5aff302d72011281ae7ef4008c62e7bb8a504a0dca969268c539f03"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "index": 16
+      }
+    ],
+    "release": "Lean v4.19.0",
+    "counts": {
+      "contracts": 17,
+      "whole_sources": 4,
+      "generated_bindings": 10
+    }
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "4597e68af8e75988943720d737f6b8b5434f63c8",
+      "bytes": 491299,
+      "sha256": "28be88827484d84e7845bf83546fd97cb28ef1df19743a9fcdecd3b82395c88f"
+    },
+    "root": "P196.OriginalMotifCalendarGrowthBudget",
+    "direct_imports": [
+      "P196.OriginalMotifCycleSign",
+      "P196.OriginalMotifReturnSeam"
+    ],
+    "counts": {
+      "qualified": 19,
+      "pending": 1,
+      "own": 1,
+      "total": 21,
+      "project_edges": 25,
+      "standard_edges": 1
+    },
+    "pending_imports": [
+      {
+        "module": "P196.OriginalMotifReturnSeam",
+        "source": {
+          "git_blob": "43b4116f7e40b3951b145f1c28d956af74e39825",
+          "bytes": 3029,
+          "sha256": "f8bccd8b3ec19c617e474d279e867e1b2f6101be6fe011572c03c72ca7fa6834"
+        },
+        "driver": {
+          "git_blob": "3d6b0d2535f61f8b19f1535c332ac51a4189f337",
+          "bytes": 1177,
+          "sha256": "626f69201486210c54f01d4ede6fdbee95ecc3df9819ea6e6977572bf8dc9e00"
+        },
+        "working_packet": {
+          "git_blob": "6fd85929171cb721ac5f12c8316e6c032abc5367",
+          "bytes": 25657,
+          "sha256": "6f575fe21e0cdfc2e556e6db0683c9e5e2766e5b290cdd28f5d33671e858f7f4"
+        },
+        "API": null,
+        "peer": null,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "scope": "Exact complete source and imported driver supplied; final parent API/peer joins remain separately pending."
+      }
+    ]
+  },
+  "current_qualification": {
+    "document": {
+      "git_blob": "e5f69eaa8751f0353d411fdfb56b46e7aa56f649",
+      "bytes": 20620,
+      "sha256": "77cb34e99afad652f1733533f573ff28c0137d6d76c4149b1db31bb24915164c"
+    },
+    "authority": {
+      "providers": {
+        "git_blob": "edaa482d5ba39ae82d226cb642a063af894c0633",
+        "bytes": 1056947,
+        "sha256": "347625a117442e7330607b2df33c4ea22e39e9180a48c7d3858d42209edfc777"
+      },
+      "current": {
+        "git_blob": "99388247734025c8ff469ccea6333b5c40b81fb4",
+        "bytes": 59573,
+        "sha256": "4cd1a66e4e489d4f0b7ff5c35a5b91d729903fa441c2b1ed184336a976251768"
+      },
+      "adoption": {
+        "git_blob": "06f99307115f6f6e67896cfc9f1b0f10065c856e",
+        "bytes": 207311,
+        "sha256": "2e4edb04d1bb97f47d76c7e2bdbbe4ddd8f35b7cfbd152b4d8029b15d8973c96"
+      },
+      "ratification": {
+        "git_blob": "bfe4d3040d0a0d3058006cb046be0bfc92ee8c78",
+        "bytes": 8269,
+        "sha256": "a6c20a1eee21215c2b872355fc11ed945edecd4f3ff10f2447f7e1b73e3b8235"
+      }
+    },
+    "qualified": 19,
+    "pending": 1,
+    "own_source_only": true
+  },
+  "private_adapter_reuse": {
+    "document": {
+      "git_blob": "9e21f9a034d652b6b3d8e3f722aa85fe4de41622",
+      "bytes": 1493,
+      "sha256": "16b7ca4ab44fed9a29cc2268d58a02e573f7687e3994fd7fec34c60f8f332671"
+    },
+    "literal_donor_count": 0,
+    "public_reuse": [
+      {
+        "contract_index": 5,
+        "theorem": "DecimalMass.wordSum_shift",
+        "purpose": "Existing finite-sum shift identity."
+      },
+      {
+        "contract_index": 4,
+        "theorem": "DecimalMass.wordSum_congr",
+        "purpose": "Existing bounded finite-word congruence."
+      },
+      {
+        "contract_index": 6,
+        "theorem": "P196.OriginalMotifCycleSign.returned_cycle_overflow_budget",
+        "purpose": "Existing complete returned overflow/copy-gain budget; no reproof."
+      },
+      {
+        "contract_index": 7,
+        "theorem": "P196.OriginalMotifReturnSeam.returned_next_edge_overflow",
+        "purpose": "Exact actual next-edge identification at interior and seam."
+      }
+    ],
+    "new_private_adapters": [
+      "budgetSum_wordSum",
+      "budgetSum_congr_bounded"
+    ]
+  },
+  "history": {
+    "whole_addition": {
+      "git_blob": "9e2794357712b5117069797e8d469287443b595c",
+      "bytes": 1870,
+      "sha256": "1eb235bad02d6290a3da852ce00625634e27d964fc9f35426849c9356bdc2fda"
+    },
+    "checker_only_assembly": {
+      "git_blob": "c5c29ba634cdd4d2d1751bd603e02ec67e5743c5",
+      "bytes": 28319,
+      "sha256": "c1786b237abee4ed2cc495bbbcebf2cbeb7389755bdff458f7c3391a5e1f76d8"
+    },
+    "source_inverses": [],
+    "all_subject_history_unentered": true
+  },
+  "working_packet": {
+    "git_blob": "494c24d68d3f9dd7fa0ce18b43c3d5334cbd1bd9",
+    "bytes": 10921,
+    "sha256": "3b9eba84a579bfed8af9d2af561867fdfeac5460b7cb48882c2ab8ac5873ee2e"
+  },
+  "static": {
+    "checker": {
+      "git_blob": "a1ea53ef05b6ffc705e3cf0cc1fc5ede7988c3af",
+      "bytes": 12951,
+      "sha256": "a04346947a2b42cbd1cbec7df48448fb3eb83b2acf9d5d0fbedb6b4d715b1eb6"
+    },
+    "entry": "checkCalendarGrowthBudget(I,H)",
+    "helper": {
+      "git_blob": "9dbc0a9aeb59a47c472f75f51b5a75bc932fbe28",
+      "bytes": 5422,
+      "sha256": "fc38cd6923326874473568f5ee1dc500f8be46187b936da62137cfabd1bef047"
+    },
+    "helper_members": [
+      "textPin",
+      "equal",
+      "contractDeclarations",
+      "typeFromHeader",
+      "maskLean",
+      "utf8"
+    ],
+    "input": {
+      "git_blob": "a1931702b06751185f33b16b9e70ebd36b841573",
+      "bytes": 6286403,
+      "sha256": "14015ea57dbbe69fd71dca554d16d66c5b935579ee7c030a35b09cad265fd636"
+    },
+    "input_parts": {
+      "git_blob": "33878e1a968607378ac7a94cf87ce69046d4df12",
+      "bytes": 3501,
+      "sha256": "4f6f3efe8908eabbd1a11fb446ac49f36389f7691b1ccc9357255811291008ef"
+    },
+    "checks": {
+      "git_blob": "789589a33b5ae2b8d79313b8d2a53616f26463aa",
+      "bytes": 81387,
+      "sha256": "3cebf93c2c9ec8038c054e3b33fe41f5f0c313f3722614ab9d280fa2713a95b5"
+    },
+    "comparison_count": 850,
+    "findings": [],
+    "actual_execution": false
+  },
+  "mathematical_contracts": [
+    {
+      "topic": "Qualified total budget",
+      "statement": "CycleSign.returned_cycle_overflow_budget is invoked unchanged; no width, center or growth/copy telescope is reproved."
+    },
+    {
+      "topic": "Known sum shift",
+      "statement": "DecimalMass.wordSum_shift and wordSum_congr are reused, with two local budgetSum conversion adapters."
+    },
+    {
+      "topic": "Cyclic finite sum",
+      "statement": "The modulo-next rotation is handled by splitting the final term and includes p=1."
+    },
+    {
+      "topic": "Original complete return",
+      "statement": "Both consumers retain the supplied full Frame equality and every complete MotifEdge."
+    },
+    {
+      "topic": "Seam identification",
+      "statement": "ReturnSeam.returned_next_edge_overflow identifies any supplied actual next edge with the wrapped original phase."
+    },
+    {
+      "topic": "Singleton specialization",
+      "statement": "The sole extra premise is initial motif length one, giving total growth exactly twice original total copy gain."
+    },
+    {
+      "topic": "Core/original separation",
+      "statement": "Individual projected-core copy gains are not identified with original copy gains; the strengthened Root calendar supplies only preserved overflow."
+    },
+    {
+      "topic": "Current qualification boundary",
+      "statement": "Nineteen exact suppliers are actual214-qualified. ReturnSeam and this new source remain uncompiled; final parent API/peer qualification is a separate additive join."
+    }
+  ],
+  "scope": {
+    "general": "A supplied complete Frame return with the cyclic NEXT-overflow identity has total calendar growth 2 * initial motif length * original total copy gain.",
+    "singleton": "Actual next edges and singleton initial motif give total numeric growth exactly twice original copy gain, including the final seam and p=1.",
+    "reuse": "CycleSign supplies the complete growth/copy budget unchanged. DecimalMass.wordSum_shift supplies the existing shift identity; only budgetSum conversion and bounded cyclic reindexing are new.",
+    "restrictions": [
+      "No equality of individual original and projected-core copy gains.",
+      "No original-196 ancestry or safety transfer.",
+      "No all-S exclusion, small-period obstruction, or new search."
+    ]
+  },
+  "integration": {
+    "calendar_owner": "Root",
+    "strong_calendar_source": "01db5afaa86848a2531adb81089a489d315bd370",
+    "required_clause": "∀ j (hj : j < p), grow j = (e ((j+1) % p) (Nat.mod_lt (j+1) hp)).overflow",
+    "import_of_calendar": false
+  },
+  "open_obligations": [
+    "Distinct whole-source/type/API review by Root.",
+    "ReturnSeam final full API and independent peer metadata, then actual compilation of both fresh sources."
+  ],
+  "authorship": {
+    "source_author": "semantic_review",
+    "metadata_author": "semantic_review",
+    "requested_independent_reviewer": "Root",
+    "independent_peer": null,
+    "parent_authorship_disclosed": "ReturnSeam is Frontier-authored; CycleSign and Foundation are exact qualified prior suppliers."
+  },
+  "execution": {
+    "Lean": 0,
+    "native": 0,
+    "controller": 0,
+    "observer": 0,
+    "adopter": 0,
+    "grid": 0,
+    "original_endpoint": 0,
+    "ref_mutations": 0
+  }
+}
