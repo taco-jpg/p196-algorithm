@@ -17,3 +17,15 @@ All five displayed actual integers are nonpalindromic, including the common endp
 `ParityProductBridge.lean` exact source SHA `7d571e5bea2bb55823af33e6349724c6135be17a` independently passed hash-matched strict Lean 4.19 with warnings as errors and the official kernel checker (exit 0). Both printed endpoints (`larger_even_bridge` and `larger_even_connected`) use only `propext, Quot.sound`. No modified reversal or folded approximation is used.
 
 This is a genuine original safe-component link from a divided product to a smaller-rank undivided product. Multiplication by 11 is not an asserted component-preserving map, and no unbounded component has been established.
+
+## Complementary smaller-even product
+
+For every a≥b≥2 where b is even, the companion original-definition theorem proves
+
+    step (K(a,b)/11) = step (K(a,b−1))
+
+with both sources and their shared endpoint nonpalindromic, including b=2. This uses the actual palindromic dividend C=(10^b−1)/11, literally `(90)^k9` when b=2k+2, and the verified disjoint-factor reversal. The common endpoint is 11·10^(b−2)(10^a−1).
+
+`SmallerEvenParityBridge.lean` exact SHA `4511688ba531d14eb90fbd65cac944bfbb2070e4` independently passed strict Lean 4.19 and official kernel replay (exit 0). Both endpoints (`smaller_even_bridge`, `smaller_even_connected`) use only `propext, Quot.sound`.
+
+The two identities compose to a genuine fixed-width rank exchange: for a even>b odd≥3 with a≥b+3, the divided sources K(a,b)/11 and K(a−1,b+1)/11 share their second literal iterate through the intermediary K(a−1,b). If a=b+1 they are the same product by symmetry. The total digit width is fixed in this exchange. We do not infer an edge between the *undivided* products, nor an iterative unbounded connection.
