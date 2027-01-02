@@ -1,0 +1,1597 @@
+{
+  "after": {
+    "complete_utf8": "#!/usr/bin/env python3\n\"\"\"Restore exactly four closed source-migration ZIPs using the literal bounded gzip reader.\n\nThis adapter never opens a network route or extracts a ZIP member. Restoration\nof archive bytes does not admit generated objects or prove a Lean declaration.\n\"\"\"\nfrom pathlib import Path\nimport argparse\nimport importlib.util\nimport json\nimport os\nimport sys\nimport time\n\nHERE = Path(__file__).resolve().parent\nREADER_PIN = {\"bytes\": 15509, \"git_blob\": \"95847eda91791d8c3568ad4b03863b3d24c8eecf\", \"sha256\": \"82369520c2f029b6e1ab31ff8701aed84aa2d87ee9164b368f368a257120e214\"}\nMANIFEST_PIN = {'bytes': 33531, 'git_blob': '1108dc26e8c121b41c5b58778ac0407e38230c64', 'sha256': 'dc1e502c886c139bee68c61dd74b692b8f425955a0f9ef7a325eba6dff5def89'}\nEXPECTED = {'later-additions/evidence': {'id': 18481256899, 'parts': 7, 'original_source_path': 'fresh21_run2_products/p196-fresh21-run2-18481256899.zip', 'zip': {'bytes': 4258993, 'git_blob': '88d765492f8429383547f6bb529d986fb9f75d8e', 'sha256': '9f0a59ab9d1088ed69f8c531833db0d0977571cb1708d331869958506b44f938'}, 'compressed': {'bytes': 4171198, 'git_blob': '268b154823c6712112657f9e5855d42058ebb8bc', 'sha256': '4b7bb65c281f9c22055768246b652087c6f49ab482d2ae260ac5394f528a501a'}}, 'later-additions/objects': {'id': 18481765945, 'parts': 18, 'original_source_path': 'fresh21_run2_products/p196-fresh21-run2-18481765945.zip', 'zip': {'bytes': 11621635, 'git_blob': '178ab66c1b7fd6a62e962aa4b747d8d2eaf0f39d', 'sha256': '6c04e08b5a266cb08dd4753dd9ed5eb698a9af8b1f399063b108f5d91cc67842'}, 'compressed': {'bytes': 11481799, 'git_blob': '769d10d72b4e8bffe4126b141f519e55264f37a4', 'sha256': 'ce3e6aadfd46cfa69e3a2ea1ba8e6ae42ec22f03d20f307d47a5cd1d5fb88b6f'}}, 'proof-repairs/evidence': {'id': 18482796450, 'parts': 1, 'original_source_path': 'fresh54_products/p196-fresh54-18482796450.zip', 'zip': {'bytes': 660910, 'git_blob': '4dc1227dfb7d0ee214a2bedd43071e7b810ee9e8', 'sha256': 'f43465377aaa8f32e36f9145a32af74e0fc7b0e7e402b3fa808be5be7ac319dd'}, 'compressed': {'bytes': 526399, 'git_blob': 'd91ce79e86624a7c31bed51836d9243d13b74036', 'sha256': 'ffe2eba91929a35cc8018b1dcfe79329e20e5d4b5a5c441b6752b302cc1280af'}}, 'proof-repairs/objects': {'id': 18483190240, 'parts': 26, 'original_source_path': 'fresh54_products/p196-fresh54-18483190240.zip', 'zip': {'bytes': 17628780, 'git_blob': '0dd9c0e9b3deb8817ab9873ce21d52b5904f8974', 'sha256': '9f4ea039dc8ffdb865b5de8cdc50f5f5a851ab837044872737f7f0eb5f9a2fd4'}, 'compressed': {'bytes': 17393717, 'git_blob': 'd4a78508745419580b1bbcf2d9a3ae3f0494da01', 'sha256': '34a65c6b576805149195ed608f5c1765e139b676e95727bef993f63fa131e505'}}}\nRUNS = {'later-additions': {'Root_passive_decision': {'bytes': 18599, 'git_blob': 'f332d0d0f5450fc5b739cc7e7e9ad39ccb005d83', 'sha256': '67769aaaee71834ba0ed998891abb9bcef6ea8f006146f478cc6afd75cf42d10'}, 'independent_passive_result': {'bytes': 14589, 'git_blob': '16e25ae553d0fe3bd44fdec412bfb5fae653ad97', 'sha256': '9e6a3fa9bcfbd734c7cbf467bceaa88e4c9d63884aa30448ee3182d68aad70ec'}, 'integrity': {'bytes': 241532, 'git_blob': '9bf5c667f0dfa4afebfa42727c6df27b2f82443b', 'sha256': 'c9be9bb9574c6ac9dc262885efcb633c487b1b03f70a53526de1115b1b333edd'}, 'run': {'attempt': 1, 'commit': 'e234f517ea3b8b9393c84a6d54158b63e184a6b9', 'id': 53335954157, 'number': 2}, 'source_commit': 'f26e0eaea05fd05248d1d419d7f5080089a63d7f'}, 'proof-repairs': {'Root_passive_decision': {'bytes': 36579, 'git_blob': '3159f5c0b72bf73af03867838b5b5f28237c037d', 'sha256': '64bdaaf90fcc20f519e928151adb24cea8e13e3a588620e03bca61aeb950a22b'}, 'independent_passive_result': {'bytes': 3721, 'git_blob': '39e26315c7e92235bafa3d233c6d86fcfc6748b6', 'sha256': '80801fbc43ab01619508eccb5307714473ac41392d524137e2881a24d910a81a'}, 'integrity': {'bytes': 397821, 'git_blob': 'f68d95c8ecd1d41f2e76ea5039f511d2d8ec5451', 'sha256': 'ee0bb110297a88a50df32117f57381511eb5abbc91b2f9d32696b71aceeb50a0'}, 'run': {'attempt': 1, 'commit': 'df93ea90179d89b8543608a52afb8fb9afff1790', 'id': 53339131101, 'number': 1}, 'source_commit': 'c590eceef73e45c1d9cade0d4d3c5c90bc6d8be8'}}\nLITERAL_TESTS = {'bytes': 9064, 'git_blob': '079812ecbf9f9e45374b315c434d33f1b9a948bd', 'sha256': '444478e99a0df691206571173137718825f95927b183c99226e9cfdb94598093'}\n\n\ndef load_literal():\n    import hashlib\n    path = HERE / \"literal_recovery.py\"\n    if path.is_symlink() or not path.is_file() or path.stat().st_size != READER_PIN[\"bytes\"]:\n        raise ValueError(\"Complete ordinary literal recovery helper\")\n    raw = path.read_bytes()\n    actual = {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n              \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n    if actual != READER_PIN:\n        raise ValueError(\"Exact whole literal recovery helper\")\n    spec = importlib.util.spec_from_file_location(\"source_migration_literal_recovery\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    if path.read_bytes() != raw:\n        raise ValueError(\"Literal helper changed during loading\")\n    return module\n\n\nR = load_literal()\n\n\ndef validate_manifest(value):\n    R.need(type(value) is dict and set(value) == {\"schema\", \"status\", \"repository\", \"runs\", \"roles\", \"literal_reader\",\n        \"literal_tests\", \"publication_claim\", \"native_acceptance\", \"original_endpoint_requests\", \"ref_writes\", \"scope\"}, \"Exact four-archive manifest fields\")\n    R.need(value[\"schema\"] == \"p196.source-migration-checks.closed-archives.v1\" and value[\"status\"] == \"LOSSLESS_CARRIER_RECIPE\", \"Exact closed-archive recipe schema\")\n    R.need(value[\"repository\"] == \"taco-jpg/p196-algorithm\" and value[\"runs\"] == RUNS, \"Exact two distinct selected run/source domains\")\n    for run in value[\"runs\"].values():\n        R.need(all(type(run[\"run\"][k]) is int for k in (\"id\", \"number\", \"attempt\")), \"Actual integer run counters\")\n    R.need(value[\"literal_reader\"] == READER_PIN and value[\"literal_tests\"] == LITERAL_TESTS and value[\"native_acceptance\"] is False\n           and type(value[\"original_endpoint_requests\"]) is int and value[\"original_endpoint_requests\"] == 0\n           and type(value[\"ref_writes\"]) is int and value[\"ref_writes\"] == 0, \"Closed-byte restoration grants no network or native acceptance\")\n    R.need(type(value[\"roles\"]) is dict and set(value[\"roles\"]) == set(EXPECTED), \"Exactly the four selected closed archives\")\n    for role, expected in EXPECTED.items():\n        row = value[\"roles\"][role]\n        R.need(type(row) is dict and set(row) == {\"artifact_id\", \"original_source_path\", \"original_zip\", \"compressed\", \"parts\", \"totals\",\n            \"original_endpoint_state\", \"new_original_requests\", \"whole_raw_or_compressed_Git_blob_hosted\"}, \"Exact closed-archive fields\")\n        R.need(type(row[\"artifact_id\"]) is int and row[\"artifact_id\"] == expected[\"id\"]\n               and row[\"original_source_path\"] == expected[\"original_source_path\"], \"Exact distinct original artifact and filename\")\n        R.need(row[\"original_endpoint_state\"] == \"CLOSED_BY_ROOT\" and type(row[\"new_original_requests\"]) is int\n               and row[\"new_original_requests\"] == 0 and row[\"whole_raw_or_compressed_Git_blob_hosted\"] is False, \"No original reopening or computed-whole hosting claim\")\n        original = R.typed_pin(row[\"original_zip\"])\n        compressed = R.typed_pin(row[\"compressed\"])\n        R.need(original == expected[\"zip\"] and compressed == expected[\"compressed\"], \"Exact complete ZIP and gzip identities\")\n        totals = row[\"totals\"]\n        R.need(type(totals) is dict and set(totals) == {\"parts\", \"carrier_bytes\", \"compressed_bytes\", \"original_bytes\"}\n               and all(type(v) is int and v > 0 for v in totals.values()), \"Exact finite integer totals\")\n        R.need(totals[\"parts\"] == expected[\"parts\"] and totals[\"compressed_bytes\"] == compressed[\"bytes\"]\n               and totals[\"original_bytes\"] == original[\"bytes\"], \"Whole role totals\")\n        R.validate_parts(row[\"parts\"], compressed[\"bytes\"], expected[\"parts\"], totals[\"carrier_bytes\"])\n        R.need(all(p[\"carrier\"][\"bytes\"] <= 900001 and p[\"compressed_bytes\"] <= 675000 for p in row[\"parts\"]), \"Smaller selected carrier/decoded bounds\")\n    return value\n\ndef load_manifest(path):\n    raw = R.stable_read(path, 1048576)\n    R.need(R.identity(raw) == MANIFEST_PIN, \"Exact externally fixed manifest bytes\")\n    return validate_manifest(R.strict_json(raw))\n\n\ndef restore(manifest_path, carrier_root, output_directory):\n    started = time.monotonic()\n    manifest = load_manifest(manifest_path)\n    carrier_root = Path(carrier_root).absolute()\n    output_directory = Path(output_directory).absolute()\n    R.need(carrier_root.is_dir() and not carrier_root.is_symlink() and carrier_root.resolve() == carrier_root, \"Ordinary complete carrier root\")\n    R.need(output_directory.parent.is_dir() and output_directory.parent.resolve() == output_directory.parent, \"Ordinary existing output parent\")\n    R.need(not os.path.lexists(output_directory), \"Output must be absent; no overwrite\")\n    selected = {}\n    # Complete central file-domain preflight precedes all output creation.\n    for role, row in manifest[\"roles\"].items():\n        directory = carrier_root / role / \"archive-parts\"\n        R.need(directory.is_dir() and not directory.is_symlink() and directory.resolve() == directory, \"Ordinary exact part directory\")\n        R.need({p.name for p in directory.iterdir()} == {Path(p[\"path\"]).name for p in row[\"parts\"]}, \"Complete exact part census\")\n        for part in row[\"parts\"]:\n            path = carrier_root / role / part[\"path\"]\n            raw = R.stable_read(path, 900001)\n            R.decode_carrier(raw, part)\n        selected[role] = row\n    required = sum(row[\"original_zip\"][\"bytes\"] + row[\"compressed\"][\"bytes\"] for row in selected.values()) + 8 * R.IO_CHUNK\n    space = os.statvfs(output_directory.parent)\n    R.need(space.f_bavail * space.f_frsize >= required, \"Sufficient bounded local restoration space\")\n    source_before = R.identity(R.stable_read(Path(__file__), 1048576))\n    output_directory.mkdir(mode=0o700)\n    stage = \"begin\"\n    records = {}\n    try:\n        for role, row in selected.items():\n            stage = role + \":carriers\"\n            directory = output_directory / role\n            directory.mkdir(mode=0o700, parents=True)\n            gzip_tmp, zip_tmp = directory / \"product.gzip.part\", directory / \"product.zip.part\"\n            digest = R.Digest(row[\"compressed\"])\n            with R.exclusive_file(gzip_tmp) as stream:\n                for part in row[\"parts\"]:\n                    raw = R.stable_read(carrier_root / role / part[\"path\"], 900001)\n                    chunk = R.decode_carrier(raw, part)\n                    digest.update(chunk)\n                    stream.write(chunk)\n                R.sync(stream)\n            digest.finish()\n            R.verify_file(gzip_tmp, row[\"compressed\"])\n            stage = role + \":single-gzip\"\n            with gzip_tmp.open(\"rb\") as source, R.exclusive_file(zip_tmp) as target:\n                R.stream_single_gzip(source, target, row[\"compressed\"], row[\"original_zip\"])\n                R.sync(target)\n            R.verify_file(zip_tmp, row[\"original_zip\"])\n            R.publish_verified(gzip_tmp, directory / \"product.zip.gz\")\n            R.publish_verified(zip_tmp, directory / \"product.zip\")\n            records[role] = {\"artifact_id\": row[\"artifact_id\"], \"original_zip\": row[\"original_zip\"],\n                \"compressed\": row[\"compressed\"], \"parts\": len(row[\"parts\"]), \"all_part_bytes_rechecked_before_decode\": True,\n                \"zip_extraction\": False, \"original_endpoint_requests\": 0}\n        R.need(R.identity(R.stable_read(Path(__file__), 1048576)) == source_before, \"Adapter source remains exact\")\n        R.need(R.identity(R.stable_read(HERE / \"literal_recovery.py\", 1048576)) == READER_PIN, \"Literal helper remains exact\")\n        result = {\"schema\": \"p196.source-migration-checks.closed-restoration.v1\", \"status\": \"PASS_FOUR_COMPLETE_ORIGINAL_ZIPS\",\n            \"manifest\": MANIFEST_PIN, \"source\": source_before, \"literal_reader\": READER_PIN, \"products\": records,\n            \"elapsed_seconds\": time.monotonic() - started, \"native_acceptance\": False, \"object_restoration\": False,\n            \"original_endpoint_requests\": 0, \"ref_writes\": 0}\n        R.write_json_new(output_directory / \"RESTORATION.json\", result)\n        return result\n    except BaseException as error:\n        R.write_json_new(output_directory / \"FAILURE.json\", {\"schema\": \"p196.source-migration-checks.closed-restoration-failure.v1\",\n            \"stage\": stage, \"type\": type(error).__name__, \"message\": str(error), \"completed_roles\": list(records),\n            \"manifest\": MANIFEST_PIN, \"source\": source_before, \"original_endpoint_requests\": 0,\n            \"partial_outputs_retained\": True, \"automatic_retry\": False})\n        raise\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--manifest\", required=True)\n    parser.add_argument(\"--carriers\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    result = restore(args.manifest, args.carriers, args.output)\n    print(json.dumps(result, sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "identity": {
+      "bytes": 13242,
+      "git_blob": "f82fb931872526189226804d26b5b9e363a2d972",
+      "sha256": "2001d2a321ae3863aaf4f9bfae66942835151fed77cfd9d4e0c6d7e28fb4eb41"
+    }
+  },
+  "before": {
+    "complete_utf8": "#!/usr/bin/env python3\n\"\"\"Restore exactly two closed product ZIPs using the literal bounded gzip reader.\n\nThis adapter never opens a network route or extracts a ZIP member. Restoration\nof archive bytes does not admit generated objects or prove a Lean declaration.\n\"\"\"\nfrom pathlib import Path\nimport argparse\nimport importlib.util\nimport json\nimport os\nimport sys\nimport time\n\nHERE = Path(__file__).resolve().parent\nREADER_PIN = {\"bytes\": 15509, \"git_blob\": \"95847eda91791d8c3568ad4b03863b3d24c8eecf\", \"sha256\": \"82369520c2f029b6e1ab31ff8701aed84aa2d87ee9164b368f368a257120e214\"}\nMANIFEST_PIN = {\"bytes\": 87086, \"git_blob\": \"64b10aa2af85213b781ca6c6b9f45824353e228a\", \"sha256\": \"e894eef692e0c5531e4ff987d1a92d28db97dd1b53de8d9b63af83ff53c499d9\"}\nEXPECTED = {\n    \"common04\": {\"id\": 18473162564, \"parts\": 55, \"zip_bytes\": 37598204,\n                 \"zip_sha256\": \"4df39c7d459d3a21997e2961fb6df43dcc09e93335520bee7350e0c0815086a3\"},\n    \"common05\": {\"id\": 18474654432, \"parts\": 105, \"zip_bytes\": 73724626,\n                 \"zip_sha256\": \"48e2b17aef58d00e38f079be3008874b219486fca31f5776a7a8ede29f52970c\"},\n}\n\n\ndef load_literal():\n    import hashlib\n    path = HERE / \"literal_recovery.py\"\n    if path.is_symlink() or not path.is_file() or path.stat().st_size != READER_PIN[\"bytes\"]:\n        raise ValueError(\"Complete ordinary literal recovery helper\")\n    raw = path.read_bytes()\n    actual = {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n              \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n    if actual != READER_PIN:\n        raise ValueError(\"Exact whole literal recovery helper\")\n    spec = importlib.util.spec_from_file_location(\"closed_prefix_literal_recovery\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    if path.read_bytes() != raw:\n        raise ValueError(\"Literal helper changed during loading\")\n    return module\n\n\nR = load_literal()\n\n\ndef validate_manifest(value):\n    R.need(type(value) is dict and set(value) == {\"schema\", \"status\", \"repository\", \"run_id\", \"attempt\", \"source_commit\",\n        \"roles\", \"literal_reader\", \"literal_tests\", \"publication_claim\", \"native_acceptance\", \"original_endpoint_requests\", \"ref_writes\", \"scope\"}, \"Exact two-product manifest fields\")\n    R.need(value[\"schema\"] == \"p196.common06.closed-prefix-carriers.v1\" and value[\"status\"] == \"LOSSLESS_CARRIER_RECIPE\", \"Exact closed-product recipe schema\")\n    R.need(value[\"repository\"] == \"taco-jpg/p196-algorithm\" and type(value[\"run_id\"]) is int\n           and value[\"run_id\"] == 53313093516 and type(value[\"attempt\"]) is int and value[\"attempt\"] == 1\n           and value[\"source_commit\"] == \"7b50e30d2e19c40f50f14d58946005016a89f851\", \"Exact original successful-product run/source\")\n    R.need(value[\"literal_reader\"] == READER_PIN and value[\"native_acceptance\"] is False\n           and type(value[\"original_endpoint_requests\"]) is int and value[\"original_endpoint_requests\"] == 0\n           and type(value[\"ref_writes\"]) is int and value[\"ref_writes\"] == 0, \"Closed-byte restoration grants no network or native acceptance\")\n    R.need(type(value[\"roles\"]) is dict and set(value[\"roles\"]) == set(EXPECTED), \"Exactly the two selected closed products\")\n    for role, expected in EXPECTED.items():\n        row = value[\"roles\"][role]\n        R.need(type(row) is dict and set(row) == {\"artifact_id\", \"original_source_path\", \"original_zip\", \"compressed\", \"parts\", \"totals\",\n            \"original_endpoint_state\", \"new_original_requests\", \"whole_raw_or_compressed_Git_blob_hosted\"}, \"Exact closed-product fields\")\n        R.need(type(row[\"artifact_id\"]) is int and row[\"artifact_id\"] == expected[\"id\"], \"Exact distinct original artifact\")\n        R.need(row[\"original_endpoint_state\"] == \"CLOSED_BY_ROOT\" and type(row[\"new_original_requests\"]) is int\n               and row[\"new_original_requests\"] == 0 and row[\"whole_raw_or_compressed_Git_blob_hosted\"] is False, \"No original reopening or computed-whole hosting claim\")\n        original = R.typed_pin(row[\"original_zip\"])\n        compressed = R.typed_pin(row[\"compressed\"])\n        R.need(original[\"bytes\"] == expected[\"zip_bytes\"] and original[\"sha256\"] == expected[\"zip_sha256\"], \"Exact complete original ZIP identity\")\n        totals = row[\"totals\"]\n        R.need(type(totals) is dict and set(totals) == {\"parts\", \"carrier_bytes\", \"compressed_bytes\", \"original_bytes\"}\n               and all(type(v) is int and v > 0 for v in totals.values()), \"Exact finite integer totals\")\n        R.need(totals[\"parts\"] == expected[\"parts\"] and totals[\"compressed_bytes\"] == compressed[\"bytes\"]\n               and totals[\"original_bytes\"] == original[\"bytes\"], \"Whole role totals\")\n        R.validate_parts(row[\"parts\"], compressed[\"bytes\"], expected[\"parts\"], totals[\"carrier_bytes\"])\n        R.need(all(p[\"carrier\"][\"bytes\"] <= 900001 and p[\"compressed_bytes\"] <= 675000 for p in row[\"parts\"]), \"Smaller selected carrier/decoded bounds\")\n    return value\n\n\ndef load_manifest(path):\n    raw = R.stable_read(path, 1048576)\n    R.need(R.identity(raw) == MANIFEST_PIN, \"Exact externally fixed manifest bytes\")\n    return validate_manifest(R.strict_json(raw))\n\n\ndef restore(manifest_path, carrier_root, output_directory):\n    started = time.monotonic()\n    manifest = load_manifest(manifest_path)\n    carrier_root = Path(carrier_root).absolute()\n    output_directory = Path(output_directory).absolute()\n    R.need(carrier_root.is_dir() and not carrier_root.is_symlink() and carrier_root.resolve() == carrier_root, \"Ordinary complete carrier root\")\n    R.need(output_directory.parent.is_dir() and output_directory.parent.resolve() == output_directory.parent, \"Ordinary existing output parent\")\n    R.need(not os.path.lexists(output_directory), \"Output must be absent; no overwrite\")\n    selected = {}\n    # Complete central file-domain preflight precedes all output creation.\n    for role, row in manifest[\"roles\"].items():\n        directory = carrier_root / role / \"archive-parts\"\n        R.need(directory.is_dir() and not directory.is_symlink() and directory.resolve() == directory, \"Ordinary exact part directory\")\n        R.need({p.name for p in directory.iterdir()} == {Path(p[\"path\"]).name for p in row[\"parts\"]}, \"Complete exact part census\")\n        for part in row[\"parts\"]:\n            path = carrier_root / role / part[\"path\"]\n            raw = R.stable_read(path, 900001)\n            R.decode_carrier(raw, part)\n        selected[role] = row\n    required = sum(row[\"original_zip\"][\"bytes\"] + row[\"compressed\"][\"bytes\"] for row in selected.values()) + 8 * R.IO_CHUNK\n    space = os.statvfs(output_directory.parent)\n    R.need(space.f_bavail * space.f_frsize >= required, \"Sufficient bounded local restoration space\")\n    source_before = R.identity(R.stable_read(Path(__file__), 1048576))\n    output_directory.mkdir(mode=0o700)\n    stage = \"begin\"\n    records = {}\n    try:\n        for role, row in selected.items():\n            stage = role + \":carriers\"\n            directory = output_directory / role\n            directory.mkdir(mode=0o700)\n            gzip_tmp, zip_tmp = directory / \"product.gzip.part\", directory / \"product.zip.part\"\n            digest = R.Digest(row[\"compressed\"])\n            with R.exclusive_file(gzip_tmp) as stream:\n                for part in row[\"parts\"]:\n                    raw = R.stable_read(carrier_root / role / part[\"path\"], 900001)\n                    chunk = R.decode_carrier(raw, part)\n                    digest.update(chunk)\n                    stream.write(chunk)\n                R.sync(stream)\n            digest.finish()\n            R.verify_file(gzip_tmp, row[\"compressed\"])\n            stage = role + \":single-gzip\"\n            with gzip_tmp.open(\"rb\") as source, R.exclusive_file(zip_tmp) as target:\n                R.stream_single_gzip(source, target, row[\"compressed\"], row[\"original_zip\"])\n                R.sync(target)\n            R.verify_file(zip_tmp, row[\"original_zip\"])\n            R.publish_verified(gzip_tmp, directory / \"product.zip.gz\")\n            R.publish_verified(zip_tmp, directory / \"product.zip\")\n            records[role] = {\"artifact_id\": row[\"artifact_id\"], \"original_zip\": row[\"original_zip\"],\n                \"compressed\": row[\"compressed\"], \"parts\": len(row[\"parts\"]), \"all_part_bytes_rechecked_before_decode\": True,\n                \"zip_extraction\": False, \"original_endpoint_requests\": 0}\n        R.need(R.identity(R.stable_read(Path(__file__), 1048576)) == source_before, \"Adapter source remains exact\")\n        R.need(R.identity(R.stable_read(HERE / \"literal_recovery.py\", 1048576)) == READER_PIN, \"Literal helper remains exact\")\n        result = {\"schema\": \"p196.common06.closed-prefix-restoration.v1\", \"status\": \"PASS_TWO_COMPLETE_ORIGINAL_ZIPS\",\n            \"manifest\": MANIFEST_PIN, \"source\": source_before, \"literal_reader\": READER_PIN, \"products\": records,\n            \"elapsed_seconds\": time.monotonic() - started, \"native_acceptance\": False, \"object_restoration\": False,\n            \"original_endpoint_requests\": 0, \"ref_writes\": 0}\n        R.write_json_new(output_directory / \"RESTORATION.json\", result)\n        return result\n    except BaseException as error:\n        R.write_json_new(output_directory / \"FAILURE.json\", {\"schema\": \"p196.common06.closed-prefix-restoration-failure.v1\",\n            \"stage\": stage, \"type\": type(error).__name__, \"message\": str(error), \"completed_roles\": list(records),\n            \"manifest\": MANIFEST_PIN, \"source\": source_before, \"original_endpoint_requests\": 0,\n            \"partial_outputs_retained\": True, \"automatic_retry\": False})\n        raise\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--manifest\", required=True)\n    parser.add_argument(\"--carriers\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    result = restore(args.manifest, args.carriers, args.output)\n    print(json.dumps(result, sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "identity": {
+      "bytes": 10015,
+      "git_blob": "06781c1dbdd05fbdc32a1871aa5836ab91a6a5a6",
+      "sha256": "c76310125906ae3336a05898dbdf1164dd3e7c8995f866dca89d5470fc5cc9d8"
+    }
+  },
+  "native_acceptance": false,
+  "new_original_requests": 0,
+  "schema": "p196.source-migration-checks.reader-pair.v1",
+  "spans": [
+    {
+      "after": "f",
+      "after_end": 43,
+      "after_start": 42,
+      "before": "tw",
+      "before_end": 44,
+      "before_start": 42
+    },
+    {
+      "after": "ur",
+      "after_end": 46,
+      "after_start": 44,
+      "before": "",
+      "before_end": 45,
+      "before_start": 45
+    },
+    {
+      "after": "sou",
+      "after_end": 57,
+      "after_start": 54,
+      "before": "p",
+      "before_end": 54,
+      "before_start": 53
+    },
+    {
+      "after": "ce-migrati",
+      "after_end": 68,
+      "after_start": 58,
+      "before": "",
+      "before_end": 55,
+      "before_start": 55
+    },
+    {
+      "after": "n",
+      "after_end": 70,
+      "after_start": 69,
+      "before": "duct",
+      "before_end": 60,
+      "before_start": 56
+    },
+    {
+      "after": "'",
+      "after_end": 607,
+      "after_start": 606,
+      "before": "\"",
+      "before_end": 597,
+      "before_start": 596
+    },
+    {
+      "after": "'",
+      "after_end": 613,
+      "after_start": 612,
+      "before": "\"",
+      "before_end": 603,
+      "before_start": 602
+    },
+    {
+      "after": "33531",
+      "after_end": 620,
+      "after_start": 615,
+      "before": "87086",
+      "before_end": 610,
+      "before_start": 605
+    },
+    {
+      "after": "'",
+      "after_end": 623,
+      "after_start": 622,
+      "before": "\"",
+      "before_end": 613,
+      "before_start": 612
+    },
+    {
+      "after": "'",
+      "after_end": 632,
+      "after_start": 631,
+      "before": "\"",
+      "before_end": 622,
+      "before_start": 621
+    },
+    {
+      "after": "'1108dc26e8c121b41c5b58778ac0407e38230c",
+      "after_end": 673,
+      "after_start": 634,
+      "before": "\"",
+      "before_end": 625,
+      "before_start": 624
+    },
+    {
+      "after": "'",
+      "after_end": 676,
+      "after_start": 675,
+      "before": "b10aa2af85213b781ca6c6b9f45824353e228a\"",
+      "before_end": 666,
+      "before_start": 627
+    },
+    {
+      "after": "'",
+      "after_end": 679,
+      "after_start": 678,
+      "before": "\"",
+      "before_end": 669,
+      "before_start": 668
+    },
+    {
+      "after": "'",
+      "after_end": 686,
+      "after_start": 685,
+      "before": "\"",
+      "before_end": 676,
+      "before_start": 675
+    },
+    {
+      "after": "'dc1",
+      "after_end": 692,
+      "after_start": 688,
+      "before": "\"",
+      "before_end": 679,
+      "before_start": 678
+    },
+    {
+      "after": "502c",
+      "after_end": 697,
+      "after_start": 693,
+      "before": "",
+      "before_end": 680,
+      "before_start": 680
+    },
+    {
+      "after": "86c13",
+      "after_end": 703,
+      "after_start": 698,
+      "before": "",
+      "before_end": 681,
+      "before_start": 681
+    },
+    {
+      "after": "b",
+      "after_end": 705,
+      "after_start": 704,
+      "before": "4",
+      "before_end": 683,
+      "before_start": 682
+    },
+    {
+      "after": "68c61dd74b",
+      "after_end": 717,
+      "after_start": 707,
+      "before": "f",
+      "before_end": 686,
+      "before_start": 685
+    },
+    {
+      "after": "b8f4259",
+      "after_end": 727,
+      "after_start": 720,
+      "before": "e0c",
+      "before_end": 692,
+      "before_start": 689
+    },
+    {
+      "after": "a0",
+      "after_end": 731,
+      "after_start": 729,
+      "before": "31e4f",
+      "before_end": 699,
+      "before_start": 694
+    },
+    {
+      "after": "ef",
+      "after_end": 735,
+      "after_start": 733,
+      "before": "8",
+      "before_end": 702,
+      "before_start": 701
+    },
+    {
+      "after": "a325eba6",
+      "after_end": 744,
+      "after_start": 736,
+      "before": "",
+      "before_end": 703,
+      "before_start": 703
+    },
+    {
+      "after": "",
+      "after_end": 745,
+      "after_start": 745,
+      "before": "1a92d28db97dd1b53de8d9b63af83",
+      "before_end": 733,
+      "before_start": 704
+    },
+    {
+      "after": "def8",
+      "after_end": 752,
+      "after_start": 748,
+      "before": "3c4",
+      "before_end": 739,
+      "before_start": 736
+    },
+    {
+      "after": "'",
+      "after_end": 754,
+      "after_start": 753,
+      "before": "9d9\"",
+      "before_end": 744,
+      "before_start": 740
+    },
+    {
+      "after": "'later-additi",
+      "after_end": 781,
+      "after_start": 768,
+      "before": "\n    \"comm",
+      "before_end": 768,
+      "before_start": 758
+    },
+    {
+      "after": "s/evidence'",
+      "after_end": 794,
+      "after_start": 783,
+      "before": "04\"",
+      "before_end": 773,
+      "before_start": 770
+    },
+    {
+      "after": "'",
+      "after_end": 798,
+      "after_start": 797,
+      "before": "\"",
+      "before_end": 777,
+      "before_start": 776
+    },
+    {
+      "after": "'",
+      "after_end": 801,
+      "after_start": 800,
+      "before": "\"",
+      "before_end": 780,
+      "before_start": 779
+    },
+    {
+      "after": "8",
+      "after_end": 807,
+      "after_start": 806,
+      "before": "73",
+      "before_end": 787,
+      "before_start": 785
+    },
+    {
+      "after": "",
+      "after_end": 808,
+      "after_start": 808,
+      "before": "6",
+      "before_end": 789,
+      "before_start": 788
+    },
+    {
+      "after": "899",
+      "after_end": 814,
+      "after_start": 811,
+      "before": "4",
+      "before_end": 793,
+      "before_start": 792
+    },
+    {
+      "after": "'",
+      "after_end": 817,
+      "after_start": 816,
+      "before": "\"",
+      "before_end": 796,
+      "before_start": 795
+    },
+    {
+      "after": "'",
+      "after_end": 823,
+      "after_start": 822,
+      "before": "\"",
+      "before_end": 802,
+      "before_start": 801
+    },
+    {
+      "after": "7",
+      "after_end": 826,
+      "after_start": 825,
+      "before": "55",
+      "before_end": 806,
+      "before_start": 804
+    },
+    {
+      "after": "'original_source_path': 'fresh21_run2_products/p196-fresh21-run2-18481256899.",
+      "after_end": 905,
+      "after_start": 828,
+      "before": "\"",
+      "before_end": 809,
+      "before_start": 808
+    },
+    {
+      "after": "', 'zip': {'",
+      "after_end": 920,
+      "after_start": 908,
+      "before": "_",
+      "before_end": 813,
+      "before_start": 812
+    },
+    {
+      "after": "'",
+      "after_end": 926,
+      "after_start": 925,
+      "before": "\"",
+      "before_end": 819,
+      "before_start": 818
+    },
+    {
+      "after": "425899",
+      "after_end": 934,
+      "after_start": 928,
+      "before": "",
+      "before_end": 821,
+      "before_start": 821
+    },
+    {
+      "after": ", 'git_blob': '88d765492f8429383547f6bb529d986fb9f",
+      "after_end": 985,
+      "after_start": 935,
+      "before": "",
+      "before_end": 822,
+      "before_start": 822
+    },
+    {
+      "after": "d",
+      "after_end": 988,
+      "after_start": 987,
+      "before": "9",
+      "before_end": 825,
+      "before_start": 824
+    },
+    {
+      "after": "e'",
+      "after_end": 991,
+      "after_start": 989,
+      "before": "204",
+      "before_end": 829,
+      "before_start": 826
+    },
+    {
+      "after": "",
+      "after_end": 992,
+      "after_start": 992,
+      "before": "\n",
+      "before_end": 831,
+      "before_start": 830
+    },
+    {
+      "after": "'",
+      "after_end": 994,
+      "after_start": 993,
+      "before": "                \"zip_",
+      "before_end": 853,
+      "before_start": 832
+    },
+    {
+      "after": "'",
+      "after_end": 1001,
+      "after_start": 1000,
+      "before": "\"",
+      "before_end": 860,
+      "before_start": 859
+    },
+    {
+      "after": "'9",
+      "after_end": 1005,
+      "after_start": 1003,
+      "before": "\"4d",
+      "before_end": 865,
+      "before_start": 862
+    },
+    {
+      "after": "0a",
+      "after_end": 1008,
+      "after_start": 1006,
+      "before": "39c7d4",
+      "before_end": 872,
+      "before_start": 866
+    },
+    {
+      "after": "ab9d1088ed69f8c531833db0d0977571cb1708",
+      "after_end": 1048,
+      "after_start": 1010,
+      "before": "",
+      "before_end": 874,
+      "before_start": 874
+    },
+    {
+      "after": "3",
+      "after_end": 1051,
+      "after_start": 1050,
+      "before": "a2",
+      "before_end": 878,
+      "before_start": 876
+    },
+    {
+      "after": "86",
+      "after_end": 1054,
+      "after_start": 1052,
+      "before": "",
+      "before_end": 879,
+      "before_start": 879
+    },
+    {
+      "after": "5850",
+      "after_end": 1060,
+      "after_start": 1056,
+      "before": "7e29",
+      "before_end": 885,
+      "before_start": 881
+    },
+    {
+      "after": "b44",
+      "after_end": 1064,
+      "after_start": 1061,
+      "before": "1",
+      "before_end": 887,
+      "before_start": 886
+    },
+    {
+      "after": "",
+      "after_end": 1065,
+      "after_start": 1065,
+      "before": "b6df43dcc09e",
+      "before_end": 900,
+      "before_start": 888
+    },
+    {
+      "after": "",
+      "after_end": 1067,
+      "after_start": 1067,
+      "before": "335520bee7350e0c0",
+      "before_end": 919,
+      "before_start": 902
+    },
+    {
+      "after": "'",
+      "after_end": 1069,
+      "after_start": 1068,
+      "before": "15086a3\"",
+      "before_end": 928,
+      "before_start": 920
+    },
+    {
+      "after": "",
+      "after_end": 1071,
+      "after_start": 1071,
+      "before": "\n",
+      "before_end": 931,
+      "before_start": 930
+    },
+    {
+      "after": "'",
+      "after_end": 1073,
+      "after_start": 1072,
+      "before": "   \"",
+      "before_end": 936,
+      "before_start": 932
+    },
+    {
+      "after": "pressed'",
+      "after_end": 1084,
+      "after_start": 1076,
+      "before": "mon05\"",
+      "before_end": 945,
+      "before_start": 939
+    },
+    {
+      "after": "'",
+      "after_end": 1088,
+      "after_start": 1087,
+      "before": "\"id\": 18474654432, \"parts\": 105, \"zip_",
+      "before_end": 986,
+      "before_start": 948
+    },
+    {
+      "after": "'",
+      "after_end": 1094,
+      "after_start": 1093,
+      "before": "\"",
+      "before_end": 992,
+      "before_start": 991
+    },
+    {
+      "after": "41",
+      "after_end": 1098,
+      "after_start": 1096,
+      "before": "",
+      "before_end": 994,
+      "before_start": 994
+    },
+    {
+      "after": "1198, 'git_blob': '",
+      "after_end": 1118,
+      "after_start": 1099,
+      "before": "37246",
+      "before_end": 1000,
+      "before_start": 995
+    },
+    {
+      "after": "8b154823c6712112657f9e5855d42058ebb8bc'",
+      "after_end": 1159,
+      "after_start": 1120,
+      "before": "",
+      "before_end": 1002,
+      "before_start": 1002
+    },
+    {
+      "after": "",
+      "after_end": 1160,
+      "after_start": 1160,
+      "before": "\n",
+      "before_end": 1004,
+      "before_start": 1003
+    },
+    {
+      "after": "'",
+      "after_end": 1162,
+      "after_start": 1161,
+      "before": "                \"zip_",
+      "before_end": 1026,
+      "before_start": 1005
+    },
+    {
+      "after": "'",
+      "after_end": 1169,
+      "after_start": 1168,
+      "before": "\"",
+      "before_end": 1033,
+      "before_start": 1032
+    },
+    {
+      "after": "'4b7bb65c281f9c22055768246b652087c6f49ab482d2ae260ac5394f528a501a'}}, 'later-additions/objects': {'id': 18481765945, 'parts': 18, 'original_source_path': 'fresh21_run2_products/p196-fresh21-run2-18481765945.zip', 'zip': {'bytes': 11621635, 'git_blob': '178ab66c1b7fd6a62e962aa4b747d8d2eaf0f39d', 'sha256': '6c04e08b5a266cb08dd4753dd9ed5eb698a9af8b1f399063b108f5d91cc67842'}, 'compressed': {'bytes': 11481799, 'git_blob': '769d10d72b4e8bffe4126b141f519e55264f37a4', 'sha256': 'ce3e6aadfd46cfa69e3a2ea1ba8e6ae42ec22f03d20f307d47a5cd1d5fb88b6f'}}, 'proof-repairs/evidence': {'id': 18482796450, 'parts': 1, 'original_source_path': 'fresh54_products/p196-fresh54-18482796450.zip', 'zip': {'bytes': 660910, 'git_blob': '4dc1227dfb7d0ee214a2bedd43071e7b810ee9e8', 'sha256': 'f43465377aaa8f32e36f9145a32af74e0fc7b0e7e402b3fa808be5be7ac319dd'}, 'compressed': {'bytes': 526399, 'git_blob': 'd91ce79e86624a7c31bed51836d9243d13b74036', 'sha256': 'ffe2eba91929a35cc8018b1dcfe79329e20e5d4b5a5c441b6752b302cc1280af'}}, 'proof-repairs/objects': {'id': 18483190240, 'parts': 26, 'original_source_path': 'fresh54_products/p196-fresh54-18483190240.zip', 'zip': {'bytes': 17628780, 'git_blob': '0dd9c0e9b3deb8817ab9873ce21d52b5904f8974', 'sha256': '9f4ea039dc8ffdb865b5de8cdc50f5f5a851ab837044872737f7f0eb5f9a2fd4'}, 'compressed': {'bytes': 17393717, 'git_blob': 'd4a78508745419580b1bbcf2d9a3ae3f0494da01', 'sha256': '34a65c6b576805149195ed608f5c1765e139b676e95727bef993f63fa131e505'}}}\nRUNS = {'later-additions': {'Root_passive_decision': {'bytes': 18599, 'git_blob': 'f332d0d0f5450fc5b739cc7e7e9ad39ccb005d83', 'sha256': '67769aaaee71834ba0ed998891abb9bcef6ea8f006146f478cc6afd75cf42d10'}, 'independent_passive_result': {'bytes': 14589, 'git_blob': '16e25ae553d0fe3bd44fdec412bfb5fae653ad97', 'sha256': '9e6a3fa9bcfbd734c7cbf467bceaa88e4c9d63884aa304",
+      "after_end": 3003,
+      "after_start": 1171,
+      "before": "\"",
+      "before_end": 1036,
+      "before_start": 1035
+    },
+    {
+      "after": "e318",
+      "after_end": 3010,
+      "after_start": 3006,
+      "before": "",
+      "before_end": 1039,
+      "before_start": 1039
+    },
+    {
+      "after": "d68aad70ec'}, 'integrity': {'",
+      "after_end": 3040,
+      "after_start": 3011,
+      "before": "",
+      "before_end": 1040,
+      "before_start": 1040
+    },
+    {
+      "after": "ytes': 24",
+      "after_end": 3050,
+      "after_start": 3041,
+      "before": "",
+      "before_end": 1041,
+      "before_start": 1041
+    },
+    {
+      "after": "532, 'git_blob': '9b",
+      "after_end": 3071,
+      "after_start": 3051,
+      "before": "7ae",
+      "before_end": 1045,
+      "before_start": 1042
+    },
+    {
+      "after": "c667",
+      "after_end": 3077,
+      "after_start": 3073,
+      "before": "8d00e38",
+      "before_end": 1054,
+      "before_start": 1047
+    },
+    {
+      "after": "dfa4afebfa42",
+      "after_end": 3091,
+      "after_start": 3079,
+      "before": "",
+      "before_end": 1056,
+      "before_start": 1056
+    },
+    {
+      "after": "27c6df27b2f82443b', 'sha256': 'c",
+      "after_end": 3124,
+      "after_start": 3092,
+      "before": "",
+      "before_end": 1057,
+      "before_start": 1057
+    },
+    {
+      "after": "9bb9574c6ac9dc262885efcb6",
+      "after_end": 3152,
+      "after_start": 3127,
+      "before": "",
+      "before_end": 1060,
+      "before_start": 1060
+    },
+    {
+      "after": "3c487b1b03f70a53526de1115b1b333edd'}, 'run': {'attempt': 1, 'commit': 'e234f517ea3b8b9393c84a6d54158b63e184a6b9', 'id': 53335954157, 'number': 2}, 'source_commit': 'f26e0eaea05fd05248d1d419d7f508",
+      "after_end": 3348,
+      "after_start": 3153,
+      "before": "",
+      "before_end": 1061,
+      "before_start": 1061
+    },
+    {
+      "after": "9a63d7f'}, 'proof-repairs': {'Root_passive_decision': {'bytes': 36579, 'git_blob': '3159f5c0b72bf73af03",
+      "after_end": 3454,
+      "after_start": 3351,
+      "before": "",
+      "before_end": 1064,
+      "before_start": 1064
+    },
+    {
+      "after": "6",
+      "after_end": 3456,
+      "after_start": 3455,
+      "before": "",
+      "before_end": 1065,
+      "before_start": 1065
+    },
+    {
+      "after": "838b5b5f28237c037d', 'sha256': '6",
+      "after_end": 3490,
+      "after_start": 3457,
+      "before": "",
+      "before_end": 1066,
+      "before_start": 1066
+    },
+    {
+      "after": "daaf90fcc20f519e928151adb24cea8e13e3a588620e03bca61aeb950a22b'}, 'independent_passive_result': {'bytes': 37",
+      "after_end": 3599,
+      "after_start": 3492,
+      "before": "",
+      "before_end": 1068,
+      "before_start": 1068
+    },
+    {
+      "after": ", 'git_blob': '3",
+      "after_end": 3617,
+      "after_start": 3601,
+      "before": "",
+      "before_end": 1070,
+      "before_start": 1070
+    },
+    {
+      "after": "e26315c7e92235bafa3d233c6d",
+      "after_end": 3644,
+      "after_start": 3618,
+      "before": "4",
+      "before_end": 1072,
+      "before_start": 1071
+    },
+    {
+      "after": "fc6748b6', 'sh",
+      "after_end": 3662,
+      "after_start": 3648,
+      "before": "",
+      "before_end": 1076,
+      "before_start": 1076
+    },
+    {
+      "after": "256': '80801fbc4",
+      "after_end": 3679,
+      "after_start": 3663,
+      "before": "",
+      "before_end": 1077,
+      "before_start": 1077
+    },
+    {
+      "after": "ab0",
+      "after_end": 3683,
+      "after_start": 3680,
+      "before": "",
+      "before_end": 1078,
+      "before_start": 1078
+    },
+    {
+      "after": "619508eccb5307714473ac41392d524137e2881a24d910a81a'}, 'integrity': {'bytes': 397821, 'git_blob': 'f68d95c8ecd1d41f2e76ea5039f511d2d8ec5451', 'sha256': 'ee0bb110297a88a50df32117",
+      "after_end": 3860,
+      "after_start": 3684,
+      "before": "",
+      "before_end": 1079,
+      "before_start": 1079
+    },
+    {
+      "after": "381511eb5abbc91b2f9d32696b",
+      "after_end": 3889,
+      "after_start": 3863,
+      "before": "",
+      "before_end": 1082,
+      "before_start": 1082
+    },
+    {
+      "after": "1aceeb50a0'}, 'run': {'attempt': 1, 'commit': 'df93ea90179d89b8543",
+      "after_end": 3956,
+      "after_start": 3890,
+      "before": "",
+      "before_end": 1083,
+      "before_start": 1083
+    },
+    {
+      "after": "08",
+      "after_end": 3959,
+      "after_start": 3957,
+      "before": "",
+      "before_end": 1084,
+      "before_start": 1084
+    },
+    {
+      "after": "52afb8fb9afff1",
+      "after_end": 3974,
+      "after_start": 3960,
+      "before": "",
+      "before_end": 1085,
+      "before_start": 1085
+    },
+    {
+      "after": "90', 'id': 53339131101, 'number': 1}, 'source_commit': 'c590eceef73e45c1d9c",
+      "after_end": 4050,
+      "after_start": 3975,
+      "before": "",
+      "before_end": 1086,
+      "before_start": 1086
+    },
+    {
+      "after": "de0d4d3c5c90bc6d8be8'}}\nLITERAL_TESTS = {'bytes': 9064, 'git_blob': '079812ecbf9f9e45374b315c434d33f1b9a948bd', 'sha256': '44447",
+      "after_end": 4179,
+      "after_start": 4051,
+      "before": "",
+      "before_end": 1087,
+      "before_start": 1087
+    },
+    {
+      "after": "99a0",
+      "after_end": 4185,
+      "after_start": 4181,
+      "before": "",
+      "before_end": 1089,
+      "before_start": 1089
+    },
+    {
+      "after": "f691206571173137718825f95927b183c99226",
+      "after_end": 4224,
+      "after_start": 4186,
+      "before": "",
+      "before_end": 1090,
+      "before_start": 1090
+    },
+    {
+      "after": "",
+      "after_end": 4225,
+      "after_start": 4225,
+      "before": "2",
+      "before_end": 1092,
+      "before_start": 1091
+    },
+    {
+      "after": "c",
+      "after_end": 4227,
+      "after_start": 4226,
+      "before": "",
+      "before_end": 1093,
+      "before_start": 1093
+    },
+    {
+      "after": "db94",
+      "after_end": 4232,
+      "after_start": 4228,
+      "before": "",
+      "before_end": 1094,
+      "before_start": 1094
+    },
+    {
+      "after": "",
+      "after_end": 4233,
+      "after_start": 4233,
+      "before": "2",
+      "before_end": 1096,
+      "before_start": 1095
+    },
+    {
+      "after": "8",
+      "after_end": 4235,
+      "after_start": 4234,
+      "before": "7",
+      "before_end": 1098,
+      "before_start": 1097
+    },
+    {
+      "after": "93'",
+      "after_end": 4239,
+      "after_start": 4236,
+      "before": "c\"},\n",
+      "before_end": 1104,
+      "before_start": 1099
+    },
+    {
+      "after": "sour",
+      "after_end": 4839,
+      "after_start": 4835,
+      "before": "",
+      "before_end": 1700,
+      "before_start": 1700
+    },
+    {
+      "after": "e_migrati",
+      "after_end": 4849,
+      "after_start": 4840,
+      "before": "l",
+      "before_end": 1702,
+      "before_start": 1701
+    },
+    {
+      "after": "n",
+      "after_end": 4851,
+      "after_start": 4850,
+      "before": "sed_prefix",
+      "before_end": 1713,
+      "before_start": 1703
+    },
+    {
+      "after": "s",
+      "after_end": 5223,
+      "after_start": 5222,
+      "before": "_id",
+      "before_end": 2087,
+      "before_start": 2084
+    },
+    {
+      "after": "",
+      "after_end": 5225,
+      "after_start": 5225,
+      "before": " \"attempt\", \"source_commit\",\n       ",
+      "before_end": 2125,
+      "before_start": 2089
+    },
+    {
+      "after": "\n       ",
+      "after_end": 5260,
+      "after_start": 5252,
+      "before": "",
+      "before_end": 2152,
+      "before_start": 2152
+    },
+    {
+      "after": "f",
+      "after_end": 5382,
+      "after_start": 5381,
+      "before": "tw",
+      "before_end": 2275,
+      "before_start": 2273
+    },
+    {
+      "after": "ur",
+      "after_end": 5385,
+      "after_start": 5383,
+      "before": "",
+      "before_end": 2276,
+      "before_start": 2276
+    },
+    {
+      "after": "a",
+      "after_end": 5387,
+      "after_start": 5386,
+      "before": "p",
+      "before_end": 2278,
+      "before_start": 2277
+    },
+    {
+      "after": "",
+      "after_end": 5388,
+      "after_start": 5388,
+      "before": "odu",
+      "before_end": 2282,
+      "before_start": 2279
+    },
+    {
+      "after": "hive",
+      "after_end": 5393,
+      "after_start": 5389,
+      "before": "t",
+      "before_end": 2284,
+      "before_start": 2283
+    },
+    {
+      "after": "sour",
+      "after_end": 5452,
+      "after_start": 5448,
+      "before": "",
+      "before_end": 2339,
+      "before_start": 2339
+    },
+    {
+      "after": "e-",
+      "after_end": 5455,
+      "after_start": 5453,
+      "before": "o",
+      "before_end": 2341,
+      "before_start": 2340
+    },
+    {
+      "after": "igrati",
+      "after_end": 5462,
+      "after_start": 5456,
+      "before": "m",
+      "before_end": 2343,
+      "before_start": 2342
+    },
+    {
+      "after": "-checks",
+      "after_end": 5471,
+      "after_start": 5464,
+      "before": "06",
+      "before_end": 2347,
+      "before_start": 2345
+    },
+    {
+      "after": "",
+      "after_end": 5479,
+      "after_start": 5479,
+      "before": "prefix-c",
+      "before_end": 2363,
+      "before_start": 2355
+    },
+    {
+      "after": "ch",
+      "after_end": 5483,
+      "after_start": 5481,
+      "before": "r",
+      "before_end": 2366,
+      "before_start": 2365
+    },
+    {
+      "after": "v",
+      "after_end": 5485,
+      "after_start": 5484,
+      "before": "",
+      "before_end": 2367,
+      "before_start": 2367
+    },
+    {
+      "after": "",
+      "after_end": 5486,
+      "after_start": 5486,
+      "before": "r",
+      "before_end": 2369,
+      "before_start": 2368
+    },
+    {
+      "after": "a",
+      "after_end": 5557,
+      "after_start": 5556,
+      "before": "p",
+      "before_end": 2440,
+      "before_start": 2439
+    },
+    {
+      "after": "",
+      "after_end": 5558,
+      "after_start": 5558,
+      "before": "odu",
+      "before_end": 2444,
+      "before_start": 2441
+    },
+    {
+      "after": "hive",
+      "after_end": 5563,
+      "after_start": 5559,
+      "before": "t",
+      "before_end": 2446,
+      "before_start": 2445
+    },
+    {
+      "after": "",
+      "after_end": 5644,
+      "after_start": 5644,
+      "before": "type(",
+      "before_end": 2532,
+      "before_start": 2527
+    },
+    {
+      "after": "s",
+      "after_end": 5655,
+      "after_start": 5654,
+      "before": "_id",
+      "before_end": 2545,
+      "before_start": 2542
+    },
+    {
+      "after": "",
+      "after_end": 5657,
+      "after_start": 5657,
+      "before": ")",
+      "before_end": 2548,
+      "before_start": 2547
+    },
+    {
+      "after": "== RUNS, \"Exact two d",
+      "after_end": 5679,
+      "after_start": 5658,
+      "before": "",
+      "before_end": 2549,
+      "before_start": 2549
+    },
+    {
+      "after": "t",
+      "after_end": 5682,
+      "after_start": 5681,
+      "before": " ",
+      "before_end": 2552,
+      "before_start": 2551
+    },
+    {
+      "after": "c",
+      "after_end": 5685,
+      "after_start": 5684,
+      "before": "",
+      "before_end": 2554,
+      "before_start": 2554
+    },
+    {
+      "after": " selected run/source domains\")",
+      "after_end": 5716,
+      "after_start": 5686,
+      "before": "",
+      "before_end": 2555,
+      "before_start": 2555
+    },
+    {
+      "after": "for",
+      "after_end": 5724,
+      "after_start": 5721,
+      "before": "",
+      "before_end": 2560,
+      "before_start": 2560
+    },
+    {
+      "after": "run",
+      "after_end": 5728,
+      "after_start": 5725,
+      "before": "",
+      "before_end": 2561,
+      "before_start": 2561
+    },
+    {
+      "after": "i",
+      "after_end": 5730,
+      "after_start": 5729,
+      "before": "     a",
+      "before_end": 2568,
+      "before_start": 2562
+    },
+    {
+      "after": "",
+      "after_end": 5731,
+      "after_start": 5731,
+      "before": "d",
+      "before_end": 2570,
+      "before_start": 2569
+    },
+    {
+      "after": "s",
+      "after_end": 5743,
+      "after_start": 5742,
+      "before": "_id",
+      "before_end": 2584,
+      "before_start": 2581
+    },
+    {
+      "after": ".values():\n",
+      "after_end": 5756,
+      "after_start": 5745,
+      "before": "",
+      "before_end": 2586,
+      "before_start": 2586
+    },
+    {
+      "after": "",
+      "after_end": 5757,
+      "after_start": 5757,
+      "before": "==",
+      "before_end": 2589,
+      "before_start": 2587
+    },
+    {
+      "after": "",
+      "after_end": 5758,
+      "after_start": 5758,
+      "before": "53313093516",
+      "before_end": 2601,
+      "before_start": 2590
+    },
+    {
+      "after": "     R.need(",
+      "after_end": 5771,
+      "after_start": 5759,
+      "before": "",
+      "before_end": 2602,
+      "before_start": 2602
+    },
+    {
+      "after": "ll(",
+      "after_end": 5775,
+      "after_start": 5772,
+      "before": "nd ",
+      "before_end": 2606,
+      "before_start": 2603
+    },
+    {
+      "after": "r",
+      "after_end": 5781,
+      "after_start": 5780,
+      "before": "val",
+      "before_end": 2614,
+      "before_start": 2611
+    },
+    {
+      "after": "n",
+      "after_end": 5783,
+      "after_start": 5782,
+      "before": "e",
+      "before_end": 2616,
+      "before_start": 2615
+    },
+    {
+      "after": "run",
+      "after_end": 5788,
+      "after_start": 5785,
+      "before": "attempt",
+      "before_end": 2625,
+      "before_start": 2618
+    },
+    {
+      "after": "][k",
+      "after_end": 5792,
+      "after_start": 5789,
+      "before": "",
+      "before_end": 2626,
+      "before_start": 2626
+    },
+    {
+      "after": "for k i",
+      "after_end": 5809,
+      "after_start": 5802,
+      "before": "a",
+      "before_end": 2637,
+      "before_start": 2636
+    },
+    {
+      "after": " (\"i",
+      "after_end": 5814,
+      "after_start": 5810,
+      "before": "",
+      "before_end": 2638,
+      "before_start": 2638
+    },
+    {
+      "after": "\",",
+      "after_end": 5817,
+      "after_start": 5815,
+      "before": "",
+      "before_end": 2639,
+      "before_start": 2639
+    },
+    {
+      "after": "\"n",
+      "after_end": 5820,
+      "after_start": 5818,
+      "before": "val",
+      "before_end": 2643,
+      "before_start": 2640
+    },
+    {
+      "after": "mb",
+      "after_end": 5823,
+      "after_start": 5821,
+      "before": "",
+      "before_end": 2644,
+      "before_start": 2644
+    },
+    {
+      "after": "r\", ",
+      "after_end": 5828,
+      "after_start": 5824,
+      "before": "[",
+      "before_end": 2646,
+      "before_start": 2645
+    },
+    {
+      "after": "))",
+      "after_end": 5839,
+      "after_start": 5837,
+      "before": "] == 1\n           and value[\"source_commit\"] == \"7b50e30d2e19c40f50f14d58946005016a89f851\"",
+      "before_end": 2745,
+      "before_start": 2655
+    },
+    {
+      "after": "A",
+      "after_end": 5843,
+      "after_start": 5842,
+      "before": "Exa",
+      "before_end": 2751,
+      "before_start": 2748
+    },
+    {
+      "after": "u",
+      "after_end": 5846,
+      "after_start": 5845,
+      "before": " origin",
+      "before_end": 2760,
+      "before_start": 2753
+    },
+    {
+      "after": "int",
+      "after_end": 5852,
+      "after_start": 5849,
+      "before": "succ",
+      "before_end": 2767,
+      "before_start": 2763
+    },
+    {
+      "after": "ge",
+      "after_end": 5855,
+      "after_start": 5853,
+      "before": "ssful-p",
+      "before_end": 2775,
+      "before_start": 2768
+    },
+    {
+      "after": "",
+      "after_end": 5856,
+      "after_start": 5856,
+      "before": "oduct",
+      "before_end": 2781,
+      "before_start": 2776
+    },
+    {
+      "after": " c",
+      "after_end": 5862,
+      "after_start": 5860,
+      "before": "/s",
+      "before_end": 2787,
+      "before_start": 2785
+    },
+    {
+      "after": "nte",
+      "after_end": 5867,
+      "after_start": 5864,
+      "before": "",
+      "before_end": 2789,
+      "before_start": 2789
+    },
+    {
+      "after": "s",
+      "after_end": 5869,
+      "after_start": 5868,
+      "before": "ce",
+      "before_end": 2792,
+      "before_start": 2790
+    },
+    {
+      "after": " and value[\"literal_tests\"] == LITERAL_TESTS",
+      "after_end": 5964,
+      "after_start": 5920,
+      "before": "",
+      "before_end": 2843,
+      "before_start": 2843
+    },
+    {
+      "after": "f",
+      "after_end": 6354,
+      "after_start": 6353,
+      "before": "tw",
+      "before_end": 3234,
+      "before_start": 3232
+    },
+    {
+      "after": "ur",
+      "after_end": 6357,
+      "after_start": 6355,
+      "before": "",
+      "before_end": 3235,
+      "before_start": 3235
+    },
+    {
+      "after": "a",
+      "after_end": 6375,
+      "after_start": 6374,
+      "before": "p",
+      "before_end": 3253,
+      "before_start": 3252
+    },
+    {
+      "after": "",
+      "after_end": 6376,
+      "after_start": 6376,
+      "before": "odu",
+      "before_end": 3257,
+      "before_start": 3254
+    },
+    {
+      "after": "hive",
+      "after_end": 6381,
+      "after_start": 6377,
+      "before": "t",
+      "before_end": 3259,
+      "before_start": 3258
+    },
+    {
+      "after": "a",
+      "after_end": 6725,
+      "after_start": 6724,
+      "before": "p",
+      "before_end": 3603,
+      "before_start": 3602
+    },
+    {
+      "after": "",
+      "after_end": 6726,
+      "after_start": 6726,
+      "before": "odu",
+      "before_end": 3607,
+      "before_start": 3604
+    },
+    {
+      "after": "hive",
+      "after_end": 6731,
+      "after_start": 6727,
+      "before": "t",
+      "before_end": 3609,
+      "before_start": 3608
+    },
+    {
+      "after": "\n               and row[\"original_source_path\"] == expected[\"original_source_path\"]",
+      "after_end": 6911,
+      "after_start": 6828,
+      "before": "",
+      "before_end": 3706,
+      "before_start": 3706
+    },
+    {
+      "after": " and filename",
+      "after_end": 6959,
+      "after_start": 6946,
+      "before": "",
+      "before_end": 3741,
+      "before_start": 3741
+    },
+    {
+      "after": "",
+      "after_end": 7372,
+      "after_start": 7372,
+      "before": "[\"bytes\"]",
+      "before_end": 4163,
+      "before_start": 4154
+    },
+    {
+      "after": "",
+      "after_end": 7389,
+      "after_start": 7389,
+      "before": "_bytes",
+      "before_end": 4186,
+      "before_start": 4180
+    },
+    {
+      "after": "c",
+      "after_end": 7397,
+      "after_start": 7396,
+      "before": "",
+      "before_end": 4193,
+      "before_start": 4193
+    },
+    {
+      "after": "mp",
+      "after_end": 7400,
+      "after_start": 7398,
+      "before": "",
+      "before_end": 4194,
+      "before_start": 4194
+    },
+    {
+      "after": "e",
+      "after_end": 7402,
+      "after_start": 7401,
+      "before": "iginal[\"",
+      "before_end": 4203,
+      "before_start": 4195
+    },
+    {
+      "after": "sed",
+      "after_end": 7406,
+      "after_start": 7403,
+      "before": "ha256\"]",
+      "before_end": 4211,
+      "before_start": 4204
+    },
+    {
+      "after": "com",
+      "after_end": 7423,
+      "after_start": 7420,
+      "before": "zi",
+      "before_end": 4227,
+      "before_start": 4225
+    },
+    {
+      "after": "re",
+      "after_end": 7426,
+      "after_start": 7424,
+      "before": "_",
+      "before_end": 4229,
+      "before_start": 4228
+    },
+    {
+      "after": "sed",
+      "after_end": 7430,
+      "after_start": 7427,
+      "before": "ha256",
+      "before_end": 4235,
+      "before_start": 4230
+    },
+    {
+      "after": "",
+      "after_end": 7450,
+      "after_start": 7450,
+      "before": "original ",
+      "before_end": 4264,
+      "before_start": 4255
+    },
+    {
+      "after": " and gzip",
+      "after_end": 7462,
+      "after_start": 7453,
+      "before": "",
+      "before_end": 4267,
+      "before_start": 4267
+    },
+    {
+      "after": "ies",
+      "after_end": 7473,
+      "after_start": 7470,
+      "before": "y",
+      "before_end": 4276,
+      "before_start": 4275
+    },
+    {
+      "after": "",
+      "after_end": 8200,
+      "after_start": 8200,
+      "before": "\n",
+      "before_end": 5004,
+      "before_start": 5003
+    },
+    {
+      "after": ", parents=True",
+      "after_end": 10304,
+      "after_start": 10290,
+      "before": "",
+      "before_end": 7094,
+      "before_start": 7094
+    },
+    {
+      "after": "sour",
+      "after_end": 11909,
+      "after_start": 11905,
+      "before": "",
+      "before_end": 8695,
+      "before_start": 8695
+    },
+    {
+      "after": "e-",
+      "after_end": 11912,
+      "after_start": 11910,
+      "before": "o",
+      "before_end": 8697,
+      "before_start": 8696
+    },
+    {
+      "after": "igrati",
+      "after_end": 11919,
+      "after_start": 11913,
+      "before": "m",
+      "before_end": 8699,
+      "before_start": 8698
+    },
+    {
+      "after": "-checks",
+      "after_end": 11928,
+      "after_start": 11921,
+      "before": "06",
+      "before_end": 8703,
+      "before_start": 8701
+    },
+    {
+      "after": "",
+      "after_end": 11935,
+      "after_start": 11935,
+      "before": "-prefix",
+      "before_end": 8717,
+      "before_start": 8710
+    },
+    {
+      "after": "F",
+      "after_end": 11970,
+      "after_start": 11969,
+      "before": "TW",
+      "before_end": 8753,
+      "before_start": 8751
+    },
+    {
+      "after": "UR",
+      "after_end": 11973,
+      "after_start": 11971,
+      "before": "",
+      "before_end": 8754,
+      "before_start": 8754
+    },
+    {
+      "after": "sour",
+      "after_end": 12501,
+      "after_start": 12497,
+      "before": "",
+      "before_end": 9278,
+      "before_start": 9278
+    },
+    {
+      "after": "e-",
+      "after_end": 12504,
+      "after_start": 12502,
+      "before": "o",
+      "before_end": 9280,
+      "before_start": 9279
+    },
+    {
+      "after": "igrati",
+      "after_end": 12511,
+      "after_start": 12505,
+      "before": "m",
+      "before_end": 9282,
+      "before_start": 9281
+    },
+    {
+      "after": "-checks",
+      "after_end": 12520,
+      "after_start": 12513,
+      "before": "06",
+      "before_end": 9286,
+      "before_start": 9284
+    },
+    {
+      "after": "",
+      "after_end": 12527,
+      "after_start": 12527,
+      "before": "-prefix",
+      "before_end": 9300,
+      "before_start": 9293
+    }
+  ],
+  "unchanged_literal_stream_reader": {
+    "bytes": 15509,
+    "git_blob": "95847eda91791d8c3568ad4b03863b3d24c8eecf",
+    "sha256": "82369520c2f029b6e1ab31ff8701aed84aa2d87ee9164b368f368a257120e214"
+  },
+  "whole_forward_and_inverse": true
+}
