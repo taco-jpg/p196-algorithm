@@ -276,3 +276,14 @@ Read [run25.md](run25.md). NEW third stock traversal through the actual true hal
 - [Run25Center.lean](Run25Center.lean): f3146b780b60cee1ce89c25d9a51aba371abbf34, source-only finite local certificate, uncompiled. No local Lean/lake. Serotine AGENT_LIMIT. Issue506 latest inspected 8313229476 no existence claim.
 
 Next: use simultaneous high, reflected-low and third-overlap inlet constraints to synthesize a longer exterior pair-word or changed folded mask, rather than repeat the excluded immediate-U entrance. Preserve A=12 (or derive a new coupled true-center condition). Require a full genuine G path then a closed forward rank/width/quotient renewing macro, not finite safe rows. P196 unresolved.
+
+
+## Run 26 continuation (2027-01-02)
+
+Read [run26.md](run26.md). NEW arbitrary-length lambda5 exterior-language exclusion for the repaired Run25 three-traversal pump U,K,O: use simultaneous high G, reversed reflected-cap G and third-overlap G with four exact binary normalization carry bits and physical signed interval gates. Closure of a finite LOCAL product graph (independent of width) with fixed e1=1 reaches 272 states, no even-length high H inlet. Relax e1 to either bit: 69,787 reachable states, 568 high H, 32 additionally in K, zero with third-overlap H. Every one of the 32 has terminal charge5 rather than required10. Analytically, for even exterior alternating sums S_A,S_B, initial charge t0, high port h, reflected port k and first pump complement b_n, z-h=k+2S_B-9+3lambda+b_n+t0-a0 mod11. Current lambda5 requires S_B=6, S_A+S_B=7 mod11; the 32 instead have S_B=9. Changing only first pair would require (a_n,b_n)=(7,7), but G(H,7) is empty. Keeping b_n=2 requires reflected charge k=7; varying old center A cannot change k=2. No expanded finite seed/width grid or new actual integer trajectory.
+- [Derivation](run26.md): 790996f057f9d389e525c2c12c45b9b5e4537cb9.
+- [Fixed-bit graph](run26_exterior_graph.py): 9e4e91508b05745ee6b719fa43b650d10caabbcb, exact executed blob 927e21b9a288fc74cb85ddb5e1ec7cf35df47173.
+- [Relaxed graph](run26_relaxed.py): ed897abe5a4359f988aa25ed7ef04df6d680999e, exact executed blob 7a2597d958d2834dbfa889cbd55dbf47e2b98e0b. Both local Python closures passed and main readback matched.
+- [Run26Charge.lean](Run26Charge.lean): a5e6048582c7e3607a57696483dfdfd11d990ef5, source-only analytic algebra, uncompiled; no local Lean/lake. Serotine AGENT_LIMIT. Issue506 current Root8314521038 explicitly OPEN.
+
+Next: change complementary-center charge and/or all three pump ports, not just cap length, first spike, A, or first pair. Try even h center a_h=b_h=7 (rather than odd h center2), rederive true half, center parity and exact three-traversal charge with new pump phase; enforce physical integration and binary retention before complete actual G closure. Then require a real forward rank/width/quotient-renewing macro, with changed mod9 stock and all-time safety. P196 unresolved.
