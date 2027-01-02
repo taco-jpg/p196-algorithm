@@ -1,0 +1,452 @@
+{
+  "schema": "P196_KEYED_PARENT_TRANSFER_CURRENT24_CATALOG_V1",
+  "status": "INERT_TWO_ORIGINAL_SOURCES_NATIVE_PENDING",
+  "source_count": 2,
+  "sources": [
+    {
+      "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+      "relative_source": "P196/OriginalCountObserver/SingletonPropagationDepthBoundary.lean",
+      "source_identity": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "full_source_utf8": "import P196.OriginalCountObserver.HistoryTenBadSingleton\n\n/-!\nA keyed predecessor transfer for the exact original map.\nThe decoded outer layer preserves a matching parent's pair count and\ninner observation. It does not preserve that parent's carry factor,\nfull raw depth-two observation, or fixed-depth history membership.\n\nA singleton transfer therefore raises the observer level. The two final\ntheorems consume the explicitly exported base singleton of badTarget;\nthey do not assert uniform H10 singleton propagation.\n-/\nnamespace P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.CorrelatedPredecessorEquality\nopen P196.OriginalCountObserver.RawPrefixProjection\nopen P196.OriginalCountObserver.FixedDepthTwoBase\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.HistoryTenBadSingleton\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nprivate theorem endTag_key_transfer {B P : Nat} {K : Type}\n    (key : Fin P → K) (s t : Node B P)\n    (d : Nat) (a : Fin P) (ci oc : Option Nat)\n    (he : nodeKey key s = nodeKey key t)\n    (hs : endTag d a ci oc s) :\n    ∃ b : Fin P, key b = key a ∧ endTag d b ci oc t := by\n  cases s with\n  | echo x =>\n      exact False.elim hs\n  | live x z =>\n      rcases hs with ⟨hd, hxa, ht, hx, hc⟩\n      subst x\n      cases t with\n      | echo y => cases he\n      | live b z' =>\n          change (KeyNode.live (key a) z : KeyNode B K) =\n            (KeyNode.live (key b) z' : KeyNode B K) at he\n          injection he with hk hz\n          subst z'\n          exact ⟨b, hk.symm, hd, rfl, ht, hx, hc⟩\n      | done b c => cases he\n  | done x c =>\n      rcases hs with ⟨hd, hxa, hci, hoc⟩\n      subst x\n      cases t with\n      | echo y => cases he\n      | live b z => cases he\n      | done b c' =>\n          change (KeyNode.done (key a) c : KeyNode B K) =\n            (KeyNode.done (key b) c' : KeyNode B K) at he\n          injection he with hk hc\n          subst c'\n          exact ⟨b, hk.symm, hd, rfl, hci, hoc⟩\n\n/-- The matched predecessor retains the same growth count, live physical\nstate or true done center. Its label is compared through the supplied key. -/\ntheorem keyed_same_count_predecessor {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K)\n    (v w p : Word)\n    (hc : v.pairs.length = w.pairs.length)\n    (he : keyedPrefixObservation A M key v =\n      keyedPrefixObservation A M key w)\n    (hp : Ready p) (hv : v = stepWord p) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      key (M.run M.start q.pairs) = key (M.run M.start p.pairs) ∧\n      q.center = p.center := by\n  let d := v.pairs.length - p.pairs.length\n  have hbound := original_pair_count p hp\n  rw [← hv] at hbound\n  have hd : p.pairs.length + d = v.pairs.length := by\n    unfold d\n    omega\n  have hread : readsPredecessor A M v d\n      (M.run M.start p.pairs) p.center :=\n    (readsPredecessor_iff A M v d\n      (M.run M.start p.pairs) p.center).mpr\n      ⟨p, hp, hv, hd, rfl, rfl⟩\n  obtain ⟨s, hrs, htag⟩ := hread\n  have hset :\n      (keyedPrefixObservation A M key v).1 =\n        (keyedPrefixObservation A M key w).1 :=\n    congrArg (fun z : (KeyNode B K → Prop) × Option Nat => z.1) he\n  have hcenter : v.center = w.center :=\n    congrArg (fun z : (KeyNode B K → Prop) × Option Nat => z.2) he\n  have hmember : (keyedPrefixObservation A M key v).1 (nodeKey key s) :=\n    ⟨s, hrs, rfl⟩\n  have hmember' : (keyedPrefixObservation A M key w).1 (nodeKey key s) :=\n    Eq.mp (congrArg (fun f : KeyNode B K → Prop => f (nodeKey key s)) hset)\n      hmember\n  obtain ⟨t, hrt, hkey⟩ := hmember'\n  have htag' : endTag d (M.run M.start p.pairs) p.center w.center s := by\n    simpa only [hcenter] using htag\n  obtain ⟨b, hb, htb⟩ :=\n    endTag_key_transfer key s t d (M.run M.start p.pairs)\n      p.center w.center hkey.symm htag'\n  obtain ⟨q, hq, hw, hcount, hrun, hqc⟩ :=\n    (readsPredecessor_iff A M w d b p.center).mp ⟨t, hrt, htb⟩\n  refine ⟨q, hq, hw, ?_, ?_, hqc⟩\n  · omega\n  · exact (congrArg key hrun).trans hb\n\n/-- Full raw depth-two equality gives a parent with the same count and\ninner observer observation. No parent H10 or carry equality is asserted. -/\ntheorem full_raw_parent_observation (p v : Word) (hp : Ready p)\n    (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    ∃ q : Word, Ready q ∧ v = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      observation inner q = observation inner p := by\n  have hc : (stepWord p).pairs.length = v.pairs.length :=\n    (congrArg Prod.fst he).symm\n  have hk :\n      keyedPrefixObservation fullBase inner (decodedLayer fullBase fullBase)\n          (stepWord p) =\n        keyedPrefixObservation fullBase inner (decodedLayer fullBase fullBase) v :=\n    (congrArg (fun z : Nat × Fin 8 × FullPrefix => z.2.2) he).symm\n  obtain ⟨q, hq, hv, hcount, hdecoded, hcenter⟩ :=\n    keyed_same_count_predecessor fullBase inner (decodedLayer fullBase fullBase)\n      (stepWord p) v p hc hk hp rfl\n  have hr :\n      (fun s : Node BaseSize BaseSize => reached fullBase fullBase q s) =\n        (fun s : Node BaseSize BaseSize => reached fullBase fullBase p s) :=\n    hdecoded\n  have hpref : prefixObservation fullBase fullBase q =\n      prefixObservation fullBase fullBase p := by\n    refine Prod.ext ?_ hcenter\n    funext s\n    apply propext\n    constructor\n    · intro h\n      have hq' := (reached_iff_path fullBase fullBase q s).mpr h\n      have hp' : reached fullBase fullBase p s :=\n        Eq.mp (congrArg (fun f : Node BaseSize BaseSize → Prop => f s) hr) hq'\n      exact (reached_iff_path fullBase fullBase p s).mp hp'\n    · intro h\n      have hp' := (reached_iff_path fullBase fullBase p s).mpr h\n      have hq' : reached fullBase fullBase q s :=\n        Eq.mpr (congrArg (fun f : Node BaseSize BaseSize → Prop => f s) hr) hp'\n      exact (reached_iff_path fullBase fullBase q s).mp hq'\n  refine ⟨q, hq, hv, hcount, ?_⟩\n  exact counted_prefix_observation_eq fullBase fullBase q p hcount hpref\n\n/-- Count, true center, and one observer state determine a Ready word. -/\ndef CountedReadySingleton {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  ∀ v : Word, Ready v → v.pairs.length = w.pairs.length →\n    observation M v = observation M w → v = w\n\n/-- The observer in the conclusion is one level stronger than the one\nin the premise. This is not a fixed-observer closure theorem. -/\ntheorem counted_singleton_step {B P : Nat}\n    (A : DFA B) (M : DFA P) (p : Word)\n    (hp : Ready p) (hs : CountedReadySingleton M p) :\n    CountedReadySingleton (observer A M) (stepWord p) := by\n  intro v hv hc he\n  obtain ⟨q, hq, hstep, hcount, hobs⟩ :=\n    observer_matches_same_count_predecessor A M (stepWord p) v p\n      he.symm hc.symm hp rfl\n  have hqp : q = p := hs q hq hcount hobs\n  simpa only [hqp] using hstep\n\nprivate theorem bad_target_base_singleton :\n    CountedReadySingleton fullBase badTarget := by\n  intro v hv hc he\n  exact bad_target_base_fibre_singleton v hv hc he\n\n/-- Direct reuse of the exported count-plus-base singleton proof. -/\ntheorem bad_first_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v = fullRawSignature (stepWord badTarget)) :\n    v = stepWord badTarget := by\n  have hs := counted_singleton_step fullBase fullBase badTarget\n    bad_target_ready bad_target_base_singleton\n  have hp := counted_carry_depth_one_projection v (stepWord badTarget) he\n  have hc : v.pairs.length = (stepWord badTarget).pairs.length :=\n    congrArg Prod.fst hp\n  have hprefix : prefixObservation fullBase fullBase v =\n      prefixObservation fullBase fullBase (stepWord badTarget) :=\n    congrArg (fun z => z.2.2) hp\n  exact hs v hv hc\n    (counted_prefix_observation_eq fullBase fullBase v (stepWord badTarget)\n      hc hprefix)\n\n/-- A second exact transfer is possible because the starting singleton\nuses the base observation. The full raw depth-two level is now consumed. -/\ntheorem bad_second_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v =\n      fullRawSignature (stepWord (stepWord badTarget))) :\n    v = stepWord (stepWord badTarget) := by\n  have hr : Ready (stepWord badTarget) :=\n    P196.OriginalArithmeticGuard.ready_foldPrefix\n      (NormalizationBridge.admissible_next _ _\n        (ready_admissible bad_target_ready))\n  obtain ⟨q, hq, hstep, hcount, hobs⟩ :=\n    full_raw_parent_observation (stepWord badTarget) v hr he\n  have hs := counted_singleton_step fullBase fullBase badTarget\n    bad_target_ready bad_target_base_singleton\n  have hqeq : q = stepWord badTarget := hs q hq hcount hobs\n  simpa only [hqeq] using hstep\n\n#print axioms keyed_same_count_predecessor\n#print axioms full_raw_parent_observation\n#print axioms counted_singleton_step\n#print axioms bad_first_full_fibre_singleton\n#print axioms bad_second_full_fibre_singleton\n\nend P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n",
+      "imports": [
+        "P196.OriginalCountObserver.HistoryTenBadSingleton"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton",
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton"
+      ],
+      "expected_audit_count": 5,
+      "expected_imported_audit_count": 5,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+          "qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor",
+          "source_directive": "#print axioms keyed_same_count_predecessor",
+          "type_check_command": "#check @P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor",
+          "literal_typed_driver": {
+            "bytes": 2953,
+            "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+            "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+          "qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation",
+          "source_directive": "#print axioms full_raw_parent_observation",
+          "type_check_command": "#check @P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation",
+          "literal_typed_driver": {
+            "bytes": 2953,
+            "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+            "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+          "qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step",
+          "source_directive": "#print axioms counted_singleton_step",
+          "type_check_command": "#check @P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step",
+          "literal_typed_driver": {
+            "bytes": 2953,
+            "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+            "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+          "qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton",
+          "source_directive": "#print axioms bad_first_full_fibre_singleton",
+          "type_check_command": "#check @P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton",
+          "literal_typed_driver": {
+            "bytes": 2953,
+            "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+            "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton",
+          "qualified_name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton",
+          "source_directive": "#print axioms bad_second_full_fibre_singleton",
+          "type_check_command": "#check @P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton",
+          "literal_typed_driver": {
+            "bytes": 2953,
+            "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+            "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+          }
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms keyed_same_count_predecessor",
+        "#print axioms full_raw_parent_observation",
+        "#print axioms counted_singleton_step",
+        "#print axioms bad_first_full_fibre_singleton",
+        "#print axioms bad_second_full_fibre_singleton"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\nnamespace P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.CorrelatedPredecessorEquality\nopen P196.OriginalCountObserver.RawPrefixProjection\nopen P196.OriginalCountObserver.FixedDepthTwoBase\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.HistoryTenBadSingleton\nopen P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\nexample : ∀ {N : Nat}, DFA N → Word → Prop :=\n  @P196.OriginalCountObserver.SingletonPropagationDepthBoundary.CountedReadySingleton\n\ntheorem keyed_same_count_predecessor {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K)\n    (v w p : Word)\n    (hc : v.pairs.length = w.pairs.length)\n    (he : keyedPrefixObservation A M key v =\n      keyedPrefixObservation A M key w)\n    (hp : Ready p) (hv : v = stepWord p) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      key (M.run M.start q.pairs) = key (M.run M.start p.pairs) ∧\n      q.center = p.center := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor A M key v w p hc he hp hv\n\ntheorem full_raw_parent_observation (p v : Word) (hp : Ready p)\n    (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    ∃ q : Word, Ready q ∧ v = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      observation inner q = observation inner p := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation p v hp he\n\ntheorem counted_singleton_step {B P : Nat}\n    (A : DFA B) (M : DFA P) (p : Word)\n    (hp : Ready p) (hs : CountedReadySingleton M p) :\n    CountedReadySingleton (observer A M) (stepWord p) := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step A M p hp hs\n\ntheorem bad_first_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v = fullRawSignature (stepWord badTarget)) :\n    v = stepWord badTarget := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton v hv he\n\ntheorem bad_second_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v =\n      fullRawSignature (stepWord (stepWord badTarget))) :\n    v = stepWord (stepWord badTarget) := by\n  exact P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton v hv he\n\n#print axioms keyed_same_count_predecessor\n#print axioms full_raw_parent_observation\n#print axioms counted_singleton_step\n#print axioms bad_first_full_fibre_singleton\n#print axioms bad_second_full_fibre_singleton\n\nend P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit\n",
+      "imported_audit_source_identity": {
+        "bytes": 2953,
+        "sha256": "778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76",
+        "git_blob": "e3e9283942e563722c0d1d174e8d87324a315e2c"
+      },
+      "audit_template_qualification": "EXACT_REVIEWED_COMPLETE_TYPED_DRIVER",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "The six exact public types establish count-preserving keyed predecessor transfer, a conditional counted-singleton step, and the first two full-raw successor fibres of the specified badTarget. Uniform propagation and original196 all-time safety remain open.",
+      "predecessor": {
+        "kind": "FIRST_ORIGINAL_ZERO_ENTRY_CONTINUATION",
+        "original_run": "53283685511",
+        "original_job": 165011984683,
+        "original_head": "55fa76a2556c709dba96e6b2e8afb466269c87b0",
+        "original_target_index": 4,
+        "original_status": "UNENTERED_BLOCKED",
+        "original_native_entries": 0,
+        "original_entry": null,
+        "original_global_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b87bf2295d6699bb25c02b38ec8797bf7e65a0c7.json",
+        "original_binding": {
+          "bytes": 11562,
+          "sha256": "927096d2ecedb644ac4d7826f874ea78ec7700d7b8928ca2ecd315193a7d230b",
+          "git_blob": "f24e365307993a6953eab7f9947370f19e8de3c9"
+        },
+        "original_binding_commit": "b46886037a18de50c59b8bca044ba853804eba5f",
+        "original_summary": {
+          "bytes": 52165,
+          "sha256": "5306d89c7724752170f6c925ce6aea5c6d9f703957f7b1b0e17dc5ea181097d3",
+          "git_blob": "714c970bde10e5e72c34b575abbf93e482e8ed9e"
+        },
+        "original_custody": {
+          "bytes": 56889,
+          "sha256": "12e50b296dfee183b3bc96dd53a0fddea10835b2f2c0a2b0bb98619539a41f2c",
+          "git_blob": "867da1c93ec7a43f3e0e22c95cf1faf3d1d4118d"
+        },
+        "parent_now_copied": {
+          "module": "P196.OriginalCountObserver.HistoryTenBadSingleton",
+          "source": {
+            "bytes": 57447,
+            "sha256": "b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88",
+            "git_blob": "f66276ad5134aef8292251d85c426f079b8e161d"
+          },
+          "object": {
+            "bytes": 6054992,
+            "sha256": "458ee9ded1248828ac1edca557cdf00dd667bedf301d0fc16e1585e9295c2a0e",
+            "git_blob": "2a990cf7bbf51419ebcf38387a65357113cc663b"
+          },
+          "original_receipt": {
+            "bytes": 99401,
+            "sha256": "e62521761a9b5c2c01d5ad50822de1d6466f0babf0a0462efb902ae10ee2300d",
+            "git_blob": "c6cf8203e96d6f2c70cdccdd25bb90aa5c28f020"
+          },
+          "separate_corrected_adoption": {
+            "bytes": 18462,
+            "sha256": "424c99af6a401cbd929f5d86fd1c50b1a3bb2f9e6346afe7856100fa9678ba5e",
+            "git_blob": "f76a6d38d8b55514fe9e2788aade70dcf40ee5ad"
+          }
+        },
+        "historical_source_basis": null
+      },
+      "original_catalog_sequence": 4,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "ORIGINAL_UNCHANGED_ZERO_ENTRY_CONTINUATION",
+      "source_review": {
+        "bytes": 8431,
+        "sha256": "5cf3d288f209e209a88f3ddb1ee4861410cd0d9f8b80b89fc8897df92d516e59",
+        "git_blob": "ce7f796fb13de62c9f087ab9a0e136556bc16e39"
+      },
+      "data_only": false,
+      "full_imported_type_assertions": [
+        {
+          "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+          "header": "theorem keyed_same_count_predecessor {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K)\n    (v w p : Word)\n    (hc : v.pairs.length = w.pairs.length)\n    (he : keyedPrefixObservation A M key v =\n      keyedPrefixObservation A M key w)\n    (hp : Ready p) (hv : v = stepWord p) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      key (M.run M.start q.pairs) = key (M.run M.start p.pairs) ∧\n      q.center = p.center",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+          "header": "theorem full_raw_parent_observation (p v : Word) (hp : Ready p)\n    (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    ∃ q : Word, Ready q ∧ v = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧\n      observation inner q = observation inner p",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.CountedReadySingleton",
+          "header": "def CountedReadySingleton {N : Nat} (M : DFA N) (w : Word) : Prop",
+          "kind": "COMPLETE_DEFINITION_ASSERTION_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+          "header": "theorem counted_singleton_step {B P : Nat}\n    (A : DFA B) (M : DFA P) (p : Word)\n    (hp : Ready p) (hs : CountedReadySingleton M p) :\n    CountedReadySingleton (observer A M) (stepWord p)",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+          "header": "theorem bad_first_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v = fullRawSignature (stepWord badTarget)) :\n    v = stepWord badTarget",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton",
+          "header": "theorem bad_second_full_fibre_singleton (v : Word) (hv : Ready v)\n    (he : fullRawSignature v =\n      fullRawSignature (stepWord (stepWord badTarget))) :\n    v = stepWord (stepWord badTarget)",
+          "kind": "COMPLETE_NAMED_WRAPPER_IN_LITERAL_DRIVER"
+        }
+      ],
+      "diagnostics": {
+        "source": {
+          "bytes": 9215,
+          "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+          "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+        },
+        "lines": [],
+        "positions": []
+      },
+      "original_source_review_basis": {
+        "author": {
+          "identity": {
+            "bytes": 5282,
+            "sha256": "399e87d6b6102633c1f178966e7d497d2007f126f0aedc2f432b85f389ca317c",
+            "git_blob": "a05c98ebd0a166221ef59eef45c5bc34c542ce4f"
+          },
+          "text": "{\n  \"schema\": \"B581_SINGLETON_PROPAGATION_DEPTH_BOUNDARY_AUTHOR_V1\",\n  \"status\": \"SOURCE_ONLY_DISTINCT_PEER_AND_NATIVE_PENDING\",\n  \"module\": \"P196.OriginalCountObserver.SingletonPropagationDepthBoundary\",\n  \"source\": {\n    \"bytes\": 9215,\n    \"sha256\": \"d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800\",\n    \"git_blob\": \"b87bf2295d6699bb25c02b38ec8797bf7e65a0c7\"\n  },\n  \"imported_full_type_driver\": {\n    \"bytes\": 2953,\n    \"sha256\": \"778ff2542cbf6583f85283239760fdebfd3c8743cd54cfb71b8ac93625477b76\",\n    \"git_blob\": \"e3e9283942e563722c0d1d174e8d87324a315e2c\"\n  },\n  \"sole_direct_import\": {\n    \"module\": \"P196.OriginalCountObserver.HistoryTenBadSingleton\",\n    \"source\": {\n      \"bytes\": 57447,\n      \"sha256\": \"b62275674b41d0de9649d748e560e5d1c1f19d6f9d4ff3437fd3a1edc4b3ce88\",\n      \"git_blob\": \"f66276ad5134aef8292251d85c426f079b8e161d\"\n    },\n    \"Root_source_peer\": {\n      \"bytes\": 4340,\n      \"sha256\": \"573ff0df9963a2c829b1a5e3c30ceb187f46e9d6944f4e9f3948fc16a9e348c9\",\n      \"git_blob\": \"ed1667a47a5cbf599426508e7462c4c957e10a3e\"\n    },\n    \"native_status\": \"PENDING_NO_ACCEPTED_OBJECT_ASSUMED\"\n  },\n  \"declarations\": 8,\n  \"proof_bodies\": 7,\n  \"public_full_types\": 6,\n  \"ordered_axiom_audits\": [\n    \"keyed_same_count_predecessor\",\n    \"full_raw_parent_observation\",\n    \"counted_singleton_step\",\n    \"bad_first_full_fibre_singleton\",\n    \"bad_second_full_fibre_singleton\"\n  ],\n  \"static_checker\": {\n    \"bytes\": 6739,\n    \"sha256\": \"3e668016d6548f9928d898d24a86f815d2585137812d876aa3c1bffbd57a6c58\",\n    \"git_blob\": \"a6fa647e80ea8c57220ab839f93c68593dbbbba9\"\n  },\n  \"static_inputs\": {\n    \"bytes\": 165147,\n    \"sha256\": \"b0f1fd5cc0ebf5acc230922c4fd26b19272912a1aace5bfc2e508ca50a73b8a3\",\n    \"git_blob\": \"10bae60336f26c5b116561a33cdff8c9d2ae280d\"\n  },\n  \"static_result\": {\n    \"bytes\": 12117,\n    \"sha256\": \"e795c9e4bb886abd72175d73dbe389f8ecae81f77f60b1196c7b7c7f60df1e7a\",\n    \"git_blob\": \"79bee2381cd3aec3a46efc22f98810b3762fd196\"\n  },\n  \"static_comparisons\": 109,\n  \"contracts\": {\n    \"project\": 32,\n    \"Std\": 7,\n    \"complete_additional_project_owners\": 1,\n    \"complete_additional_Std_owners\": 2,\n    \"remaining_defining_owners\": \"Mandatory complete parent API banks; exact source identities and declaration spans are recorded in static_inputs.\"\n  },\n  \"public_results\": [\n    {\n      \"name\": \"keyed_same_count_predecessor\",\n      \"scope\": \"For arbitrary supplied key, equal counted keyed output layers transfer an actual Ready predecessor to one SAME Ready predecessor with equal count, key of its DFA run, and true input center. Original growth port and live physical state or done center are preserved.\"\n    },\n    {\n      \"name\": \"full_raw_parent_observation\",\n      \"scope\": \"Full raw depth-two equality at the successor supplies a SAME Ready predecessor with equal pair count and inner observer observation. This conclusion contains no parent H9/H10, carry8 or fullRawSignature equality.\"\n    },\n    {\n      \"name\": \"CountedReadySingleton\",\n      \"scope\": \"Uniqueness among all Ready words with the same pair count and observer observation, including true center.\"\n    },\n    {\n      \"name\": \"counted_singleton_step\",\n      \"scope\": \"Singletonhood for M transfers to singletonhood for observer A M at the exact original step. The observer level increases.\"\n    },\n    {\n      \"name\": \"bad_first_full_fibre_singleton\",\n      \"scope\": \"First exact successor of badTarget, reusing the public repaired count-plus-base singleton without reproducing its finite proof.\"\n    },\n    {\n      \"name\": \"bad_second_full_fibre_singleton\",\n      \"scope\": \"Second exact successor of badTarget; consumes the remaining raw depth-two information and uses original Ready preservation.\"\n    }\n  ],\n  \"exact_open_uniform_statement\": \"For every Ready H10 word w whose Ready H10 fullRawSignature fibre is singleton, the Ready H10 fullRawSignature fibre of stepWord w is singleton.\",\n  \"missing_same_witness_intersection\": \"H10(v) provides some H9 predecessor r. The keyed transfer provides q with v=stepWord q and matching count/inner observation. The existing statements do not identify q with r, or prove that the matching predecessor fibre intersects H9. H10 membership, parent carry8, and parent raw depth-two equality are further unsupported upgrades.\",\n  \"proof_support\": [\n    \"endTag_key_transfer is private proof support. Constructor equality preserves the same physical state in live nodes and the true source center in done nodes.\",\n    \"reached/path conversion is explicit in both directions through reached_iff_path; path-existence and decoded-mask membership are not treated as definitionally equal.\",\n    \"The accepted counted_prefix_observation_eq theorem supplies canonical DFA equality. No arbitrary decodeMask injectivity is assumed.\",\n    \"The repaired bad_target_base_fibre_singleton proof is reused once through its public interface. No private singleton proof, finite table, inverse census, or trajectory is regenerated.\"\n  ],\n  \"uniform_goal_status\": \"OPEN_NOT_ASSERTED\",\n  \"qualification\": {\n    \"compiler_invocations\": 0,\n    \"official_kernel_runs\": 0,\n    \"imported_audit_runs\": 0,\n    \"new_finite_searches\": 0,\n    \"accepted_source_replays\": 0,\n    \"source_claim_actions\": 0,\n    \"ref_actions\": 0,\n    \"original_endpoint_reads\": 0\n  }\n}\n"
+        },
+        "complete_api": {
+          "bytes": 205045,
+          "sha256": "a007311382de40804163f17e73e5447911c458945571f208be99c9ec06c75cbb",
+          "git_blob": "e1aa951e0b10640ff657b1924653537b2715473d"
+        },
+        "root_peer": {
+          "bytes": 8431,
+          "sha256": "5cf3d288f209e209a88f3ddb1ee4861410cd0d9f8b80b89fc8897df92d516e59",
+          "git_blob": "ce7f796fb13de62c9f087ab9a0e136556bc16e39"
+        },
+        "mandatory_parent_api": {
+          "bytes": 744656,
+          "sha256": "d8eeb13caac2d0240e71126d75d0baf33292b59fd360eb80c49f32792bf9c2ae",
+          "git_blob": "618664090d6bbd522ae8bf06a1888a3a8ebe8cfd"
+        },
+        "parent_native_pending": true
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer",
+      "relative_source": "P196/OriginalCountObserver/QuietGapGuardedParentTransfer.lean",
+      "source_identity": {
+        "bytes": 3116,
+        "sha256": "942ebf09c3d333a919fddf66e2b948f0d39d3c575a326cadb50c9c7d54b163bf",
+        "git_blob": "aecf4ae822a0ea138b69edf5a200a7fd7faf906f"
+      },
+      "full_source_utf8": "import P196.OriginalCountObserver.SingletonPropagationDepthBoundary\n\n/-! Conditional attachment for the complete fixed guarded-parent certificate.\nThe finite uniqueness premise must be discharged before claiming a singleton. -/\nnamespace P196.OriginalCountObserver.QuietGapGuardedParentTransfer\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.SingletonPropagationDepthBoundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\ndef GuardedParentSingleton (p : Word) : Prop :=\n  ∀ q : Word, Ready q →\n    q.pairs.length = p.pairs.length →\n    observation inner q = observation inner p →\n    (stepWord q).pairs.length = (stepWord p).pairs.length →\n    observation imageObserver (stepWord q) =\n      observation imageObserver (stepWord p) →\n    q = p\n\ntheorem full_raw_current_guard (v w : Word)\n    (he : fullRawSignature v = fullRawSignature w) :\n    v.pairs.length = w.pairs.length ∧\n      observation imageObserver v = observation imageObserver w := by\n  have ho := counted_strong_observer_projection v w he\n  have hb := observer_preserves_base fullBase imageObserver v w ho\n  refine ⟨congrArg Prod.fst he, Prod.ext ?_ ?_⟩\n  · exact full_base_refines_image v.pairs w.pairs (congrArg Prod.fst hb)\n  · exact congrArg Prod.snd hb\n\ntheorem guarded_parent_of_fixed_guard (p : Word)\n    (hpcount : p.pairs.length = 13)\n    (htcount : (stepWord p).pairs.length = 13)\n    (htcenter : (stepWord p).center = some 0)\n    (htimage : imageObserver.run imageObserver.start (stepWord p).pairs =\n      (26 : Fin 481))\n    (hfinite : ∀ q : Word, Ready q →\n      q.pairs.length = 13 →\n      observation inner q = observation inner p →\n      (stepWord q).pairs.length = 13 →\n      (stepWord q).center = some 0 →\n      imageObserver.run imageObserver.start (stepWord q).pairs =\n        (26 : Fin 481) →\n      q = p) :\n    GuardedParentSingleton p := by\n  intro q hq hc hi htc hto\n  exact hfinite q hq (hc.trans hpcount) hi (htc.trans htcount)\n    ((congrArg Prod.snd hto).trans htcenter)\n    ((congrArg Prod.fst hto).trans htimage)\n\ntheorem full_raw_singleton_of_guarded_parent (p : Word)\n    (hp : Ready p) (hunique : GuardedParentSingleton p)\n    (v : Word) (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    v = stepWord p := by\n  obtain ⟨q, hq, hv, hc, hi⟩ := full_raw_parent_observation p v hp he\n  have hg := full_raw_current_guard v (stepWord p) he\n  rw [hv] at hg\n  have hqp : q = p := hunique q hq hc hi hg.1 hg.2\n  simpa only [hqp] using hv\n\n#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard\n#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard\n#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent\nend P196.OriginalCountObserver.QuietGapGuardedParentTransfer\n",
+      "imports": [
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+        "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+        "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+        "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+        "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent"
+      ],
+      "expected_audit_count": 3,
+      "expected_imported_audit_count": 3,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+          "source_directive": "#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+          "literal_typed_driver": {
+            "bytes": 2527,
+            "sha256": "5e15841c50282cb180f33cf2beec55f55bb80f3df42f0ffbe13296f1473ba95a",
+            "git_blob": "c851355addba3611b8a3d23556b701ee4c15e73b"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+          "source_directive": "#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+          "literal_typed_driver": {
+            "bytes": 2527,
+            "sha256": "5e15841c50282cb180f33cf2beec55f55bb80f3df42f0ffbe13296f1473ba95a",
+            "git_blob": "c851355addba3611b8a3d23556b701ee4c15e73b"
+          }
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent",
+          "qualified_name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent",
+          "source_directive": "#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent",
+          "type_check_command": "#check @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent",
+          "literal_typed_driver": {
+            "bytes": 2527,
+            "sha256": "5e15841c50282cb180f33cf2beec55f55bb80f3df42f0ffbe13296f1473ba95a",
+            "git_blob": "c851355addba3611b8a3d23556b701ee4c15e73b"
+          }
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+        "#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+        "#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.QuietGapGuardedParentTransfer\n\n/-! Conditional attachment for the complete fixed guarded-parent certificate.\nThe finite uniqueness premise must be discharged before claiming a singleton. -/\nnamespace P196.OriginalCountObserver.QuietGapGuardedParentTransfer.Audit\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.FixedDepthTwoImageProjection\nopen P196.OriginalCountObserver.SingletonPropagationDepthBoundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\n\nopen P196.OriginalCountObserver.QuietGapGuardedParentTransfer\n\nexample (p : Word) : Prop :=\n  @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.GuardedParentSingleton p\n\nexample (v w : Word)\n    (he : fullRawSignature v = fullRawSignature w) :\n    v.pairs.length = w.pairs.length ∧\n      observation imageObserver v = observation imageObserver w :=\n  @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard v w he\n\nexample (p : Word)\n    (hpcount : p.pairs.length = 13)\n    (htcount : (stepWord p).pairs.length = 13)\n    (htcenter : (stepWord p).center = some 0)\n    (htimage : imageObserver.run imageObserver.start (stepWord p).pairs =\n      (26 : Fin 481))\n    (hfinite : ∀ q : Word, Ready q →\n      q.pairs.length = 13 →\n      observation inner q = observation inner p →\n      (stepWord q).pairs.length = 13 →\n      (stepWord q).center = some 0 →\n      imageObserver.run imageObserver.start (stepWord q).pairs =\n        (26 : Fin 481) →\n      q = p) :\n    GuardedParentSingleton p :=\n  @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard p hpcount htcount htcenter htimage hfinite\n\nexample (p : Word)\n    (hp : Ready p) (hunique : GuardedParentSingleton p)\n    (v : Word) (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    v = stepWord p :=\n  @P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent p hp hunique v he\n\n#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard\n#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard\n#print axioms P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent\nend P196.OriginalCountObserver.QuietGapGuardedParentTransfer.Audit\n",
+      "imported_audit_source_identity": {
+        "bytes": 2527,
+        "sha256": "5e15841c50282cb180f33cf2beec55f55bb80f3df42f0ffbe13296f1473ba95a",
+        "git_blob": "c851355addba3611b8a3d23556b701ee4c15e73b"
+      },
+      "audit_template_qualification": "EXACT_REVIEWED_COMPLETE_TYPED_DRIVER",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Conditional guarded-parent transfer. GuardedParentSingleton and the finite uniqueness premise remain explicit; this module does not establish that premise, literal196 reachability, or original196 all-time safety.",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+        "peer": {
+          "bytes": 1351,
+          "sha256": "313d59dedf92b797b1f71362a2862b83cb3c0142853b7eeeea0750206ebd1cbe",
+          "git_blob": "c5aad647f3fb00c31587fb0d2f4cb6256d1a1c3d"
+        },
+        "complete_api": {
+          "bytes": 97767,
+          "sha256": "01a3ba39c6c6d9b584d1953884f4828861378dfe1f6e7e0ae33b88822105cff4",
+          "git_blob": "afc1ed10e1123bf4d7af3bbef489628aa0738de7"
+        },
+        "index": {
+          "bytes": 608,
+          "sha256": "c835df313525048ad08fa06b2fd5b23a2903992a1d88b135deb7038ea341d7e5",
+          "git_blob": "597cd4bef3b2c39cb09704407c6433a9b195828e"
+        },
+        "source": {
+          "bytes": 3116,
+          "sha256": "942ebf09c3d333a919fddf66e2b948f0d39d3c575a326cadb50c9c7d54b163bf",
+          "git_blob": "aecf4ae822a0ea138b69edf5a200a7fd7faf906f"
+        },
+        "driver": {
+          "bytes": 2527,
+          "sha256": "5e15841c50282cb180f33cf2beec55f55bb80f3df42f0ffbe13296f1473ba95a",
+          "git_blob": "c851355addba3611b8a3d23556b701ee4c15e73b"
+        }
+      },
+      "data_only": false,
+      "full_imported_type_assertions": [
+        {
+          "name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.GuardedParentSingleton",
+          "header": "def GuardedParentSingleton (p : Word) : Prop",
+          "kind": "COMPLETE_DEFINITION_ASSERTION_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+          "header": "theorem full_raw_current_guard (v w : Word)\n    (he : fullRawSignature v = fullRawSignature w) :\n    v.pairs.length = w.pairs.length ∧\n      observation imageObserver v = observation imageObserver w",
+          "kind": "COMPLETE_PUBLIC_TYPE_EXAMPLE_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+          "header": "theorem guarded_parent_of_fixed_guard (p : Word)\n    (hpcount : p.pairs.length = 13)\n    (htcount : (stepWord p).pairs.length = 13)\n    (htcenter : (stepWord p).center = some 0)\n    (htimage : imageObserver.run imageObserver.start (stepWord p).pairs =\n      (26 : Fin 481))\n    (hfinite : ∀ q : Word, Ready q →\n      q.pairs.length = 13 →\n      observation inner q = observation inner p →\n      (stepWord q).pairs.length = 13 →\n      (stepWord q).center = some 0 →\n      imageObserver.run imageObserver.start (stepWord q).pairs =\n        (26 : Fin 481) →\n      q = p) :\n    GuardedParentSingleton p",
+          "kind": "COMPLETE_PUBLIC_TYPE_EXAMPLE_IN_LITERAL_DRIVER"
+        },
+        {
+          "name": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent",
+          "header": "theorem full_raw_singleton_of_guarded_parent (p : Word)\n    (hp : Ready p) (hunique : GuardedParentSingleton p)\n    (v : Word) (he : fullRawSignature v = fullRawSignature (stepWord p)) :\n    v = stepWord p",
+          "kind": "COMPLETE_PUBLIC_TYPE_EXAMPLE_IN_LITERAL_DRIVER"
+        }
+      ],
+      "diagnostics": {
+        "source": {
+          "bytes": 3116,
+          "sha256": "942ebf09c3d333a919fddf66e2b948f0d39d3c575a326cadb50c9c7d54b163bf",
+          "git_blob": "aecf4ae822a0ea138b69edf5a200a7fd7faf906f"
+        },
+        "lines": [],
+        "positions": []
+      }
+    }
+  ],
+  "copied_context_count": 24,
+  "actual_selected_required_union": 24,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 26,
+  "accepted_closure_roots": [
+    "P196.OriginalCountObserver.HistoryTenBadSingleton"
+  ],
+  "audit_vector": [
+    5,
+    3
+  ],
+  "ordered_inline_audits": [
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.keyed_same_count_predecessor",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.full_raw_parent_observation",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.counted_singleton_step",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_first_full_fibre_singleton",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundary.bad_second_full_fibre_singleton",
+    "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+    "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+    "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent"
+  ],
+  "ordered_imported_audits": [
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.keyed_same_count_predecessor",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.full_raw_parent_observation",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.counted_singleton_step",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_first_full_fibre_singleton",
+    "P196.OriginalCountObserver.SingletonPropagationDepthBoundaryAudit.bad_second_full_fibre_singleton",
+    "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_current_guard",
+    "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.guarded_parent_of_fixed_guard",
+    "P196.OriginalCountObserver.QuietGapGuardedParentTransfer.full_raw_singleton_of_guarded_parent"
+  ],
+  "selected_target_dependencies": [
+    {
+      "consumer_index": 2,
+      "provider_index": 1,
+      "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+      "source": {
+        "bytes": 9215,
+        "sha256": "d78a1b7cbadd11d7d0d8f35fc87b2755a45e9c8a7539da593662f68b8cf56800",
+        "git_blob": "b87bf2295d6699bb25c02b38ec8797bf7e65a0c7"
+      },
+      "required_status": "REQUIRE_FULL_PASS"
+    }
+  ],
+  "exact_project_imports": [
+    {
+      "module": "P196.OriginalCountObserver.SingletonPropagationDepthBoundary",
+      "imports": [
+        "P196.OriginalCountObserver.HistoryTenBadSingleton"
+      ]
+    },
+    {
+      "module": "P196.OriginalCountObserver.QuietGapGuardedParentTransfer",
+      "imports": [
+        "P196.OriginalCountObserver.SingletonPropagationDepthBoundary"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "qualification": "Original b87 target4 remains unchanged and unentered; current target1 is its first create-only continuation with exact copied BadSingleton parent. Fresh target2 consumes only actual same-run target1 FULL PASS and preserved carriers. b832 remains held and excluded; no recursive continuation, accepted replay, or unconditional finite singleton claim.",
+  "full_imported_type_vector": [
+    6,
+    4
+  ]
+}
