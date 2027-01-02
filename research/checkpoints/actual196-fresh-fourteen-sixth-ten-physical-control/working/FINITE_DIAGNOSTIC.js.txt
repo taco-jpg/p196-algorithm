@@ -1,0 +1,45 @@
+module.exports=function(){
+const rows=[[14,3,11,0,9,5,2,8,1,1,8,9,16,4,16,9,8,1,1,8,2,5,9,0,11,3,14],[5,8,5,2,9,14,7,10,9,2,9,18,6,11,11,6,18,9,2,9,10,7,14,9,2,5,8,5],[10,16,10,5,9,8,16,0,9,6,9,16,14,3,3,14,16,9,6,9,0,16,8,9,5,10,16,10],[1,8,8,6,14,17,15,7,9,15,16,6,12,8,6,8,12,6,16,15,9,7,15,17,14,6,8,8,1],[2,16,16,13,9,16,11,16,9,11,13,14,4,17,12,17,4,14,13,11,9,16,11,16,9,13,16,16,2],[5,13,14,8,0,14,4,14,0,4,8,9,10,15,6,15,10,9,8,4,0,14,4,14,0,8,14,13,5],[11,7,9,17,1,8,10,8,1,8,17,9,1,11,14,11,1,9,17,8,1,8,10,8,1,17,9,7,11],[2,9,17,7,9,9,9,9,9,9,16,7,11,3,7,7,3,11,7,16,9,9,9,9,9,9,7,17,9,2],[5,9,14,16,9,9,9,9,9,9,12,16,2,7,14,14,7,2,16,12,9,9,9,9,9,9,16,14,9,5],[11,9,9,14,0,0,0,0,0,0,6,13,5,15,9,9,15,5,13,6,0,0,0,0,0,0,14,9,9,11],[2,2,0,5,5,0,0,0,0,0,6,10,9,11,6,0,6,11,9,10,6,0,0,0,0,0,5,5,0,2,2],[4,4,0,10,10,0,0,0,0,0,13,1,0,3,13,0,13,3,0,1,13,0,0,0,0,0,10,10,0,4,4]],digits=[9,3,9,0,9,5,2,8,1,1,8,9,9,2,7,0,0,0,0,0,0,0,0,0,2,0,5],number="502000000000729981182590939";
+const checks=[],check=(id,pass)=>checks.push({id,pass:!!pass});
+function carry(q){const c=[0];for(const a of q)c.push(Math.floor((a+c[c.length-1])/10));return c;}
+function next(q){const c=carry(q),d=q.map((a,i)=>(a+c[i])%10);if(c[q.length])d.push(c[q.length]);return d.map((a,i)=>a+d[d.length-1-i]);}
+function guard(a,s,t){return a%5===0||(a%5===1&&2*s+t<=5)||(a%5===2&&s===0&&t<=1)||(a%5===4&&(s===2||(s===1&&t>=1)));}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(let j=0;j<rows.length;j++){
+ const q=rows[j],L=q.length;
+ check("admissible."+j,L>0&&q[0]>0&&q.every(a=>a<=18)&&q.every((a,i)=>a===q[L-1-i])&&q.every((a,i)=>i!==L-1-i||a%2===0));
+ if(j+1<rows.length)check("original.nextColumns."+j,same(next(q),rows[j+1]));
+}
+const [S,P,R,Q,B,C]=rows.slice(6),K=S.length,W=P.length,L=B.length,cs=carry(S),cp=carry(P),cr=carry(R),cq=carry(Q),cb=carry(B),cc=carry(C);
+check("return.widths",K===29&&W===30&&L===31&&K+1===W&&W+1===L);
+check("return.growth",same([cs[K],cp[W],cr[W],cq[W],cb[L]],[1,0,0,1,0]));
+check("return.heads",same([S[0],S[1],P[0],P[1],R[0],R[1],Q[0],Q[1]],[11,7,2,9,5,9,11,9]));
+check("return.reverse.cuts",cp[W-1]===1&&cr[W-1]===1);
+check("return.all.double.guards",B.every((a,i)=>guard(a,cb[i]+cb[L-1-i],cc[i]+cc[L-1-i])));
+check("return.nonfull",B[11]===10);
+for(let i=1;i<W;i++){
+ check("incoming.physical."+i,B[i]+10*(cq[i+1]+cq[W-i+1])===Q[i]+Q[i-1]+cq[i]+cq[W-i]
+  &&cq[i]===Math.floor((Q[i-1]+cq[i-1])/10)&&cq[W-i]===Math.floor((Q[i]+cq[W-1-i])/10)
+  &&cq[i+1]===Math.floor((Q[i]+cq[i])/10)&&cq[W-i+1]===Math.floor((Q[i-1]+cq[W-i])/10)
+  &&[cq[i],cq[W-i],cq[i+1],cq[W-i+1]].every(a=>a<=1)&&i<L);
+ const a=Q[i-1],b=Q[i],sum=a+b;
+ check("incoming.pair."+i,(sum+cq[i]+cq[W-i])%5!==3&&(!(a<=8&&b<=8)||sum%5!==3)
+  &&(!(a<=8&&b>=10)||sum%5!==2)&&(!(a>=10&&b<=8)||sum%5!==2)
+  &&(!(a>=10&&b>=10)||sum%5!==1)&&(!(a===9&&b===9)||cq[i]+cq[W-i]>=1));
+}
+const i=2;
+check("event.outer",2<=i&&i<K&&2*i+2<W&&i%2===0);
+check("event.prefix",P[1]===9&&R[1]===9&&Q[1]===9&&[7,16].includes(S[1]));
+check("event.cuts",cp[i]===0&&cp[W-i]===1&&cr[i]===0&&cr[W-i]===1&&cq[i]===1);
+check("event.bounds",P[i]>=14&&P[i]<=17&&R[i]>=9&&Q[i]<=11&&cp[W-1-i]<=1&&cr[W-1-i]<=1);
+check("event.equations",R[i]+20===2*P[i]+cp[W-1-i]&&Q[i]+10*(Math.floor(R[i]/10)+1)===2*R[i]+cr[W-1-i]);
+check("event.exclusions",Q[i]!==3&&Q[i]!==8&&(P[i]!==15||cp[W-1-i]+cr[W-1-i]<=1));
+check("event.seventeen",P[i]!==17||(cp[W-1-i]+cr[W-1-i]>=1&&S[i-1]===7&&S[i]===9&&cs[i]===0&&cs[i+1]===0&&cs[K-i]===1&&cs[K-1-i]===1));
+check("source.prefix",same(S.slice(0,10),[11,7,9,17,1,8,10,8,1,8]));
+check("earlier.prefix",same(rows[0].slice(0,10),[14,3,11,0,9,5,2,8,1,1]));
+const value=digits.reduceRight((n,a)=>10n*n+BigInt(a),0n);
+check("canonical.digits",digits.length===27&&digits.every(a=>0<=a&&a<=9)&&digits[26]>0&&value.toString()===number);
+check("canonical.columns",same(digits.map((a,i)=>a+digits[26-i]),rows[0]));
+check("residue11",value%11n===0n);check("residue9",value%9n===8n);
+return {schema:"p196-sixth-ten-physical-control-diagnostic-v1",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,qualification:"Exact JavaScript finite arithmetic diagnostic only. The corresponding original-definition Lean proof is source-only. No actual196 membership, original conjecture resolution, or native verification."};
+};
